@@ -9,6 +9,20 @@ from check_pr_text import MAX_INPUT_BYTES, event_text, findings, main
 
 
 class PrTextTests(unittest.TestCase):
+    def test_internal_session_links_are_rejected_in_title_and_body(self):
+        for value in (
+            "https://claude.ai/code/session_fixture123",
+            "Claude-Session: https://claude.ai/code/session_fixture123?view=chat",
+            "claude.ai/chat/fixture-conversation",
+            "https://CHATGPT.COM/c/fixture-conversation",
+            "https://chatgpt.com/g/g-fixture/c/fixture-conversation",
+            "https://chat.openai.com/c/fixture-conversation",
+            "https://chatgpt.com/codex/tasks/task_fixture",
+        ):
+            with self.subTest(value=value):
+                self.assertIn("internal-session-reference", findings(value, ""))
+                self.assertIn("internal-session-reference", findings("", value))
+
     def test_private_references_are_rejected(self):
         for value in (
             "MailShelf run 12345678901 failed before signing.",
@@ -38,6 +52,9 @@ class PrTextTests(unittest.TestCase):
             "Linux CI passed: https://github.com/example-owner/MailBurrow/actions/runs/12345\n"
             "MailShelf was the app's former name. Keep MAILSHELF_BUILD_VERSION unchanged.\n"
             "A synthetic converter is example-owner/MailShelf-tools.\n"
+            "Tool attribution: https://claude.ai/code and https://chatgpt.com/codex\n"
+            "Public shares: https://claude.ai/share/fixture and https://chatgpt.com/share/fixture\n"
+            "Public artifact: https://claude.ai/public/artifacts/fixture\n"
             "The maintainer approved the new trust-warning wording.\n"
             "Android 0.6.0 build 33. No signing or upload was performed.",
         ))
@@ -70,12 +87,15 @@ class PrTextTests(unittest.TestCase):
     def test_failure_output_never_echoes_private_text(self):
         private = "MailShelf run 98765432109"
         token = "gh" + "p_" + "q" * 36
-        payload = json.dumps({"pull_request": {"title": private, "body": token}}).encode()
+        session = "https://claude.ai/code/session_fixture123"
+        payload = json.dumps({"pull_request": {"title": private, "body": token + " " + session}}).encode()
         code, output = self.invoke(payload)
         self.assertEqual(code, 1)
         self.assertIn("private-run-reference", output)
         self.assertNotIn(private, output)
         self.assertNotIn(token, output)
+        self.assertNotIn(session, output)
+        self.assertIn("internal-session-reference", output)
 
     def test_malformed_and_oversized_events_fail_without_echoing(self):
         for value in (b'{"private payload"', b'\xff', b'x' * (MAX_INPUT_BYTES + 1)):

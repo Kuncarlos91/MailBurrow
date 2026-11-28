@@ -10,6 +10,11 @@ from privacy_check import inspect
 
 MAX_INPUT_BYTES = 2 * 1024 * 1024
 RULES = (
+    ("internal-session-reference", re.compile(
+        r"\b(?:https?://)?(?:www\.)?(?:"
+        r"claude\.ai/(?:code/session_[a-z0-9_-]+|chat/[a-z0-9_-]+)"
+        r"|(?:chatgpt\.com|chat\.openai\.com)/(?:c/[a-z0-9_-]+"
+        r"|g/[a-z0-9_-]+/c/[a-z0-9_-]+|codex/tasks/[a-z0-9_-]+))", re.I)),
     ("private-repository-reference", re.compile(
         r"\b(?:https?://(?:(?:www\.)?github\.com/|api\.github\.com/repos/))?"
         r"[\w.-]+/mailshelf(?![\w.-])", re.I)),
@@ -76,7 +81,7 @@ def main(argv=None):
     labels = sorted(findings(title, body))
     if labels:
         print("PR text needs review: " + ", ".join(labels), file=sys.stderr)
-        print("Keep private run references, distribution approvals and internal release records out of public PR text.", file=sys.stderr)
+        print("Keep internal session links, private run references, distribution approvals and internal release records out of public PR text.", file=sys.stderr)
         return 1
     print("PR title and body passed the bounded privacy check.")
     return 0

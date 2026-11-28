@@ -36,9 +36,9 @@ Before creating or editing a PR, check the proposed title and body locally:
 python tools/check_pr_text.py --title "Describe the change" --body-file path/to/pr-body.md
 ```
 
-The separate `PR text privacy` workflow checks titles and descriptions on opening, editing, reopening, new commits and ready-for-review events. It reads the event JSON from a file, never interpolates PR text into shell commands, uses a read-only token and runs no signed or native builds. It reuses the strict privacy classifier and adds known private-repository/run references, distribution approvals and internal build-status patterns. It reports fixed labels rather than matched text. Legacy product names and public CI links remain allowed.
+The separate `PR text privacy` workflow checks titles and descriptions on opening, editing, reopening, new commits and ready-for-review events. It reads the event JSON from a file, never interpolates PR text into shell commands, uses a read-only token and runs no signed or native builds. It reuses the strict privacy classifier and adds known private-repository/run references, internal conversation/session/task links, distribution approvals and internal build-status patterns. It reports fixed labels rather than matched text. Legacy product names, public CI links, generic tool attribution and explicit public-share/artifact links remain allowed.
 
-This is a bounded pattern check, not a guarantee that all private planning prose is detected. CI runs after text is posted; it cannot prevent or retract initial publication. The local preflight and direct review are required for that boundary. A failed check reports a problem; repository branch rules determine whether it blocks merging.
+This is a bounded pattern check, not a guarantee that all private planning prose is detected. CI runs after text is posted; it cannot prevent or retract initial publication. The local preflight and direct review are required for that boundary. Commit messages and published history are outside this text check; keep session links out of commit trailers too. A failed check reports a problem; repository branch rules determine whether it blocks merging.
 
 ## iOS builds
 
