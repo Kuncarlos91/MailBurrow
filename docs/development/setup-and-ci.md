@@ -8,7 +8,7 @@ The `Flutter checks` workflow runs on pushes and pull requests, and can be start
 
 It uses Ubuntu 24.04 and Flutter 3.47.8 stable. It installs the committed lockfile, runs analysis with info-level findings treated as failures, and runs all Flutter tests. A lockfile mismatch fails rather than silently resolving different dependency versions. Update the SDK pin deliberately when upgrading Flutter.
 
-Only read access to repository contents is granted. No API keys, signing files, private server access or secrets are needed. This workflow does not build or sign APKs, publish releases or test iOS.
+Only read access to repository contents is granted. No API keys, signing files, private server access or secrets are needed. This workflow does not build or sign APKs, publish releases or test iOS; see [iOS builds](#ios-builds).
 
 Actions are pinned to verified commit revisions. New pushes to the same branch or pull request cancel obsolete runs. The job has a 20-minute limit.
 
@@ -42,7 +42,9 @@ This is a bounded pattern check, not a guarantee that all private planning prose
 
 ## iOS builds
 
-There is no hosted iOS workflow in this repository. Build and run iOS locally on macOS with Xcode (`flutter run` or `flutter build ios`). Signed iOS distribution is handled privately by the maintainer and is not part of this repository.
+The `iOS checks` workflow (`.github/workflows/ios-checks.yml`) runs on pushes to `main`, on pull requests and from the Actions tab with **Run workflow**. On a standard `macos-15` runner, which is free in public repositories, it runs the privacy check and its tests, `flutter analyze` and the full Flutter test suite under macOS, then builds an unsigned iPhone simulator app. The macOS test run matters because Apple's trust evaluation differs from Linux and Android for imported CA path-length limits. A manual run can also boot a disposable simulator for the synthetic smoke tests.
+
+It grants read-only access, keeps no Git credentials, uses no secrets, signs nothing and uploads no artifacts; logs show only public tool versions and the bundle ID. Never move it to a larger macOS runner, which is billed even in public repositories. It does not cover a real iPhone, file dialogs, signing or distribution. To build locally, use Xcode on macOS (`flutter run` or `flutter build ios`). Signed iOS distribution is handled privately by the maintainer and is not part of this repository.
 
 ## Manual Android test APK
 

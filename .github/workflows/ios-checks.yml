@@ -1,0 +1,116 @@
+# Public, unsigned iOS checks. Standard GitHub-hosted runners are free in
+# public repositories; never switch to a larger (-xlarge/-large) runner,
+# which is billed even here. This workflow uses no secrets, signs nothing,
+# uploads no artifacts and prints only public tool and bundle details.
+# Signed builds are not part of this repository.
+name: iOS checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_smoke_test:
+        description: Also boot a disposable iPhone simulator and run the synthetic smoke tests
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS tests and unsigned iOS build
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check source privacy
+        run: |
+          python3 -m unittest discover -s tools -p 'test_*.py'
+          python3 tools/privacy_check.py
+
+      - name: Verify selected Apple tools
+        run: |
+          test -d "$DEVELOPER_DIR"
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+
+      - name: Set up pinned Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.47.8'
+          channel: stable
+          cache: true
+
+      - name: Install locked dependencies
+        timeout-minutes: 5
+        run: |
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
+
+      - name: Analyze code
+        run: flutter analyze --no-pub --fatal-infos
+
+      # Runs the host tests under Apple's trust evaluation, which differs
+      # from Linux/Android for imported CA path-length limits.
+      - name: Run tests on macOS
+        timeout-minutes: 10
+        run: flutter test --no-pub
+
+      - name: Build unsigned simulator app
+        if: github.event_name != 'workflow_dispatch' || inputs.run_smoke_test == false
+        timeout-minutes: 12
+        run: flutter build ios --simulator --debug --no-codesign --no-pub
+
+      - name: Create and boot disposable iPhone simulator
+        if: github.event_name == 'workflow_dispatch' && inputs.run_smoke_test == true
+        timeout-minutes: 3
+        run: |
+          runtime="$(xcrun simctl list runtimes --json | python3 tools/select_ios_runtime.py "$(xcrun --sdk iphonesimulator --show-sdk-version)")"
+          device_type="com.apple.CoreSimulator.SimDeviceType.iPhone-16"
+          xcrun simctl list devicetypes --json | python3 -c 'import json,sys; assert any(d["identifier"] == sys.argv[1] for d in json.load(sys.stdin)["devicetypes"]), "Required simulator device type is not installed"' "$device_type"
+          udid="$(xcrun simctl create MailBurrow-Smoke "$device_type" "$runtime")"
+          [[ "$udid" =~ ^[A-Fa-f0-9-]{36}$ ]]
+          echo "IOS_SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+
+      - name: Run synthetic iPhone simulator smoke tests
+        if: github.event_name == 'workflow_dispatch' && inputs.run_smoke_test == true
+        timeout-minutes: 12
+        run: >-
+          flutter test integration_test/ios_smoke_test.dart
+          --device-id "$IOS_SIMULATOR_UDID" --no-pub
+          --timeout 90s --reporter expanded
+
+      - name: Check build output and tracked files
+        run: |
+          test -d build/ios/iphonesimulator/Runner.app
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/ios/iphonesimulator/Runner.app/Info.plist
+          if ! git diff --quiet -- ios pubspec.yaml pubspec.lock; then
+            echo 'Flutter rewrote tracked project files; review the native migration before merging.'
+            git diff --stat -- ios pubspec.yaml pubspec.lock
+            exit 1
+          fi
+          echo 'macOS tests and the unsigned simulator build passed. Real iPhone behaviour, file dialogs, signing and distribution are not covered here.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove only this run's disposable simulator
+        if: always() && env.IOS_SIMULATOR_UDID != ''
+        run: |
+          xcrun simctl shutdown "$IOS_SIMULATOR_UDID" || true
+          xcrun simctl delete "$IOS_SIMULATOR_UDID"
