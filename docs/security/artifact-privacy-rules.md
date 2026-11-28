@@ -36,11 +36,22 @@ Example [pinned upstream assembly generator](https://github.com/google/boringssl
 
 The artifact must be a ZIP entry with the exact app-framework or Flutter-engine binary path (or a standard Android architecture libapp/libflutter path), and have an ELF or supported Mach-O header. A matching path/header is a scope check, not proof of authenticity.
 
-For the Dart binary, only 44 reviewed class/member signatures are recognized by SHA-256. The numeric compiler library suffix is normalized before hashing; the class and member names must match exactly. The pattern alone does not clear a match: other numeric email domains, different class/member names and regular addresses remain findings.
+For the Dart binary, only 46 reviewed class/member signatures are recognized by SHA-256. The numeric compiler library suffix is normalized before hashing; the class and member names must match exactly. The pattern alone does not clear a match: other numeric email domains, different class/member names and regular addresses remain findings.
 
 For the engine, only eight full attribution strings are recognized by SHA-256. They require the exact reviewed prefix, exact contact/text bytes, closing bracket and immediate NUL terminator. Standalone copies of the same address, changed text and other engine addresses remain findings. Whole-framework and domain-wide exclusions are not used. No third-party copyright/attribution is removed or rewritten.
 
 Recognized counts are visible through the redacted context report even if no findings remain. Source/history scans never apply these artifact classifications. Notice-inventory matches remain informational only. Provider/API tokens, private keys, literal credentials, private hosts, personal paths and other categories are still scanned across the whole entry.
+
+### Private CA additions (0.6.0)
+
+The private CA certificate reader added two Dart SDK private constructor signatures, which the compiler names with a numeric library suffix. A signed iOS 0.6.0 candidate's app framework had exactly two unreviewed numeric-normalized matches. A local product-mode AOT build of the same `main` source, made with the pinned Flutter 3.47.8 front end and `gen_snapshot`, reproduced the same two normalized fingerprints. A build of `v0.5.0` made the same way had neither:
+
+| Normalized signature | Source | SHA-256 of normalized bytes |
+| --- | --- | --- |
+| `_BigIntImpl@#.from` | `dart:core` `BigInt.from`, used by `lib/certificate_import.dart` for DER integers and the RSA exponent check | 59dd36131584269d257634174ed0ed9ded8abd3bda4b8bed2e81978eee7d9674 |
+| `_InternetAddress@#.fromRawAddress` | `dart:io` `InternetAddress.fromRawAddress`, used for IP subject alternative names | 78ef39ee2b5f53877280249cc958c8a6308be4a523e986837db289c91a922520 |
+
+The local comparison builds also contained three other unreviewed normalized matches in both `v0.5.0` and `main` (Flutter engine/window and socket internals). Released 0.5.0 artifacts passed the scanner, so these came from the local build setup (no generated plugin registrant), not a change in the app. They were not added. If a real release artifact reports them, they need their own evidence.
 
 ## Android ABI scope
 
