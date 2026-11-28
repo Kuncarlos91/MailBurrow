@@ -200,6 +200,17 @@ class PrivacyGuardTests(unittest.TestCase):
             numeric_email = b"_Person" + b"@" + b"1234567.com"
             self.assertIn("email-address-review", inspect(binary + numeric_email, path, False, artifact=True))
 
+    def test_private_ca_dart_symbols_are_reviewed_exactly(self):
+        path = "Payload/Synthetic.app/Frameworks/App.framework/App"
+        for cls, member in ((b"_BigIntImpl", b"from"), (b"_InternetAddress", b"fromRawAddress")):
+            value = cls + b"@" + b"1234567." + member
+            binary = b"\xcf\xfa\xed\xfe\0" + value + b"\0"
+            self.assertNotIn("email-address-review", inspect(binary, path, False, artifact=True))
+            self.assertIn("email-address-review", inspect(binary, path, False))
+            self.assertIn("email-address-review", inspect(binary.replace(member, member + b"X"), path, False, artifact=True))
+            self.assertIn("email-address-review", inspect(binary.replace(cls, cls + b"X"), path, False, artifact=True))
+            self.assertIn("email-address-review", inspect(binary, "Payload/Synthetic.app/other.bin", False, artifact=True))
+
     def test_known_symbol_does_not_hide_other_sensitive_data(self):
         value = b"_Synthetic" + b"@" + b"1234567.fromBuffer"
         digest = hashlib.sha256(b"_Synthetic" + b"@#.fromBuffer").hexdigest()
