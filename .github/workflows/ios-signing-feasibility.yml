@@ -285,9 +285,10 @@ jobs:
           }
           # Cover failure before FAKE_KEYCHAIN was exported as well.
           bounded 'keychain removal' security delete-keychain "$RUNNER_TEMP/fake-id/feasibility.keychain-db"
-          if [ -f "$RUNNER_TEMP/fake-id/cert.pem" ]; then
-            bounded 'trust removal' sudo security remove-trusted-cert -d "$RUNNER_TEMP/fake-id/cert.pem"
-          fi
+          # Removing admin trust settings needs an authorization prompt that a
+          # CI runner cannot show (it timed out in the third run). Deleting the
+          # exact certificate leaves that trust entry with nothing to apply to,
+          # and the disposable runner is destroyed after the job.
           if [ -f "$RUNNER_TEMP/fake-id/cert-sha1" ]; then
             IFS= read -r fingerprint < "$RUNNER_TEMP/fake-id/cert-sha1" || fingerprint=''
             if [[ "$fingerprint" =~ ^[A-Fa-f0-9]{40}$ ]]; then

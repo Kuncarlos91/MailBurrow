@@ -164,7 +164,8 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
 
     def test_cleanup_commands_are_bounded(self):
         cleanup = script_for('sign', 'Remove temporary signing material')
-        for command in ('security delete-keychain', 'sudo security remove-trusted-cert',
+        self.assertNotIn('remove-trusted-cert', cleanup)
+        for command in ('security delete-keychain',
                         'sudo security delete-certificate', 'rm -rf'):
             with self.subTest(command=command):
                 line = next(row for row in cleanup.splitlines() if command in row)
@@ -237,12 +238,11 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
                 if failure:
                     self.assertEqual(result.stdout.splitlines(), [
                         'Cleanup: keychain removal failed.',
-                        'Cleanup: trust removal failed.',
                         'Cleanup: certificate removal failed.'])
                 calls = [json.loads(row) for row in log.read_text().splitlines()]
                 self.assertEqual([call[0] for call in calls],
-                    ['delete-keychain', 'remove-trusted-cert', 'delete-certificate']
-                    if len(fingerprint) == 40 else ['delete-keychain', 'remove-trusted-cert'])
+                    ['delete-keychain', 'delete-certificate']
+                    if len(fingerprint) == 40 else ['delete-keychain'])
                 deletions = [call for call in calls if call[0] == 'delete-certificate']
                 expected = [['delete-certificate', '-Z', fingerprint,
                              '/Library/Keychains/System.keychain']] if len(fingerprint) == 40 else []
