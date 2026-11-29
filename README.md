@@ -28,6 +28,8 @@ MailBurrow is an early preview. A signed Android release, [0.6.0](https://github
 - Save up to 20 archive connections and switch between them.
 - Fetch mail on demand, with no offline mail cache, analytics or crash-report upload.
 - Read with remote content blocked; save attachments only when you choose.
+- Works with a home certificate authority or a self-signed certificate (0.6.0 and later): trust it for one archive after checking its fingerprint, with certificate checks still on. A publicly trusted certificate is no longer required.
+- Optional app lock (0.6.0 and later): fingerprint, face or your device screen lock, with a blank recent-apps preview.
 
 ## Tested servers
 
