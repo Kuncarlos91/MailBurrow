@@ -2,7 +2,7 @@
 
 [Main index](../../README.md) · [CI guide](../../docs/development/setup-and-ci.md)
 
-This draft is disabled with `PENDING_OWNER_CERTIFICATE`. Replace the current dummy public certificate before configuring the recipient pin. The `.crt` file contains a public PEM-encoded X.509 certificate and is tracked normally; every `.pem` file remains ignored. Tests require any present recipient to be tracked and correctly formatted, and an active pin must match its DER SHA-256 fingerprint.
+The workflow pins the current dummy public certificate. The maintainer chose to keep this dummy pair for the transfer test, knowing a copy of its private key passed outside GitHub. It decrypts only fictional test bundles and signs nothing, so it must never be reused for real signing or production transfer. To rotate it, generate a fresh pair as below, replace the certificate and the environment secret, and update the pin; set the pin to `PENDING_OWNER_CERTIFICATE` to disable the transfer. The `.crt` file contains a public PEM-encoded X.509 certificate and is tracked normally; every `.pem` file remains ignored. Tests require any present recipient to be tracked and correctly formatted, and an active pin must match its DER SHA-256 fingerprint.
 
 Generate a fresh dummy RSA pair outside the repository, for example in Git Bash:
 
