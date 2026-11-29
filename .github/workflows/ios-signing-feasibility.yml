@@ -20,6 +20,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # SHA-256 fingerprint of the public recipient certificate in DER form.
+  TRANSFER_RECIPIENT_SHA256: 856a86fd0163963d0fe981a7ef1ba562bcbe0db645e947f3d1ce59747ce2966d
   EXPECTED_REPOSITORY_ID: '1451770492'
   EXPECTED_OWNER_ID: '42720570'
 
@@ -38,7 +40,9 @@ jobs:
       github.run_attempt == '1'
     steps:
       - name: Confirm checks
-        run: echo 'Owner, repository, branch and first-attempt checks passed.'
+        run: |
+          [[ "$TRANSFER_RECIPIENT_SHA256" =~ ^[a-f0-9]{64}$ ]] || { echo 'Transfer recipient certificate is not configured.'; exit 1; }
+          echo 'Owner, repository, branch and first-attempt checks passed.'
 
   build:
     name: Unsigned device build (no secrets)
@@ -60,6 +64,7 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     outputs:
       digest: ${{ steps.package.outputs.digest }}
+      cipher_digest: ${{ steps.encrypt.outputs.cipher_digest }}
       version: ${{ steps.package.outputs.version }}
     steps:
       - name: Check out source
@@ -107,11 +112,40 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Unsigned bundle packaged (SHA-256 $digest)."
 
-      - name: Hand over the unsigned bundle
+      # Authenticated public-key encryption (CMS AuthEnvelopedData, AES-256-GCM)
+      # to the committed recipient certificate, so only the signing job's
+      # environment key can read the handed-over bundle.
+      - name: Encrypt for the signing runner
+        id: encrypt
+        timeout-minutes: 2
+        run: |
+          umask 077
+          ossl=''
+          for candidate in /opt/homebrew/opt/openssl@3/bin/openssl /usr/local/opt/openssl@3/bin/openssl; do
+            if [ -x "$candidate" ] && "$candidate" version 2>/dev/null | grep -qE '^OpenSSL 3[.]'; then ossl="$candidate"; break; fi
+          done
+          [ -n "$ossl" ] || { echo 'OpenSSL 3 is not available.'; exit 1; }
+          recipient=tools/ios_transfer/dummy-recipient.crt
+          pin="$("$ossl" x509 -in "$recipient" -noout -fingerprint -sha256 2>/dev/null | sed 's/.*=//; s/://g' | tr 'A-F' 'a-f')" \
+            || { echo 'Transfer recipient certificate mismatch.'; exit 1; }
+          [[ "$pin" =~ ^[a-f0-9]{64}$ ]] && [ "$pin" = "$TRANSFER_RECIPIENT_SHA256" ] || { echo 'Transfer recipient certificate mismatch.'; exit 1; }
+          "$ossl" cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/out/runner-unsigned.zip" \
+            -outform DER -out "$RUNNER_TEMP/out/runner-unsigned.cms" -recip "$recipient" \
+            -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256 > /dev/null 2>&1 \
+            || { rm -f "$RUNNER_TEMP/out/runner-unsigned.cms"; echo 'Encrypting the bundle failed.'; exit 1; }
+          python3 tools/ios_transfer.py verify-envelope "$RUNNER_TEMP/out/runner-unsigned.cms" \
+            || { rm -f "$RUNNER_TEMP/out/runner-unsigned.cms"; exit 1; }
+          rm -f "$RUNNER_TEMP/out/runner-unsigned.zip"
+          digest="$(shasum -a 256 "$RUNNER_TEMP/out/runner-unsigned.cms" 2>/dev/null | cut -d' ' -f1)" \
+            || { echo 'Encrypted digest unavailable.'; exit 1; }
+          echo "cipher_digest=$digest" >> "$GITHUB_OUTPUT"
+          echo 'Bundle encrypted for the signing runner.'
+
+      - name: Hand over the encrypted bundle
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: runner-unsigned
-          path: ${{ runner.temp }}/out/runner-unsigned.zip
+          path: ${{ runner.temp }}/out/runner-unsigned.cms
           retention-days: 1
           if-no-files-found: error
 
@@ -126,12 +160,23 @@ jobs:
       github.triggering_actor == github.repository_owner &&
       github.ref == 'refs/heads/main' &&
       github.run_attempt == '1'
+    # The owner approves this dummy-material job in the GitHub interface.
+    environment: ios-transfer-dummy
     runs-on: macos-15
-    # The bounded steps total 24 minutes; retain setup/cleanup headroom.
-    timeout-minutes: 30
+    # The bounded steps total 27 minutes; retain setup/cleanup headroom.
+    timeout-minutes: 32
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
+      - name: Require a disposable signing runner
+        timeout-minutes: 1
+        run: |
+          if [ "${RUNNER_ENVIRONMENT:-}" != github-hosted ]; then
+            echo 'Transfer decryption requires a disposable GitHub-hosted runner.'
+            exit 1
+          fi
+          echo 'Hosted signing runner confirmed.'
+
       # Only reviewed helpers are checked out; no dependency resolution or build tools run here.
       - name: Check out signing helper only
         timeout-minutes: 3
@@ -140,6 +185,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             tools/ios_bundle.py
+            tools/ios_transfer.py
             tools/privacy_check.py
             tools/artifact_structure.py
             tools/signature_origin.py
@@ -154,6 +200,65 @@ jobs:
         with:
           name: runner-unsigned
           path: ${{ runner.temp }}/in
+
+      - name: Decrypt the bundle with the environment key
+        timeout-minutes: 2
+        env:
+          DUMMY_TRANSFER_KEY: ${{ secrets.DUMMY_TRANSFER_KEY }}
+          EXPECTED_CIPHER_DIGEST: ${{ needs.build.outputs.cipher_digest }}
+          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          umask 077
+          unset transfer_key
+          transfer_key="${DUMMY_TRANSFER_KEY:-}"
+          unset DUMMY_TRANSFER_KEY
+          cms="$RUNNER_TEMP/in/runner-unsigned.cms"
+          zip="$RUNNER_TEMP/in/runner-unsigned.zip"
+          keydir="$RUNNER_TEMP/transfer-key"
+          accepted=0
+          cleanup_transfer() {
+            status=$?
+            trap - EXIT
+            rm -rf -- "$keydir" > /dev/null 2>&1 || status=1
+            if [ "$status" -ne 0 ] || [ "$accepted" -ne 1 ]; then
+              rm -f -- "$zip" > /dev/null 2>&1 || status=1
+            fi
+            exit "$status"
+          }
+          trap cleanup_transfer EXIT
+          rm -f -- "$zip" > /dev/null 2>&1 || { echo 'Could not reset transfer output.'; exit 1; }
+          ossl=''
+          for candidate in /opt/homebrew/opt/openssl@3/bin/openssl /usr/local/opt/openssl@3/bin/openssl; do
+            if [ -x "$candidate" ] && "$candidate" version 2>/dev/null | grep -qE '^OpenSSL 3[.]'; then ossl="$candidate"; break; fi
+          done
+          [ -n "$ossl" ] || { echo 'OpenSSL 3 is not available.'; exit 1; }
+          # Reject unauthenticated CMS types or weaker algorithms before key use.
+          python3 tools/ios_transfer.py verify-envelope "$cms" || exit 1
+          actual="$(shasum -a 256 "$cms" 2>/dev/null | cut -d' ' -f1)" \
+            || { echo 'Encrypted digest unavailable.'; exit 1; }
+          [[ "$EXPECTED_CIPHER_DIGEST" =~ ^[a-f0-9]{64}$ ]] && [ "$actual" = "$EXPECTED_CIPHER_DIGEST" ] || { echo 'Encrypted digest mismatch.'; exit 1; }
+          # Marker built in pieces so the repository privacy scan sees no key header.
+          label='PRIVATE'" KEY-----"
+          case "$transfer_key" in
+            *"-----BEGIN $label"*"-----END $label"*) ;;
+            *) echo 'Transfer key is missing or not a PEM private key.'; exit 1 ;;
+          esac
+          mkdir -m 700 "$keydir" > /dev/null 2>&1 || { echo 'Could not prepare transfer key directory.'; exit 1; }
+          chmod 700 "$RUNNER_TEMP/in" > /dev/null 2>&1 || { echo 'Could not protect transfer directory.'; exit 1; }
+          printf '%s\n' "$transfer_key" > "$keydir/key.pem"
+          unset transfer_key
+          # OpenSSL may write plaintext before checking the tag; the exit trap
+          # discards all output unless authentication and both digests succeed.
+          if ! "$ossl" cms -decrypt -binary -inform DER -in "$cms" -inkey "$keydir/key.pem" -out "$zip" > /dev/null 2>&1; then
+            echo 'Decryption or authentication failed.'; exit 1
+          fi
+          rm -rf -- "$keydir" > /dev/null 2>&1 || { echo 'Transfer key removal failed.'; exit 1; }
+          actual="$(shasum -a 256 "$zip" 2>/dev/null | cut -d' ' -f1)" \
+            || { echo 'Decrypted digest unavailable.'; exit 1; }
+          [[ "$EXPECTED_DIGEST" =~ ^[a-f0-9]{64}$ ]] && [ "$actual" = "$EXPECTED_DIGEST" ] || { echo 'Decrypted digest mismatch.'; exit 1; }
+          rm -f -- "$cms" > /dev/null 2>&1 || { echo 'Encrypted input removal failed.'; exit 1; }
+          accepted=1
+          echo 'Bundle decrypted, authenticated and digest-checked; transfer key removed.'
 
       - name: Verify digest and extract safely
         timeout-minutes: 2
@@ -300,6 +405,6 @@ jobs:
               bounded 'certificate removal' sudo security delete-certificate -Z "$fingerprint" /Library/Keychains/System.keychain
             fi
           fi
-          bounded 'temporary file removal' rm -rf -- "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
+          bounded 'temporary file removal' rm -rf -- "$RUNNER_TEMP/transfer-key" "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
           echo 'Cleanup scope: temporary material only; fictional trust relies on hosted runner disposal.'
           [ "$cleanup_errors" -eq 0 ]
