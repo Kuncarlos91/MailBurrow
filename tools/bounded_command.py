@@ -11,11 +11,42 @@ TIMED_OUT = 124
 UNAVAILABLE = 125
 
 
+def _group_members(pgid):
+    try:
+        result = subprocess.run(['pgrep', '-g', str(pgid)], stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode not in (0, 1):
+        return None
+    members = []
+    for row in result.stdout.split():
+        if row.isdigit():
+            members.append(int(row))
+    return members
+
+
 def _signal_group(process, signum):
     try:
         os.killpg(process.pid, signum)
+        return
     except ProcessLookupError:
+        return
+    except PermissionError:
+        # macOS refuses killpg once the group leader is an unreaped zombie,
+        # even while descendants are alive. Signal the members one by one.
         pass
+    members = _group_members(process.pid)
+    if members is None:
+        raise PermissionError('process group members unavailable')
+    for pid in members:
+        try:
+            os.kill(pid, signum)
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            if pid != process.pid:
+                raise
 
 
 def run(command, seconds=20, grace=2):

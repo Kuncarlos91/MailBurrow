@@ -6,6 +6,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from bounded_command import run, TIMED_OUT, UNAVAILABLE
 
@@ -37,6 +38,28 @@ class BoundedCommandTests(unittest.TestCase):
             self.assertEqual(run([sys.executable, '-c', parent], .2, .1), TIMED_OUT)
             time.sleep(.8)
             self.assertFalse(marker.exists())
+
+    def test_zombie_leader_group_refusal_falls_back_to_members(self):
+        # macOS returns EPERM from killpg when the leader is an unreaped zombie;
+        # simulate that on any POSIX host and check descendants still stop.
+        real_killpg = os.killpg
+        calls = []
+
+        def refusing_killpg(pgid, signum):
+            calls.append(signum)
+            if len(calls) > 1:
+                raise PermissionError('synthetic zombie-leader refusal')
+            real_killpg(pgid, signum)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            marker = Path(temporary) / 'descendant-survived'
+            child = f'import signal,time; from pathlib import Path; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(.8); Path({str(marker)!r}).touch()'
+            parent = f'import subprocess,sys,time; subprocess.Popen([sys.executable,"-c",{child!r}]); time.sleep(4)'
+            with patch('bounded_command.os.killpg', refusing_killpg):
+                self.assertEqual(run([sys.executable, '-c', parent], .3, .1), TIMED_OUT)
+            time.sleep(1)
+            self.assertFalse(marker.exists())
+        self.assertGreaterEqual(len(calls), 2)
 
     def test_output_and_errors_are_withheld(self):
         output, error = io.StringIO(), io.StringIO()
