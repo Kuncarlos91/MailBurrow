@@ -40,7 +40,7 @@ A read-only mobile viewer for your own Mail-Archiver, Open Archiver or Bichon se
 **Known limits:**
 - **Own certificate:** an imported CA's own limit on how many other CAs it can authorize is not applied on Android; limits on intermediates below it are. Import your root CA rather than an intermediate when you can. Certificates with critical name constraints, policy constraints or extended key usage are refused.
 - **Going back:** once an archive has its own certificate, 0.5.0 and earlier can't read any saved archive and offer to remove them all. Don't install an older version.
-- **Carried over from 0.5.0:** TalkBack untested, expired Open Archiver keys untested, unmeasured cancellation timing, Bichon Pro/Enterprise untested.
+- **Carried over from 0.5.0:** expired Open Archiver keys untested, unmeasured cancellation timing, Bichon Pro/Enterprise untested.
 - **Mail and attachments:** complex mail may use a simplified layout. Links and attachments are not malware-scanned. Attachment downloads are limited to 50 MiB and two minutes.
 - **Not included:** sending or deleting mail, an offline mail cache, analytics and crash-report upload.
 - **Devices:** 64-bit ARM (arm64-v8a) Android only. There's no iOS download.

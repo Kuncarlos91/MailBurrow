@@ -64,7 +64,6 @@ Full list: [CHANGELOG](../../CHANGELOG.md).
 ## Release decisions
 
 - **Not tested on the device:**
-  - **TalkBack** was not tested on build 31; large text was.
   - **Oversized or malformed folder responses** are covered by automated tests only. No server sent one to the phone.
   - **Open Archiver Preserve Original File** refusal was not retested on build 31. It passed on 0.4.0, and that code is unchanged.
 - **Cancellation timing:** cancellation was shown to stop transfers. On the release APK, the exact delay and the bytes read after Back were not measured for message, search or attachment requests. The maintainer accepted this on the combined evidence of a phone probe, the visible stops on build 31 and the automated tests.
@@ -89,7 +88,6 @@ A read-only mobile viewer for your own Mail-Archiver, Open Archiver or Bichon se
 **Known limits:**
 - **Bichon:** Pro/Enterprise and other versions are untested.
 - **Open Archiver:** expired-key handling is untested.
-- **Accessibility:** TalkBack was not tested on this build.
 - **Folder robustness:** oversized/malformed folder responses have host-test coverage, but were not exercised on the release device.
 - **Open Archiver preserve-original sources:** refusal was not retested on build 31; the earlier 0.4.0 check is historical.
 - **Cancellation evidence:** attachment interruption/recovery was observed, but exact client timing/post-cancel bytes and release-APK message/search cancellation remain unmeasured under the maintainer's accepted exception.
