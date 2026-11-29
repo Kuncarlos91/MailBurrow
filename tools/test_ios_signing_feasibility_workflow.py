@@ -210,7 +210,7 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
         import base64, hashlib
         pin = re.search(r"^  TRANSFER_RECIPIENT_SHA256: ([0-9a-f]{64})$", WORKFLOW, re.M)
         self.assertIsNotNone(pin)
-        pem = (Path(__file__).resolve().parent / 'ios_transfer/dummy-recipient.pem').read_text()
+        pem = (Path(__file__).resolve().parent / 'ios_transfer/dummy-recipient.crt').read_text()
         body = ''.join(line for line in pem.splitlines() if not line.startswith('-----'))
         self.assertEqual(hashlib.sha256(base64.b64decode(body)).hexdigest(), pin[1])
         self.assertEqual(pem.count('-----BEGIN CERTIFICATE-----'), 1)
@@ -238,7 +238,7 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
                 'os.execv(' + repr(openssl) + ', [' + repr(openssl) + '] + sys.argv[1:])\n')
             wrapper.chmod(0o700)
             key = root / 'key.pem'
-            cert = root / 'tools/ios_transfer/dummy-recipient.pem'
+            cert = root / 'tools/ios_transfer/dummy-recipient.crt'
             subprocess.run([openssl, 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', str(key),
                             '-out', str(cert), '-days', '1', '-subj', '/CN=Synthetic Transfer'],
                            check=True, capture_output=True)
