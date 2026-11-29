@@ -9,15 +9,17 @@ MailBurrow is a phone app for reading the mail you already archive with [Mail-Ar
 - **Bichon:** follow [Bichon steps 1 and 2](#bichon-step-1-create-a-read-only-user), then steps 3 and 4.
 - **More than one:** set up one, then add the others in the app. See [several archives](#several-archives).
 
-**App version:** Open Archiver, the server-type choice and several saved archives need MailBurrow 0.4.0 or later. Bichon needs MailBurrow 0.5.0 or later.
+**Current release:** this guide covers [Android 0.6.0 (build 33)](releasing/android-0.6.0.md), including app lock and your own certificate per archive. iPhone and iPad builds are available from source; see [platform status](testing/status.md).
+
+**Earlier versions:** Open Archiver, the server-type choice and several saved archives need MailBurrow 0.4.0 or later. Bichon needs MailBurrow 0.5.0 or later. App lock and your own certificate need 0.6.0 or later.
 
 The [website guide](https://mailburrow.pages.dev/setup.html) covers the same steps.
 
-Development source also shows the version/build at the bottom of setup before connecting, matching Settings. Unstamped local builds say “Build information not supplied”; the published 0.5.0 APK does not include this setup footer.
+In 0.6.0, the version/build appears at the bottom of setup before connecting, matching Settings. Unstamped local builds say “Build information not supplied”.
 
 To see what the app looks like before setting anything up, tap **Try the demo** on the setup screen: it opens fictional sample mail built into the app, with no server needed.
 
-**Development behavior, not in published 0.5.0:** exiting a demo or cancelling an archive switch can reopen the real archive that was open before it. Reopening contacts that server using its saved credential, and shows Opening with Cancel. Startup Cancel or cancelling again during this return stops at setup; a forgotten archive is not reopened. No new archive is added, but normal reopening may update the saved selection. The website describes the released behavior until its next reviewed update.
+**Returning to your archive in 0.6.0:** exiting a demo or cancelling an archive switch can reopen the real archive that was open before it. Reopening contacts that server using its saved credential, and shows Opening with Cancel. Startup Cancel or cancelling again during this return stops at setup; a forgotten archive is not reopened. No new archive is added, but normal reopening may update the saved selection. In 0.5.0, demo exit and switch cancellation return to setup instead.
 
 Checked against Mail-Archiver's [REST API guide](https://github.com/s1t5/mail-archiver/blob/main/doc/API.md), Open Archiver 0.6.2, Bichon 2.4.2 Community, the TrueNAS Mail Archiver, Open Archiver and Tailscale apps, and Tailscale's HTTPS and Serve documentation, as of November 2026. Menu names can change between versions.
 
@@ -35,7 +37,7 @@ flowchart LR
 
 - **Your archive server does the archiving.** Mail-Archiver, Open Archiver or Bichon copies mail from your providers into its own storage. MailBurrow never connects to Gmail, Outlook or any mail provider, and never sees your mailbox passwords. Open Archiver works the same way as the diagram, with its own database and search service.
 - **MailBurrow only reads.** It uses the server's API to list accounts or sources, folders and messages, run searches, and download attachments you ask for. It can't change, delete or send mail.
-- **Nothing is kept on the phone.** Messages are fetched when you open them and aren't stored for offline reading. Saved archive names, server types, addresses, API keys or access tokens and selected accounts or sources are kept in the phone's secure storage; user-saved attachments stay where you save them.
+- **No offline mail cache.** Mail responses are processed in memory. Saved archive names, server types, addresses, API keys or access tokens, selected accounts or sources, imported certificates and app-lock settings are kept in the phone's secure storage. An attachment you save uses temporary storage during the save flow; the saved file stays where you pick. See the [privacy notice](../PRIVACY.md) for cleanup limits.
 - **HTTPS is required.** The app checks the server's certificate and refuses plain `http://` addresses, so your key is never sent unencrypted.
 
 ## What you need
@@ -151,7 +153,7 @@ If your phone is lost, delete the token in Bichon. When a token expires or is re
 
 ## Step 3: Give the server an HTTPS address
 
-Mail-Archiver and Open Archiver both serve plain HTTP. On TrueNAS, Mail-Archiver's default web port is `30315`; for Open Archiver, use the web port shown in its app settings. Put one of the following in front of each server.
+Mail-Archiver and Open Archiver both serve plain HTTP. On TrueNAS, Mail-Archiver's default web port is `30315`; for Open Archiver or Bichon, use that server's configured web port. Put one of the following HTTPS front doors in front of each server that needs one.
 
 ### Option A: Tailscale Serve (recommended)
 
@@ -201,15 +203,16 @@ If you already run a reverse proxy such as Caddy, Nginx Proxy Manager or Traefik
 
 ## Step 4: Connect the app
 
-1. If you use Tailscale, install the **Tailscale** app on your phone and sign in to the same Tailscale network. Turn it on.
-2. Optional check: open your HTTPS address in the phone's browser. You should see your server's sign-in page with no certificate warning.
-3. Open MailBurrow and choose the server type: **Mail-Archiver**, **Open Archiver** or **Bichon**. The app never guesses it.
-4. Enter:
+1. Install [Android 0.6.0 (build 33)](https://github.com/Kuncarlos91/MailBurrow/releases/tag/v0.6.0) on a 64-bit ARM phone, comparing the APK's SHA-256 with the release notes. iPhone and iPad users [build from source](../README.md#building-from-source).
+2. If you use Tailscale, install the **Tailscale** app on your phone and sign in to the same Tailscale network. Turn it on.
+3. With a publicly trusted certificate, an optional browser check should show your server's sign-in page without a certificate warning. Trusting your own certificate in MailBurrow does not change the browser's trust; use the app's [certificate flow](#your-own-certificate) for that archive.
+4. Open MailBurrow and choose the server type: **Mail-Archiver**, **Open Archiver** or **Bichon**. The app never guesses it.
+5. Enter:
    - **HTTPS server address:** for example `truenas.your-tailnet.ts.net`, with `:8443` or another port if you used one. `https://` is added if you leave it out. Don't add `/api`.
    - **API key** (Mail-Archiver, Open Archiver) or **Access token** (Bichon): the key or token from step 2.
-5. Tap **Connect to archive**.
+6. If you use your own CA or a self-signed server certificate, follow [Your own certificate](#your-own-certificate) before connecting. Otherwise tap **Connect to archive**.
 
-If the key can see more than one mail account or source, switch between them from the account row or in Settings. **Disconnect and forget connection** in Settings removes the open archive's address and key from the phone; it doesn't revoke the key on the server.
+If the key can see more than one mail account or source, switch between them from the account row or in Settings. **Disconnect and forget connection** in Settings forgets the open archive's saved connection and any imported certificate on this phone. It doesn't revoke the key on the server or remove attachments you've saved.
 
 Folder responses are limited to 2,000 folders and nesting depth 32 (root depth zero). Excessive or malformed lists are refused; the app keeps mail browsing separate and offers folder Retry. Use your archive website if its folder structure exceeds these limits.
 
@@ -231,19 +234,22 @@ Available in 0.6.0 and later. Off until you turn it on.
 
 - **Turn it on:** **Settings → App lock**. Your phone asks for your fingerprint, face or screen-lock PIN, pattern or password once; the lock is saved only after that succeeds. The phone must have a screen lock.
 - **Lock after leaving:** choose **Immediately**, **After 1 minute** (the default) or **After 5 minutes**. MailBurrow always asks again after it is fully closed and reopened.
-- **While locked,** the app shows only a lock screen, and its preview in recent apps is blank. Screenshots are still allowed.
+- **While locked,** the app shows only a lock screen. Android 13 and later hide its preview in recent apps; older Android uses a best-effort cover. iOS source uses a privacy cover, with device coverage listed in [platform status](testing/status.md). Screenshots are still allowed.
 - **Turn it off or change the timing:** use the same settings; each change asks you to unlock first.
 
 App lock only controls opening the app on your phone. It doesn't encrypt anything, protect files you've saved, or stop someone who knows your device's screen lock. If you forget your device's screen lock, MailBurrow can't bypass it; reset it through your phone's own recovery, and remember your mail stays on your server.
+
+If authentication finishes while the app is away, return within a few seconds (as with the PIN/pattern screen or Face ID); otherwise tap **Unlock** again. If an attachment finishes downloading while the reader is covered, unlock and save it again.
 
 ## Your own certificate
 
 From version 0.6.0, an archive can trust your own certificate authority (CA), such as step-ca, OPNsense or TrueNAS, or a self-signed server certificate. Tailscale Serve or a publicly trusted certificate is still the easiest path and needs nothing here.
 
-**Which file to choose:** your CA's **root certificate**, as a `.pem`, `.crt` or `.cer` file (PEM or DER). For a self-signed server, the server's own certificate file. MailBurrow refuses:
+**Which file to choose:** your CA's **root certificate**, as a `.pem`, `.crt` or `.cer` file (PEM or DER), at most 64 KiB (65,536 bytes). For a self-signed server, choose the server's own certificate file. MailBurrow refuses:
 - a server certificate issued by your CA, because those renew often (daily with step-ca);
 - files containing a private key, bundles with several certificates, `.p12` files;
 - certificates signed with SHA-1 or MD5, or with RSA keys under 2048 bits;
+- expired certificates or ones whose validity period hasn't started;
 - critical name constraints, certificate policies, policy constraints, inhibit-any-policy or extended key usage that the app cannot safely enforce for imported trust. Don't remove security rules to make a certificate import.
 
 **Where to find it:**
@@ -256,10 +262,10 @@ See the upstream [step-ca root command](https://github.com/smallstep/docs/blob/m
 Copy the file to your phone, for example to Files or Downloads.
 
 **To add it:**
-1. In setup, enter the server address. Then tap **Use your own certificate** under **Advanced**, or tap that button after **Connect** says the certificate couldn't be verified.
+1. In setup, enter the server type, address and API key or access token. Then tap **Use your own certificate** under **Advanced**, or tap that button after **Connect** says the certificate couldn't be verified.
 2. Choose the file.
 3. Check the name, dates and **SHA-256 fingerprint**. Compare the fingerprint with the one shown by your server, never by the connection itself; for step-ca, `step certificate fingerprint root_ca.crt`. Some tools print it in lowercase or without colons; the characters must match, case and colons aside.
-4. Tap **Trust and connect**.
+4. Tap **Trust and connect**. For a short-lived self-signed server certificate, review the expiry warning and tap **Trust this one** instead; the other certificate checks still apply.
 
 **What it changes:**
 - The certificate is trusted for **that archive only**, in addition to the public authorities. It doesn't change your phone's settings or other archives, even on the same server.
@@ -302,5 +308,3 @@ More detail is in [troubleshooting](troubleshooting/README.md). When asking for 
 - MailBurrow downloads an attachment only when you choose to, and saves it where you pick.
 - Turn on [app lock](#app-lock) if others use your phone.
 - Report security problems privately, as described in [SECURITY.md](../SECURITY.md).
-
-For app lock in development builds, an authentication success that arrives while the app is away counts only if you return within a few seconds, as when using the PIN/pattern screen or Face ID; otherwise use Unlock again. If an attachment finishes downloading while the reader is covered, unlock and save it again. The recovery screen scrolls to keep its controls reachable with large text.
