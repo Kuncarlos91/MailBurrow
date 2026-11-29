@@ -2,13 +2,14 @@
 
 All notable changes to MailBurrow are recorded here. Versions follow the app version shown in Settings.
 
-## Unreleased
+## 0.6.0 (build33) - 2026-11-28
+
+Published as the latest [GitHub release](https://github.com/Kuncarlos91/MailBurrow/releases/tag/v0.6.0) from tag `v0.6.0`. APK `MailBurrow-0.6.0-build33.apk`, 22,045,089 bytes, SHA-256 `35d3b3a11de90666e64bede9ab15c30c60ce1170a18f2fe990db2fe5be30d714`. Installs as an update over 0.5.0 without losing saved archives.
 
 - **Added:** your own certificate per archive. Trust a home certificate authority's root or a self-signed server certificate after a two-step check (choose the file, then compare its details and SHA-256 fingerprint), from setup or **Settings → Archives → ⋮ → Certificate**. It's added to the public authorities for that archive only; hostname and validity checks stay on and there is no way to skip them. Path-length limits on intermediates below the imported CA are enforced; the imported CA's own limit, whether it is a root or intermediate, is not applied on Android but is by Apple's checks. The confirmation screen and setup guide explain this before trust. Refused files (keys, bundles, CA-issued server certificates, SHA-1/MD5, RSA under 2048 bits, expired, or critical name constraints, policy constraints or extended key usage the app can't confirm are enforced) get a plain reason. Saved archives with a certificate use index version 4, which 0.5.0 and earlier can't read. A small native picker reads the chosen file directly with no copy, and `pointycastle` (MIT) ships for fingerprints and signature checks. The "couldn't verify" message no longer says only to check the server configuration.
 - **Fixed (own certificate, before release):** certificate confirmation rechecks expiry, ignores stale destination/session results and respects app lock. Imported certificate expiry also stops active requests and prevents pooled-connection reuse. Native certificate reads enforce the 64 KiB ceiling and remain single-flight through completion.
-- **Version:** the next release is 0.6.0 (Android build 33). At release, this Unreleased section becomes the 0.6.0 entry.
 - **Added:** optional app lock in **Settings → App lock**. It asks for your fingerprint or face, with your device PIN, pattern or password as the backup, and relocks immediately, after 1 minute (default) or after 5 minutes away. While locked, archive content is hidden, untouchable and blank in recent apps; screenshots stay allowed. Startup stays covered until the setting is read, and a damaged setting never turns the lock off. Turning it off or changing the timing needs a fresh unlock. A successful unlock that arrives while the app is away counts only if the app returns within a few seconds (as with the device PIN/pattern screen or Face ID), time away during a settings save still counts, no new attachment-save dialog opens while locked, and the lock screen scrolls at large text sizes. Android now uses `FlutterFragmentActivity` and an AppCompat launch theme, as the new first-party `local_auth` dependency requires.
-- **Docs:** the public support, setup and privacy pages, the README, the setup guide and the device checklist describe app lock and its limits. The website pages go live with the release that includes app lock.
+- **Docs:** the public support, setup and privacy pages, the README, the setup guide and the device checklist describe app lock and its limits. The website pages describe both features.
 - **Changed:** setup now shows the app version and build, using the same build information as Settings, before connecting to a server.
 - **iOS:** the bundle ID is now `com.kuncarlos91.mailburrow`, matching Android, and the bundle name is MailBurrow. Earlier TestFlight builds used `com.kuncarlos91.mailshelf`; the new ID installs as a separate app, so saved connections are entered again once.
 - **Fixed:** the setup screen's introduction now names Bichon alongside Mail-Archiver and Open Archiver. In 0.5.0 it listed only the first two, though choosing Bichon worked. The introduction now derives its backend names from the selector's shared server-type list, with a regression covering every entry.
@@ -19,7 +20,7 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## 0.5.0 (build31) - 2026-11-17
 
-Published as the latest [GitHub release](https://github.com/Kuncarlos91/MailBurrow/releases/tag/v0.5.0) from tag `v0.5.0`. APK `MailBurrow-0.5.0-build31.apk`, 20,336,658 bytes, SHA-256 `3688b9e2c17056ca247317f28628f9478980e7971b8ef4e2ace25a305a0646c7`. Release page and limits: [Android 0.5.0](docs/releasing/android-0.5.0.md).
+Published as a [GitHub release](https://github.com/Kuncarlos91/MailBurrow/releases/tag/v0.5.0) from tag `v0.5.0`. APK `MailBurrow-0.5.0-build31.apk`, 20,336,658 bytes, SHA-256 `3688b9e2c17056ca247317f28628f9478980e7971b8ef4e2ace25a305a0646c7`. Release page and limits: [Android 0.5.0](docs/releasing/android-0.5.0.md).
 
 Support for a third archive server type, Bichon 2.4.2 Community, plus the same archive and account rows on every tab. Saved Mail-Archiver and Open Archiver archives are kept when updating from 0.4.0.
 
