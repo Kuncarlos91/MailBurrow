@@ -134,3 +134,11 @@ Reader cancellation fix: Back during a message load cancels that reader’s netw
 ### Attachment finished downloading while app lock was covering the reader
 
 No new save dialog opens over the lock screen. Unlock and choose Save again; the unexported temporary download is removed. If a system picker was already open, use that picker's own save/cancel controls. App lock does not revoke files already saved or opened in another app.
+
+## Manual iOS signing feasibility
+
+The fictional-material workflow can pass its unsigned device build and safe extraction, then fail while signing nested code. Its [failure classifier](../../tools/ios_failure_summary.py) emits only fixed categories: `signing-certificate-untrusted` suggests an incomplete trust chain, while `keychain-access-denied` also covers identity/key access failures. `unclassified-native-failure` preserves the failure without exposing log text. A category is a diagnostic clue; inspect the reviewed configuration before choosing a fix.
+
+The workflow applies code-signing trust to its throwaway certificate only on a fresh disposable runner and records the fingerprint before that change, so cleanup can remove the exact certificate even if later setup fails. This fixture configuration does not establish a valid Apple distribution identity, export or installation. See [Apple TN3161](https://developer.apple.com/documentation/technotes/tn3161-inside-code-signing-certificates).
+
+After a fix is reviewed and merged, the repository owner starts a **new** manual run on `main`; reruns intentionally fail the first-attempt guards. Ordinary macOS tests or an unsigned simulator build do not establish that this separate signing experiment passed.

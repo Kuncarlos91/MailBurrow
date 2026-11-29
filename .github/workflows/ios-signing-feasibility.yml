@@ -139,6 +139,7 @@ jobs:
           sparse-checkout: |
             tools/ios_bundle.py
             tools/privacy_check.py
+            tools/ios_failure_summary.py
           sparse-checkout-cone-mode: false
 
       - name: Receive the unsigned bundle
@@ -176,26 +177,46 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" > /dev/null
           rm -f "$d/key.pem" "$d/id.p12"
           hash="$(security find-identity -p codesigning "$kc" | awk '/MailBurrow Fictional Signing/ {print $2; exit}')"
-          [ -n "$hash" ] || { echo 'Fictional identity not usable.'; exit 1; }
+          [[ "$hash" =~ ^[A-Fa-f0-9]{40}$ ]] || { echo 'Fictional identity not usable.'; exit 1; }
+          # Persist this before changing trust, so cleanup also covers a later
+          # setup failure before GITHUB_ENV has been populated.
+          printf '%s\n' "$hash" > "$d/cert-sha1"
+          # A real distribution certificate chains to Apple's trusted roots. This
+          # fictional one has no trusted issuer, so trust it for code signing on this
+          # disposable runner only (removed again in the cleanup step).
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$d/cert.pem" > /dev/null 2>&1 \
+            || { echo 'Could not trust the fictional identity.'; exit 1; }
+          # This fresh runner needs only its temporary identity. Do not parse
+          # the human-readable keychain list or split paths on whitespace.
+          security list-keychains -d user -s "$kc" > /dev/null 2>&1 \
+            || { echo 'Could not select the fictional keychain.'; exit 1; }
           echo "FAKE_ID=$hash" >> "$GITHUB_ENV"
           echo "FAKE_KEYCHAIN=$kc" >> "$GITHUB_ENV"
           echo 'Fictional identity created in a temporary keychain.'
 
       - name: Sign nested code, then the app
         run: |
+          # Classify with fixed labels; never echo even an error-looking
+          # substring from an untrusted native log.
+          fail_signing() {
+            printf '%s\n' "$1"
+            python3 tools/ios_failure_summary.py "$RUNNER_TEMP/sign.log" || true
+            exit 1
+          }
           app="$RUNNER_TEMP/work/Runner.app"
           ent="$RUNNER_TEMP/entitlements.plist"
           printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>keychain-access-groups</key><array/></dict></plist>\n' > "$ent"
           signed=0
           while IFS= read -r item; do
             codesign --force --sign "$FAKE_ID" --keychain "$FAKE_KEYCHAIN" --timestamp=none "$item" > "$RUNNER_TEMP/sign.log" 2>&1 \
-              || { echo 'Signing nested code failed.'; exit 1; }
+              || fail_signing 'Signing nested code failed.'
             signed=$((signed + 1))
           done < "$RUNNER_TEMP/order.txt"
           codesign --force --sign "$FAKE_ID" --keychain "$FAKE_KEYCHAIN" --timestamp=none \
             --entitlements "$ent" --generate-entitlement-der "$app" > "$RUNNER_TEMP/sign.log" 2>&1 \
-            || { echo 'Signing the app failed.'; exit 1; }
-          codesign --verify --deep --strict "$app" > /dev/null 2>&1 || { echo 'Signature verification failed.'; exit 1; }
+            || fail_signing 'Signing the app failed.'
+          codesign --verify --deep --strict "$app" > "$RUNNER_TEMP/sign.log" 2>&1 \
+            || fail_signing 'Signature verification failed.'
           unsigned=0
           while IFS= read -r -d '' f; do
             if file -b "$f" | grep -q 'Mach-O'; then
@@ -224,4 +245,11 @@ jobs:
         run: |
           # Cover failure before FAKE_KEYCHAIN was exported as well.
           security delete-keychain "$RUNNER_TEMP/fake-id/feasibility.keychain-db" > /dev/null 2>&1 || true
+          [ -f "$RUNNER_TEMP/fake-id/cert.pem" ] && sudo security remove-trusted-cert -d "$RUNNER_TEMP/fake-id/cert.pem" > /dev/null 2>&1 || true
+          if [ -f "$RUNNER_TEMP/fake-id/cert-sha1" ]; then
+            IFS= read -r fingerprint < "$RUNNER_TEMP/fake-id/cert-sha1" || fingerprint=''
+            if [[ "$fingerprint" =~ ^[A-Fa-f0-9]{40}$ ]]; then
+              sudo security delete-certificate -Z "$fingerprint" /Library/Keychains/System.keychain > /dev/null 2>&1 || true
+            fi
+          fi
           rm -rf "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
