@@ -175,6 +175,12 @@ jobs:
           security import "$d/id.p12" -P "$pass" -k "$kc" -T /usr/bin/codesign > /dev/null
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" > /dev/null
           rm -f "$d/key.pem" "$d/id.p12"
+          # A real distribution certificate chains to Apple's trusted roots. This
+          # fictional one has no issuer, so trust it for code signing on this
+          # disposable runner only (removed again in the cleanup step).
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$d/cert.pem" > /dev/null 2>&1 \
+            || { echo 'Could not trust the fictional identity.'; exit 1; }
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"') > /dev/null
           hash="$(security find-identity -p codesigning "$kc" | awk '/MailBurrow Fictional Signing/ {print $2; exit}')"
           [ -n "$hash" ] || { echo 'Fictional identity not usable.'; exit 1; }
           echo "FAKE_ID=$hash" >> "$GITHUB_ENV"
@@ -183,18 +189,20 @@ jobs:
 
       - name: Sign nested code, then the app
         run: |
+          # Only a known error category is printed, never codesign's own output.
+          category() { grep -oE 'errSec[A-Za-z]+|CSSMERR_[A-Z_]+|no identity found|ambiguous|unsealed contents|resource fork|is already signed|bundle format unrecognized' "$RUNNER_TEMP/sign.log" | head -n 1; }
           app="$RUNNER_TEMP/work/Runner.app"
           ent="$RUNNER_TEMP/entitlements.plist"
           printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>keychain-access-groups</key><array/></dict></plist>\n' > "$ent"
           signed=0
           while IFS= read -r item; do
             codesign --force --sign "$FAKE_ID" --keychain "$FAKE_KEYCHAIN" --timestamp=none "$item" > "$RUNNER_TEMP/sign.log" 2>&1 \
-              || { echo 'Signing nested code failed.'; exit 1; }
+              || { echo "Signing nested code failed ($(category || true))."; exit 1; }
             signed=$((signed + 1))
           done < "$RUNNER_TEMP/order.txt"
           codesign --force --sign "$FAKE_ID" --keychain "$FAKE_KEYCHAIN" --timestamp=none \
             --entitlements "$ent" --generate-entitlement-der "$app" > "$RUNNER_TEMP/sign.log" 2>&1 \
-            || { echo 'Signing the app failed.'; exit 1; }
+            || { echo "Signing the app failed ($(category || true))."; exit 1; }
           codesign --verify --deep --strict "$app" > /dev/null 2>&1 || { echo 'Signature verification failed.'; exit 1; }
           unsigned=0
           while IFS= read -r -d '' f; do
@@ -224,4 +232,6 @@ jobs:
         run: |
           # Cover failure before FAKE_KEYCHAIN was exported as well.
           security delete-keychain "$RUNNER_TEMP/fake-id/feasibility.keychain-db" > /dev/null 2>&1 || true
+          [ -f "$RUNNER_TEMP/fake-id/cert.pem" ] && sudo security remove-trusted-cert -d "$RUNNER_TEMP/fake-id/cert.pem" > /dev/null 2>&1 || true
+          sudo security delete-certificate -c 'MailBurrow Fictional Signing' /Library/Keychains/System.keychain > /dev/null 2>&1 || true
           rm -rf "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
