@@ -1,8 +1,8 @@
-# Android 0.6.0 build instructions and draft release notes
+# Android 0.6.0 build instructions and release notes
 
 [Main index](../../README.md) · [Build/signing guide](android.md) · [Device checklist](../testing/device-checklist.md) · [0.5.0 release](android-0.5.0.md)
 
-The latest published Android release is [0.5.0](https://github.com/Kuncarlos91/MailBurrow/releases/tag/v0.5.0). The 0.6.0 release notes below are a draft, not a claim that a release APK is available or has passed device checks.
+Published as [0.6.0](https://github.com/Kuncarlos91/MailBurrow/releases/tag/v0.6.0): `MailBurrow-0.6.0-build33.apk`, 22,045,089 bytes, SHA-256 `35d3b3a11de90666e64bede9ab15c30c60ce1170a18f2fe990db2fe5be30d714`.
 
 ## Build instructions
 
@@ -27,7 +27,7 @@ Existing users' updates require the same signing key and application ID. Before 
 
 Full list: [CHANGELOG](../../CHANGELOG.md).
 
-## Release notes (draft)
+## Release notes
 
 **MailBurrow 0.6.0 - Android (build 33)**
 
@@ -45,4 +45,6 @@ A read-only mobile viewer for your own Mail-Archiver, Open Archiver or Bichon se
 - **Not included:** sending or deleting mail, an offline mail cache, analytics and crash-report upload.
 - **Devices:** 64-bit ARM (arm64-v8a) Android only. There's no iOS download.
 
-Installs as an update over 0.5.0 without losing saved archives. Compare the APK's SHA-256 with the value on this release page before installing.
+Installs as an update over 0.5.0 without losing saved archives.
+
+`MailBurrow-0.6.0-build33.apk` · 22,045,089 bytes · SHA-256 `35d3b3a11de90666e64bede9ab15c30c60ce1170a18f2fe990db2fe5be30d714`. Compare the APK's SHA-256 with this value before installing.

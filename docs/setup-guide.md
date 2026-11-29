@@ -227,7 +227,7 @@ Only one archive is open at a time. There's no combined inbox or search across a
 
 ## App lock
 
-Available after 0.5.0. Off until you turn it on.
+Available in 0.6.0 and later. Off until you turn it on.
 
 - **Turn it on:** **Settings → App lock**. Your phone asks for your fingerprint, face or screen-lock PIN, pattern or password once; the lock is saved only after that succeeds. The phone must have a screen lock.
 - **Lock after leaving:** choose **Immediately**, **After 1 minute** (the default) or **After 5 minutes**. MailBurrow always asks again after it is fully closed and reopened.

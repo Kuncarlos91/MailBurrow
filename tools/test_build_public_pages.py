@@ -26,7 +26,8 @@ class PublicPagesTests(unittest.TestCase):
         for name in ("index.html", "setup.html", "privacy.html"):
             page = files[name]
             self.assertIn('id="app-lock"', page)
-            self.assertIn("versions after 0.5.0", page)
+            self.assertIn("0.6.0", page)
+            self.assertNotIn("after 0.5.0", page)
         self.assertIn("never biometric data or your device credential", files["privacy.html"])
         self.assertIn("block screenshots", files["index.html"])
         self.assertIn("doesn't encrypt anything", files["setup.html"])
@@ -135,7 +136,7 @@ class PublicPackageTests(unittest.TestCase):
         support, privacy = self.files["index.html"], self.files["privacy.html"]
         self.assertIn("early preview for Android and iOS", support)
         self.assertIn("signed Android release for 64-bit ARM phones", support)
-        self.assertIn("releases/tag/v0.5.0", support)
+        self.assertIn("releases/tag/v0.6.0", support)
         self.assertIn("MailBurrow limits attachment downloads", support)
         self.assertIn("This recovery action is Android-only", support)
         self.assertIn("Issues are public", support)

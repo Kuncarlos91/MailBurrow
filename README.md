@@ -18,7 +18,7 @@
 
 A read-only Android and iOS app for browsing your own [Mail-Archiver](https://github.com/s1t5/mail-archiver), [Open Archiver](https://github.com/LogicLabs-OU/OpenArchiver) or [Bichon](https://github.com/rustmailer/bichon) server. Browse and search archived mail, filter by date and supported folder options, read messages in a simplified view, and save attachments when you choose to.
 
-MailBurrow is an early preview. A signed Android release, [0.5.0](https://github.com/Kuncarlos91/MailBurrow/releases/tag/v0.5.0), is available for 64-bit ARM phones. iOS 0.5.0 has passed maintainer-reported internal TestFlight checks on an iPad but is not published, so iPhone/iPad users build from source. See [project status](docs/testing/status.md).
+MailBurrow is an early preview. A signed Android release, [0.6.0](https://github.com/Kuncarlos91/MailBurrow/releases/tag/v0.6.0), is available for 64-bit ARM phones. iOS 0.5.0 has passed maintainer-reported internal TestFlight checks on an iPad but is not published, so iPhone/iPad users build from source. See [project status](docs/testing/status.md).
 
 **New here?** Install the Android APK and tap **Try the demo** for fictional mail with no server or network needed. The demo is inside the app. To connect your own archive, follow the [setup guide](docs/setup-guide.md).
 
@@ -55,7 +55,7 @@ The setup screen has a **Try the demo** button. It opens a small archive of made
 
 - A **Demo · sample mail** bar stays on every screen. Tap its **Exit** button, or **Settings → Exit demo**, to leave. Closing the app also leaves the demo.
 - The demo connects to no server, sends nothing over the network and never saves or changes a connection, so a real connection you saved earlier is kept.
-- **Development builds:** leaving a demo started from an open real archive reconnects to that archive, using saved credentials and the normal Opening/Cancel flow. That reconnection contacts its server and may update its saved selection; it adds no archive. Published 0.5.0 returns to setup instead.
+- **In 0.6.0 and later:** leaving a demo started from an open real archive reconnects to that archive, using saved credentials and the normal Opening/Cancel flow. That reconnection contacts its server and may update its saved selection; it adds no archive. In 0.5.0, the app returns to setup instead.
 - Saving a demo attachment still uses the normal save dialog, and confirmed links still open in your browser, just as with a real archive.
 
 Android in dark mode, using fictional demo mail: **browse mail** (first), then **read a message** (second).
@@ -67,7 +67,7 @@ Android in dark mode, using fictional demo mail: **browse mail** (first), then *
 MailBurrow is not in the app stores. To try it:
 
 - **Before installing,** set up your server with the [setup guide](docs/setup-guide.md); the app needs it to connect.
-- **Android:** download `MailBurrow-0.5.0-build31.apk` from the [0.5.0 release](https://github.com/Kuncarlos91/MailBurrow/releases/tag/v0.5.0) and compare its SHA-256 with the one in the release notes. It is for 64-bit ARM (arm64-v8a) devices; 32-bit-only phones cannot install it. Not ready to connect a server? Tap **Try the demo** on setup. You can also build it from source (see [Building from source](#building-from-source)): `flutter build apk --debug --target-platform android-arm64` produces a debug APK that installs as **MailBurrow Preview**, separately from the signed release.
+- **Android:** download `MailBurrow-0.6.0-build33.apk` from the [0.6.0 release](https://github.com/Kuncarlos91/MailBurrow/releases/tag/v0.6.0) and compare its SHA-256 with the one in the release notes. It is for 64-bit ARM (arm64-v8a) devices; 32-bit-only phones cannot install it. Not ready to connect a server? Tap **Try the demo** on setup. You can also build it from source (see [Building from source](#building-from-source)): `flutter build apk --debug --target-platform android-arm64` produces a debug APK that installs as **MailBurrow Preview**, separately from the signed release.
 - **iPhone and iPad:** build and run from source on a Mac with Xcode. There is no App Store or public TestFlight build yet.
 
 Signed releases are published on the [Releases page](https://github.com/Kuncarlos91/MailBurrow/releases) and install over each other without losing your saved connection.
@@ -101,7 +101,7 @@ Your server address and key are saved in the device's secure storage. Never send
 - **Careful with content:** remote images don't load automatically, links ask before opening, and risky attachment types get a warning.
 - **No analytics or crash reporting.** Your server may still keep its own access logs.
 - **Your own certificate** (0.6.0 and later): trust a home certificate authority or a self-signed server certificate for one archive, after checking its fingerprint. Certificate checks stay on; MailBurrow never offers to skip them.
-- **Optional app lock** (after 0.5.0): ask for your fingerprint, face or device screen lock to open the app, and hide it in the recent-apps screen. It controls access to the app on your phone; it doesn't encrypt anything or block screenshots.
+- **Optional app lock** (0.6.0 and later): ask for your fingerprint, face or device screen lock to open the app, and hide it in the recent-apps screen. It controls access to the app on your phone; it doesn't encrypt anything or block screenshots.
 
 Details are in the [privacy notice](PRIVACY.md). To report a security problem privately, see [SECURITY.md](SECURITY.md). For app help, use the [support and privacy contact](docs/security/public-contacts.md#support-and-privacy).
 
