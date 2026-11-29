@@ -21,6 +21,8 @@
 keystore.properties
 local.properties
 *.pem
+# Only this fictional public certificate belongs in source; keys stay ignored.
+!/tools/ios_transfer/dummy-recipient.pem
 *.pfx
 .gradle/
 .kotlin/

@@ -206,15 +206,40 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
                     env={**os.environ, 'RUNNER_ENVIRONMENT': value}, text=True, capture_output=True)
                 self.assertEqual(result.returncode, 0 if value == 'github-hosted' else 1)
 
-    def test_committed_recipient_matches_the_pin(self):
-        import base64, hashlib
-        pin = re.search(r"^  TRANSFER_RECIPIENT_SHA256: ([0-9a-f]{64})$", WORKFLOW, re.M)
+    def test_recipient_is_explicitly_disabled_or_committed_and_pinned(self):
+        import base64
+        root = Path(__file__).resolve().parents[1]
+        recipient = root / 'tools/ios_transfer/dummy-recipient.pem'
+        pin = re.search(r"^  TRANSFER_RECIPIENT_SHA256: ([^\s]+)$", WORKFLOW, re.M)
         self.assertIsNotNone(pin)
-        pem = (Path(__file__).resolve().parent / 'ios_transfer/dummy-recipient.pem').read_text()
-        body = ''.join(line for line in pem.splitlines() if not line.startswith('-----'))
-        self.assertEqual(hashlib.sha256(base64.b64decode(body)).hexdigest(), pin[1])
-        self.assertEqual(pem.count('-----BEGIN CERTIFICATE-----'), 1)
-        self.assertNotIn('PRIVATE', pem)
+        if pin[1] == 'PENDING_OWNER_CERTIFICATE':
+            self.assertFalse(recipient.exists(), 'A recipient file must be reviewed and pinned before use.')
+            result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script_for('preflight', 'Confirm checks')],
+                env={**os.environ, 'TRANSFER_RECIPIENT_SHA256': pin[1]}, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, 'Transfer recipient certificate is not configured.\n')
+            return
+        self.assertRegex(pin[1], r'^[a-f0-9]{64}$')
+        tracked = subprocess.run(['git', 'ls-files', '--error-unmatch', '--', str(recipient.relative_to(root))],
+                                 cwd=root, capture_output=True, text=True)
+        self.assertEqual(tracked.returncode, 0, 'The public recipient must be tracked by Git.')
+        pem = recipient.read_text()
+        match = re.fullmatch(r'-----BEGIN CERTIFICATE-----\r?\n([A-Za-z0-9+/=\r\n]+)\r?\n-----END CERTIFICATE-----\r?\n?', pem)
+        # Never put the file contents into a failing test's diagnostics.
+        self.assertIsNotNone(match, 'The recipient must contain one public certificate only.')
+        body = ''.join(match[1].splitlines())
+        self.assertEqual(hashlib.sha256(base64.b64decode(body, validate=True)).hexdigest(), pin[1])
+
+    def test_only_the_public_recipient_is_exempt_from_pem_ignore(self):
+        root = Path(__file__).resolve().parents[1]
+        for path, ignored in (('tools/ios_transfer/dummy-recipient.pem', False),
+                              ('tools/ios_transfer/private-key.pem', True),
+                              ('tools/ios_transfer/another-recipient.pem', True),
+                              ('private-key.pem', True)):
+            with self.subTest(path=path):
+                result = subprocess.run(['git', 'check-ignore', '--no-index', '-q', '--', path],
+                                        cwd=root, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0 if ignored else 1)
 
     def test_encrypted_transfer_round_trip_and_tamper_refusal(self):
         openssl = None
