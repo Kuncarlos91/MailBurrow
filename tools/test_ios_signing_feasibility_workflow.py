@@ -164,11 +164,35 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
 
     def test_cleanup_commands_are_bounded(self):
         cleanup = script_for('sign', 'Remove temporary signing material')
-        for command in ('security delete-keychain', 'sudo security remove-trusted-cert',
+        self.assertNotIn('remove-trusted-cert', cleanup)
+        for command in ('security delete-keychain',
                         'sudo security delete-certificate', 'rm -rf'):
             with self.subTest(command=command):
                 line = next(row for row in cleanup.splitlines() if command in row)
                 self.assertIn('bounded ', line)
+
+    def test_fictional_trust_refuses_persistent_or_unknown_runners(self):
+        self.assertRegex(JOBS['sign'], r'(?m)^    runs-on: macos-15$')
+        identity = script_for('sign', 'Create a throwaway signing identity')
+        gate = identity.split('umask 077', 1)[0]
+        self.assertIn('RUNNER_ENVIRONMENT', gate)
+        with tempfile.TemporaryDirectory() as temporary:
+            for environment in (None, '', 'self-hosted', 'unknown-synthetic-canary'):
+                with self.subTest(environment=environment):
+                    env = {k: v for k, v in os.environ.items() if k != 'RUNNER_ENVIRONMENT'}
+                    env.update(RUNNER_TEMP=temporary, PATH=temporary)
+                    if environment is not None:
+                        env['RUNNER_ENVIRONMENT'] = environment
+                    result = subprocess.run([shutil.which('bash'), '-e', '-o', 'pipefail', '-c', identity],
+                                            env=env, text=True, capture_output=True)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stdout, 'Fictional trust requires a disposable GitHub-hosted runner.\n')
+                    self.assertEqual(result.stderr, '')
+                    self.assertFalse((Path(temporary) / 'fake-id').exists())
+            result = subprocess.run([shutil.which('bash'), '-e', '-c', gate],
+                                    env={**os.environ, 'RUNNER_ENVIRONMENT': 'github-hosted'},
+                                    text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0)
 
     def test_codesign_failure_cannot_echo_error_shaped_payload(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -237,12 +261,12 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
                 if failure:
                     self.assertEqual(result.stdout.splitlines(), [
                         'Cleanup: keychain removal failed.',
-                        'Cleanup: trust removal failed.',
-                        'Cleanup: certificate removal failed.'])
+                        'Cleanup: certificate removal failed.',
+                        'Cleanup scope: temporary material only; fictional trust relies on hosted runner disposal.'])
                 calls = [json.loads(row) for row in log.read_text().splitlines()]
                 self.assertEqual([call[0] for call in calls],
-                    ['delete-keychain', 'remove-trusted-cert', 'delete-certificate']
-                    if len(fingerprint) == 40 else ['delete-keychain', 'remove-trusted-cert'])
+                    ['delete-keychain', 'delete-certificate']
+                    if len(fingerprint) == 40 else ['delete-keychain'])
                 deletions = [call for call in calls if call[0] == 'delete-certificate']
                 expected = [['delete-certificate', '-Z', fingerprint,
                              '/Library/Keychains/System.keychain']] if len(fingerprint) == 40 else []

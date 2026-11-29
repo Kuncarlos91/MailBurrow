@@ -171,6 +171,11 @@ jobs:
       - name: Create a throwaway signing identity
         timeout-minutes: 3
         run: |
+          # Trust settings can remain until VM disposal; never use a persistent host.
+          if [ "${RUNNER_ENVIRONMENT:-}" != github-hosted ]; then
+            echo 'Fictional trust requires a disposable GitHub-hosted runner.'
+            exit 1
+          fi
           umask 077
           d="$RUNNER_TEMP/fake-id"; mkdir -p "$d"
           printf '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=MailBurrow Fictional Signing\n[ext]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,codeSigning\n' > "$d/x.cnf"
@@ -192,7 +197,8 @@ jobs:
           printf '%s\n' "$hash" > "$d/cert-sha1"
           # A real distribution certificate chains to Apple's trusted roots. This
           # fictional one has no trusted issuer, so trust it for code signing on this
-          # disposable runner only (removed again in the cleanup step).
+          # disposable runner only. Cleanup removes the certificate and temporary
+          # material; admin trust settings are left for hosted VM disposal.
           sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$d/cert.pem" > /dev/null 2>&1 \
             || { echo 'Could not trust the fictional identity.'; exit 1; }
           # This fresh runner needs only its temporary identity. Do not parse
@@ -285,9 +291,9 @@ jobs:
           }
           # Cover failure before FAKE_KEYCHAIN was exported as well.
           bounded 'keychain removal' security delete-keychain "$RUNNER_TEMP/fake-id/feasibility.keychain-db"
-          if [ -f "$RUNNER_TEMP/fake-id/cert.pem" ]; then
-            bounded 'trust removal' sudo security remove-trusted-cert -d "$RUNNER_TEMP/fake-id/cert.pem"
-          fi
+          # Admin trust removal can block in a non-interactive session. Deleting
+          # the exact certificate does not prove its trust settings are removed;
+          # residual fictional trust is left for hosted VM disposal.
           if [ -f "$RUNNER_TEMP/fake-id/cert-sha1" ]; then
             IFS= read -r fingerprint < "$RUNNER_TEMP/fake-id/cert-sha1" || fingerprint=''
             if [[ "$fingerprint" =~ ^[A-Fa-f0-9]{40}$ ]]; then
@@ -295,4 +301,5 @@ jobs:
             fi
           fi
           bounded 'temporary file removal' rm -rf -- "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
+          echo 'Cleanup scope: temporary material only; fictional trust relies on hosted runner disposal.'
           [ "$cleanup_errors" -eq 0 ]
