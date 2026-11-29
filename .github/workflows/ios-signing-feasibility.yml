@@ -161,6 +161,7 @@ jobs:
           python3 tools/ios_bundle.py plan "$RUNNER_TEMP/work/Runner.app" "$RUNNER_TEMP/order.txt" --version "$EXPECTED_VERSION"
 
       - name: Create a throwaway signing identity
+        timeout-minutes: 3
         run: |
           umask 077
           d="$RUNNER_TEMP/fake-id"; mkdir -p "$d"
@@ -195,6 +196,7 @@ jobs:
           echo 'Fictional identity created in a temporary keychain.'
 
       - name: Sign nested code, then the app
+        timeout-minutes: 5
         run: |
           # Classify with fixed labels; never echo even an error-looking
           # substring from an untrusted native log.
@@ -227,12 +229,23 @@ jobs:
           echo "Signed $signed nested code bundles and the app; strict verification passed."
 
       - name: Package and scan the signed result
+        timeout-minutes: 5
         run: |
           w="$RUNNER_TEMP/ipa"; mkdir -p "$w/Payload"
-          ditto "$RUNNER_TEMP/work/Runner.app" "$w/Payload/Runner.app"
-          (cd "$w" && ditto -c -k --sequesterRsrc --keepParent Payload MailBurrow-feasibility.ipa)
-          python3 tools/privacy_check.py --artifact "$w/MailBurrow-feasibility.ipa" > "$RUNNER_TEMP/privacy.log" 2>&1 \
-            || { echo 'Signed artifact privacy scan failed.'; exit 1; }
+          ditto "$RUNNER_TEMP/work/Runner.app" "$w/Payload/Runner.app" > /dev/null 2>&1 \
+            || { echo 'Copying the signed app failed.'; exit 1; }
+          (cd "$w" && ditto -c -k --sequesterRsrc --keepParent Payload MailBurrow-feasibility.ipa) > /dev/null 2>&1 \
+            || { echo 'Packaging the signed IPA failed.'; exit 1; }
+          if ! python3 tools/privacy_check.py --artifact "$w/MailBurrow-feasibility.ipa" > "$RUNNER_TEMP/privacy.log" 2>&1; then
+            echo 'Signed artifact privacy scan failed.'
+            # The scanner already withholds values and filenames. Print only its
+            # fixed lower-case category names, from strictly matching lines.
+            cats="$(grep -E '^Finding [0-9]+: [a-z0-9, -]+; values and filenames withheld\.$' "$RUNNER_TEMP/privacy.log" \
+              | sed -E 's/^Finding [0-9]+: //; s/; values and filenames withheld\.$//' | tr ',' '\n' \
+              | sed -E 's/^ +//' | grep -E '^[a-z][a-z0-9-]{2,40}$' | sort -u | paste -sd ' ' - || true)"
+            echo "Finding categories: ${cats:-none recognised}"
+            exit 1
+          fi
           echo 'Signed artifact privacy scan passed.'
           {
             echo 'Fictional-identity signing feasibility passed: unsigned device build on one runner,'
@@ -242,14 +255,26 @@ jobs:
 
       - name: Remove temporary signing material
         if: always()
+        timeout-minutes: 3
         run: |
+          # Each command gets 20 seconds; a hung keychain/trust prompt must not
+          # consume the job timeout (which would also discard the job log).
+          bounded() {
+            label="$1"; shift
+            rc=0
+            perl -e 'alarm shift; exec @ARGV or exit 127' 20 "$@" > /dev/null 2>&1 || rc=$?
+            if [ "$rc" -eq 142 ]; then echo "Cleanup: $label timed out."; fi
+            return 0
+          }
           # Cover failure before FAKE_KEYCHAIN was exported as well.
-          security delete-keychain "$RUNNER_TEMP/fake-id/feasibility.keychain-db" > /dev/null 2>&1 || true
-          [ -f "$RUNNER_TEMP/fake-id/cert.pem" ] && sudo security remove-trusted-cert -d "$RUNNER_TEMP/fake-id/cert.pem" > /dev/null 2>&1 || true
+          bounded 'keychain removal' security delete-keychain "$RUNNER_TEMP/fake-id/feasibility.keychain-db"
+          if [ -f "$RUNNER_TEMP/fake-id/cert.pem" ]; then
+            bounded 'trust removal' sudo security remove-trusted-cert -d "$RUNNER_TEMP/fake-id/cert.pem"
+          fi
           if [ -f "$RUNNER_TEMP/fake-id/cert-sha1" ]; then
             IFS= read -r fingerprint < "$RUNNER_TEMP/fake-id/cert-sha1" || fingerprint=''
             if [[ "$fingerprint" =~ ^[A-Fa-f0-9]{40}$ ]]; then
-              sudo security delete-certificate -Z "$fingerprint" /Library/Keychains/System.keychain > /dev/null 2>&1 || true
+              bounded 'certificate removal' sudo security delete-certificate -Z "$fingerprint" /Library/Keychains/System.keychain
             fi
           fi
           rm -rf "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log

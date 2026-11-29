@@ -141,4 +141,6 @@ The fictional-material workflow can pass its unsigned device build and safe extr
 
 The workflow applies code-signing trust to its throwaway certificate only on a fresh disposable runner and records the fingerprint before that change, so cleanup can remove the exact certificate even if later setup fails. This fixture configuration does not establish a valid Apple distribution identity, export or installation. See [Apple TN3161](https://developer.apple.com/documentation/technotes/tn3161-inside-code-signing-certificates).
 
+If the signed result's privacy scan fails, the step prints only the scanner's fixed lower-case category names (the scanner itself withholds values and filenames). Cleanup gives each keychain/trust command 20 seconds and the step 3 minutes, so a stuck command reports "timed out" instead of exhausting the job limit, which would discard the job log. The disposable runner is still destroyed afterwards.
+
 After a fix is reviewed and merged, the repository owner starts a **new** manual run on `main`; reruns intentionally fail the first-attempt guards. Ordinary macOS tests or an unsigned simulator build do not establish that this separate signing experiment passed.

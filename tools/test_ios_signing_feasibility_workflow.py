@@ -109,6 +109,39 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
                 self.assertIn('artifact privacy scan failed.', result.stdout)
                 self.assertNotIn('SYNTHETIC_SCAN_CANARY', result.stdout + result.stderr)
 
+    def test_signed_scan_failure_prints_only_category_names(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            bindir = root / 'bin'
+            bindir.mkdir()
+            scan = ("printf 'Examined 9 artifact entries.\\n"
+                    "Finding 1: code-signature-metadata, email-address-review; values and filenames withheld.\\n"
+                    "Finding 2: SYNTHETIC_SCAN_CANARY; values and filenames withheld.\\n"
+                    "Finding 3: person@synthetic.example; values and filenames withheld.\\n'; exit 1")
+            for name, body in [('ditto', 'exit 0'), ('python3', scan)]:
+                stub = bindir / name
+                stub.write_text('#!/bin/sh\n' + body + '\n')
+                stub.chmod(0o700)
+            temp = root / 'temp'
+            temp.mkdir()
+            result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c',
+                script_for('sign', 'Package and scan the signed result')], cwd=root,
+                env={**os.environ, 'RUNNER_TEMP': str(temp),
+                     'PATH': str(bindir) + os.pathsep + os.environ['PATH']},
+                text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('Finding categories: code-signature-metadata email-address-review', result.stdout)
+            for leaked in ('SYNTHETIC_SCAN_CANARY', 'person@', 'synthetic.example'):
+                self.assertNotIn(leaked, result.stdout + result.stderr)
+
+    def test_cleanup_commands_are_bounded(self):
+        cleanup = script_for('sign', 'Remove temporary signing material')
+        for command in ('security delete-keychain', 'sudo security remove-trusted-cert',
+                        'sudo security delete-certificate'):
+            with self.subTest(command=command):
+                line = next(row for row in cleanup.splitlines() if command in row)
+                self.assertIn('bounded ', line)
+
     def test_codesign_failure_cannot_echo_error_shaped_payload(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
