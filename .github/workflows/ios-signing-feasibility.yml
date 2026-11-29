@@ -1,0 +1,205 @@
+# Feasibility check for isolated iOS signing, using fictional material only.
+# A secret-free macOS job builds an unsigned device Runner.app; a separate
+# fresh macOS job extracts it with fixed limits and signs nested code, then
+# the app, with a throwaway self-signed identity created in that job. No
+# project code, dependency resolution or build step runs in the signing job.
+# This proves the mechanics only: it uses no Apple certificate, profile or
+# key, produces nothing installable and uploads nothing to Apple. Standard
+# runners only (free in public repositories). Outputs are fixed counts and
+# public bundle metadata.
+name: iOS signing feasibility
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-signing-feasibility
+  cancel-in-progress: false
+
+env:
+  EXPECTED_REPOSITORY_ID: '1451770492'
+  EXPECTED_OWNER_ID: '42720570'
+
+jobs:
+  preflight:
+    name: Owner, branch and attempt checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository_id == '1451770492' &&
+      github.repository_owner_id == '42720570' &&
+      github.actor_id == '42720570' &&
+      github.triggering_actor == github.repository_owner &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1'
+    steps:
+      - name: Confirm checks
+        run: echo 'Owner, repository, branch and first-attempt checks passed.'
+
+  build:
+    name: Unsigned device build (no secrets)
+    needs: preflight
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up pinned Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.47.8'
+          channel: stable
+          cache: false
+
+      - name: Install locked dependencies
+        timeout-minutes: 5
+        run: |
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
+
+      - name: Build unsigned device app
+        timeout-minutes: 20
+        run: |
+          version="$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)"
+          flutter build ios --release --no-codesign --no-pub \
+            --dart-define="MAILSHELF_BUILD_VERSION=$version" > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { echo 'Unsigned device build failed; last lines of the secret-free build log:'; tail -n 40 "$RUNNER_TEMP/build.log"; exit 1; }
+          test -d build/ios/iphoneos/Runner.app
+
+      - name: Package and scan
+        id: package
+        run: |
+          version="$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)"
+          mkdir -p "$RUNNER_TEMP/out"
+          (cd build/ios/iphoneos && ditto -c -k --keepParent Runner.app "$RUNNER_TEMP/out/runner-unsigned.zip")
+          # Scan in IPA layout, the scope the artifact privacy rules review.
+          mkdir -p "$RUNNER_TEMP/scan/Payload"
+          ditto build/ios/iphoneos/Runner.app "$RUNNER_TEMP/scan/Payload/Runner.app"
+          (cd "$RUNNER_TEMP/scan" && ditto -c -k --keepParent Payload unsigned-scan.ipa)
+          python3 tools/privacy_check.py --artifact "$RUNNER_TEMP/scan/unsigned-scan.ipa"
+          digest="$(shasum -a 256 "$RUNNER_TEMP/out/runner-unsigned.zip" | cut -d' ' -f1)"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Unsigned bundle packaged (SHA-256 $digest)."
+
+      - name: Hand over the unsigned bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: runner-unsigned
+          path: ${{ runner.temp }}/out/runner-unsigned.zip
+          retention-days: 1
+          if-no-files-found: error
+
+  sign:
+    name: Sign on a fresh runner (fictional identity)
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    steps:
+      # Only the reviewed helper is checked out; no dependencies or build tools run here.
+      - name: Check out signing helper only
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/ios_bundle.py
+            tools/privacy_check.py
+          sparse-checkout-cone-mode: false
+
+      - name: Receive the unsigned bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: runner-unsigned
+          path: ${{ runner.temp }}/in
+
+      - name: Verify digest and extract safely
+        env:
+          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
+          EXPECTED_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          umask 077
+          zip="$RUNNER_TEMP/in/runner-unsigned.zip"
+          actual="$(shasum -a 256 "$zip" | cut -d' ' -f1)"
+          [ -n "$EXPECTED_DIGEST" ] && [ "$actual" = "$EXPECTED_DIGEST" ] || { echo 'Digest mismatch.'; exit 1; }
+          python3 tools/ios_bundle.py extract "$zip" "$RUNNER_TEMP/work"
+          python3 tools/ios_bundle.py plan "$RUNNER_TEMP/work/Runner.app" "$RUNNER_TEMP/order.txt" --version "$EXPECTED_VERSION"
+
+      - name: Create a throwaway signing identity
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/fake-id"; mkdir -p "$d"
+          printf '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=MailBurrow Fictional Signing\n[ext]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,codeSigning\n' > "$d/x.cnf"
+          ossl=/usr/bin/openssl
+          "$ossl" req -x509 -newkey rsa:2048 -nodes -keyout "$d/key.pem" -out "$d/cert.pem" -days 1 -config "$d/x.cnf" -extensions ext > /dev/null 2>&1
+          pass="$("$ossl" rand -hex 16)"
+          "$ossl" pkcs12 -export -inkey "$d/key.pem" -in "$d/cert.pem" -out "$d/id.p12" -passout "pass:$pass" > /dev/null 2>&1
+          kc="$d/feasibility.keychain-db"; kcpass="$("$ossl" rand -hex 16)"
+          security create-keychain -p "$kcpass" "$kc"
+          security set-keychain-settings -lut 900 "$kc"
+          security unlock-keychain -p "$kcpass" "$kc"
+          security import "$d/id.p12" -P "$pass" -k "$kc" -T /usr/bin/codesign > /dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" > /dev/null
+          rm -f "$d/key.pem" "$d/id.p12"
+          hash="$(security find-identity -p codesigning "$kc" | awk '/MailBurrow Fictional Signing/ {print $2; exit}')"
+          [ -n "$hash" ] || { echo 'Fictional identity not usable.'; exit 1; }
+          echo "FAKE_ID=$hash" >> "$GITHUB_ENV"
+          echo "FAKE_KEYCHAIN=$kc" >> "$GITHUB_ENV"
+          echo 'Fictional identity created in a temporary keychain.'
+
+      - name: Sign nested code, then the app
+        run: |
+          app="$RUNNER_TEMP/work/Runner.app"
+          ent="$RUNNER_TEMP/entitlements.plist"
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>keychain-access-groups</key><array/></dict></plist>\n' > "$ent"
+          signed=0
+          while IFS= read -r item; do
+            codesign --force --sign "$FAKE_ID" --keychain "$FAKE_KEYCHAIN" --timestamp=none "$item" > "$RUNNER_TEMP/sign.log" 2>&1 \
+              || { echo 'Signing nested code failed:'; tail -n 20 "$RUNNER_TEMP/sign.log"; exit 1; }
+            signed=$((signed + 1))
+          done < "$RUNNER_TEMP/order.txt"
+          codesign --force --sign "$FAKE_ID" --keychain "$FAKE_KEYCHAIN" --timestamp=none \
+            --entitlements "$ent" --generate-entitlement-der "$app" > "$RUNNER_TEMP/sign.log" 2>&1 \
+            || { echo 'Signing the app failed:'; tail -n 20 "$RUNNER_TEMP/sign.log"; exit 1; }
+          codesign --verify --deep --strict "$app" > /dev/null 2>&1 || { echo 'Signature verification failed.'; exit 1; }
+          unsigned=0
+          while IFS= read -r -d '' f; do
+            if file -b "$f" | grep -q 'Mach-O'; then
+              codesign --verify "$f" > /dev/null 2>&1 || unsigned=$((unsigned + 1))
+            fi
+          done < <(find "$app" -type f -print0)
+          [ "$unsigned" -eq 0 ] || { echo "Unsigned Mach-O files remain: $unsigned."; exit 1; }
+          echo "Signed $signed nested code bundles and the app; strict verification passed."
+
+      - name: Package and scan the signed result
+        run: |
+          w="$RUNNER_TEMP/ipa"; mkdir -p "$w/Payload"
+          ditto "$RUNNER_TEMP/work/Runner.app" "$w/Payload/Runner.app"
+          (cd "$w" && ditto -c -k --sequesterRsrc --keepParent Payload MailBurrow-feasibility.ipa)
+          python3 tools/privacy_check.py --artifact "$w/MailBurrow-feasibility.ipa"
+          {
+            echo 'Fictional-identity signing feasibility passed: unsigned device build on one runner,'
+            echo 'digest-checked transfer, safe extraction and nested-first signing on a fresh runner.'
+            echo 'Not proven here: Apple certificate/profile, encrypted transfer, Apple acceptance or installation.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove temporary signing material
+        if: always()
+        run: |
+          [ -n "${FAKE_KEYCHAIN:-}" ] && security delete-keychain "$FAKE_KEYCHAIN" > /dev/null 2>&1 || true
+          rm -rf "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
