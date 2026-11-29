@@ -209,32 +209,42 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
     def test_recipient_is_explicitly_disabled_or_committed_and_pinned(self):
         import base64
         root = Path(__file__).resolve().parents[1]
-        recipient = root / 'tools/ios_transfer/dummy-recipient.pem'
+        recipient = root / 'tools/ios_transfer/dummy-recipient.crt'
         pin = re.search(r"^  TRANSFER_RECIPIENT_SHA256: ([^\s]+)$", WORKFLOW, re.M)
         self.assertIsNotNone(pin)
-        if pin[1] == 'PENDING_OWNER_CERTIFICATE':
-            self.assertFalse(recipient.exists(), 'A recipient file must be reviewed and pinned before use.')
+        disabled = pin[1] == 'PENDING_OWNER_CERTIFICATE'
+        self.assertTrue(disabled or recipient.is_file(), 'An active pin requires its public certificate.')
+        if recipient.exists():
+            tracked = subprocess.run(['git', 'ls-files', '--error-unmatch', '--', str(recipient.relative_to(root))],
+                                     cwd=root, capture_output=True, text=True)
+            self.assertEqual(tracked.returncode, 0, 'The public recipient must be tracked by Git.')
+            pem = recipient.read_text()
+            match = re.fullmatch(r'-----BEGIN CERTIFICATE-----\r?\n([A-Za-z0-9+/=\r\n]+)\r?\n-----END CERTIFICATE-----\r?\n?', pem)
+            # Never put the file contents into a failing test's diagnostics.
+            self.assertIsNotNone(match, 'The recipient must contain one public certificate only.')
+            body = ''.join(match[1].splitlines())
+            fingerprint = hashlib.sha256(base64.b64decode(body, validate=True)).hexdigest()
+            openssl = shutil.which('openssl')
+            self.assertIsNotNone(openssl, 'OpenSSL is required to validate the public certificate.')
+            decoded = subprocess.run([openssl, 'x509', '-in', str(recipient), '-noout', '-fingerprint', '-sha256'],
+                                     capture_output=True, text=True)
+            self.assertEqual(decoded.returncode, 0, 'The public recipient must be a valid X.509 certificate.')
+            self.assertEqual(decoded.stdout.rsplit('=', 1)[-1].strip().replace(':', '').lower(), fingerprint)
+            if not disabled:
+                self.assertEqual(fingerprint, pin[1])
+        if disabled:
             result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script_for('preflight', 'Confirm checks')],
                 env={**os.environ, 'TRANSFER_RECIPIENT_SHA256': pin[1]}, capture_output=True, text=True)
             self.assertEqual(result.returncode, 1)
             self.assertEqual(result.stdout, 'Transfer recipient certificate is not configured.\n')
-            return
-        self.assertRegex(pin[1], r'^[a-f0-9]{64}$')
-        tracked = subprocess.run(['git', 'ls-files', '--error-unmatch', '--', str(recipient.relative_to(root))],
-                                 cwd=root, capture_output=True, text=True)
-        self.assertEqual(tracked.returncode, 0, 'The public recipient must be tracked by Git.')
-        pem = recipient.read_text()
-        match = re.fullmatch(r'-----BEGIN CERTIFICATE-----\r?\n([A-Za-z0-9+/=\r\n]+)\r?\n-----END CERTIFICATE-----\r?\n?', pem)
-        # Never put the file contents into a failing test's diagnostics.
-        self.assertIsNotNone(match, 'The recipient must contain one public certificate only.')
-        body = ''.join(match[1].splitlines())
-        self.assertEqual(hashlib.sha256(base64.b64decode(body, validate=True)).hexdigest(), pin[1])
+        else:
+            self.assertRegex(pin[1], r'^[a-f0-9]{64}$')
 
-    def test_only_the_public_recipient_is_exempt_from_pem_ignore(self):
+    def test_public_crt_is_tracked_without_relaxing_pem_ignore(self):
         root = Path(__file__).resolve().parents[1]
-        for path, ignored in (('tools/ios_transfer/dummy-recipient.pem', False),
+        for path, ignored in (('tools/ios_transfer/dummy-recipient.crt', False),
+                              ('tools/ios_transfer/dummy-recipient.pem', True),
                               ('tools/ios_transfer/private-key.pem', True),
-                              ('tools/ios_transfer/another-recipient.pem', True),
                               ('private-key.pem', True)):
             with self.subTest(path=path):
                 result = subprocess.run(['git', 'check-ignore', '--no-index', '-q', '--', path],
@@ -263,7 +273,7 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
                 'os.execv(' + repr(openssl) + ', [' + repr(openssl) + '] + sys.argv[1:])\n')
             wrapper.chmod(0o700)
             key = root / 'key.pem'
-            cert = root / 'tools/ios_transfer/dummy-recipient.pem'
+            cert = root / 'tools/ios_transfer/dummy-recipient.crt'
             subprocess.run([openssl, 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', str(key),
                             '-out', str(cert), '-days', '1', '-subj', '/CN=Synthetic Transfer'],
                            check=True, capture_output=True)

@@ -125,7 +125,7 @@ jobs:
             if [ -x "$candidate" ] && "$candidate" version 2>/dev/null | grep -qE '^OpenSSL 3[.]'; then ossl="$candidate"; break; fi
           done
           [ -n "$ossl" ] || { echo 'OpenSSL 3 is not available.'; exit 1; }
-          recipient=tools/ios_transfer/dummy-recipient.pem
+          recipient=tools/ios_transfer/dummy-recipient.crt
           pin="$("$ossl" x509 -in "$recipient" -noout -fingerprint -sha256 2>/dev/null | sed 's/.*=//; s/://g' | tr 'A-F' 'a-f')" \
             || { echo 'Transfer recipient certificate mismatch.'; exit 1; }
           [[ "$pin" =~ ^[a-f0-9]{64}$ ]] && [ "$pin" = "$TRANSFER_RECIPIENT_SHA256" ] || { echo 'Transfer recipient certificate mismatch.'; exit 1; }
