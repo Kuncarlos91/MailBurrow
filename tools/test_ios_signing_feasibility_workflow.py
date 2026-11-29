@@ -206,6 +206,16 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
                     env={**os.environ, 'RUNNER_ENVIRONMENT': value}, text=True, capture_output=True)
                 self.assertEqual(result.returncode, 0 if value == 'github-hosted' else 1)
 
+    def test_committed_recipient_matches_the_pin(self):
+        import base64, hashlib
+        pin = re.search(r"^  TRANSFER_RECIPIENT_SHA256: ([0-9a-f]{64})$", WORKFLOW, re.M)
+        self.assertIsNotNone(pin)
+        pem = (Path(__file__).resolve().parent / 'ios_transfer/dummy-recipient.pem').read_text()
+        body = ''.join(line for line in pem.splitlines() if not line.startswith('-----'))
+        self.assertEqual(hashlib.sha256(base64.b64decode(body)).hexdigest(), pin[1])
+        self.assertEqual(pem.count('-----BEGIN CERTIFICATE-----'), 1)
+        self.assertNotIn('PRIVATE', pem)
+
     def test_encrypted_transfer_round_trip_and_tamper_refusal(self):
         openssl = None
         for candidate in ('/opt/homebrew/opt/openssl@3/bin/openssl',
