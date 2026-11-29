@@ -127,28 +127,36 @@ jobs:
       github.ref == 'refs/heads/main' &&
       github.run_attempt == '1'
     runs-on: macos-15
-    timeout-minutes: 15
+    # The bounded steps total 24 minutes; retain setup/cleanup headroom.
+    timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
-      # Only the reviewed helper is checked out; no dependencies or build tools run here.
+      # Only reviewed helpers are checked out; no dependency resolution or build tools run here.
       - name: Check out signing helper only
+        timeout-minutes: 3
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
           sparse-checkout: |
             tools/ios_bundle.py
             tools/privacy_check.py
+            tools/artifact_structure.py
+            tools/signature_origin.py
             tools/ios_failure_summary.py
+            tools/privacy_failure_summary.py
+            tools/bounded_command.py
           sparse-checkout-cone-mode: false
 
       - name: Receive the unsigned bundle
+        timeout-minutes: 3
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: runner-unsigned
           path: ${{ runner.temp }}/in
 
       - name: Verify digest and extract safely
+        timeout-minutes: 2
         env:
           EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
           EXPECTED_VERSION: ${{ needs.build.outputs.version }}
@@ -161,6 +169,7 @@ jobs:
           python3 tools/ios_bundle.py plan "$RUNNER_TEMP/work/Runner.app" "$RUNNER_TEMP/order.txt" --version "$EXPECTED_VERSION"
 
       - name: Create a throwaway signing identity
+        timeout-minutes: 3
         run: |
           umask 077
           d="$RUNNER_TEMP/fake-id"; mkdir -p "$d"
@@ -195,6 +204,7 @@ jobs:
           echo 'Fictional identity created in a temporary keychain.'
 
       - name: Sign nested code, then the app
+        timeout-minutes: 5
         run: |
           # Classify with fixed labels; never echo even an error-looking
           # substring from an untrusted native log.
@@ -227,12 +237,18 @@ jobs:
           echo "Signed $signed nested code bundles and the app; strict verification passed."
 
       - name: Package and scan the signed result
+        timeout-minutes: 5
         run: |
           w="$RUNNER_TEMP/ipa"; mkdir -p "$w/Payload"
-          ditto "$RUNNER_TEMP/work/Runner.app" "$w/Payload/Runner.app"
-          (cd "$w" && ditto -c -k --sequesterRsrc --keepParent Payload MailBurrow-feasibility.ipa)
-          python3 tools/privacy_check.py --artifact "$w/MailBurrow-feasibility.ipa" > "$RUNNER_TEMP/privacy.log" 2>&1 \
-            || { echo 'Signed artifact privacy scan failed.'; exit 1; }
+          ditto "$RUNNER_TEMP/work/Runner.app" "$w/Payload/Runner.app" > /dev/null 2>&1 \
+            || { echo 'Copying the signed app failed.'; exit 1; }
+          (cd "$w" && ditto -c -k --sequesterRsrc --keepParent Payload MailBurrow-feasibility.ipa) > /dev/null 2>&1 \
+            || { echo 'Packaging the signed IPA failed.'; exit 1; }
+          if ! python3 tools/privacy_check.py --artifact "$w/MailBurrow-feasibility.ipa" > "$RUNNER_TEMP/privacy.log" 2>&1; then
+            echo 'Signed artifact privacy scan failed.'
+            python3 tools/privacy_failure_summary.py "$RUNNER_TEMP/privacy.log" || true
+            exit 1
+          fi
           echo 'Signed artifact privacy scan passed.'
           {
             echo 'Fictional-identity signing feasibility passed: unsigned device build on one runner,'
@@ -242,14 +258,41 @@ jobs:
 
       - name: Remove temporary signing material
         if: always()
+        timeout-minutes: 3
         run: |
+          # A separate supervisor enforces deadlines even if a command resets
+          # alarms. Privileged commands have a privileged inner supervisor;
+          # the outer deadline also bounds non-interactive sudo startup.
+          cleanup_python="$(command -v python3)"
+          cleanup_helper="$GITHUB_WORKSPACE/tools/bounded_command.py"
+          cleanup_errors=0
+          bounded() {
+            local label="$1"; shift
+            local rc=0
+            if [ "$1" = sudo ]; then
+              shift
+              "$cleanup_python" -I "$cleanup_helper" --seconds 26 -- \
+                sudo -n "$cleanup_python" -I "$cleanup_helper" --seconds 20 -- "$@" > /dev/null 2>&1 || rc=$?
+            else
+              "$cleanup_python" -I "$cleanup_helper" --seconds 20 -- "$@" > /dev/null 2>&1 || rc=$?
+            fi
+            if [ "$rc" -eq 124 ]; then
+              echo "Cleanup: $label timed out."; cleanup_errors=1
+            elif [ "$rc" -ne 0 ]; then
+              echo "Cleanup: $label failed."; cleanup_errors=1
+            fi
+            return 0
+          }
           # Cover failure before FAKE_KEYCHAIN was exported as well.
-          security delete-keychain "$RUNNER_TEMP/fake-id/feasibility.keychain-db" > /dev/null 2>&1 || true
-          [ -f "$RUNNER_TEMP/fake-id/cert.pem" ] && sudo security remove-trusted-cert -d "$RUNNER_TEMP/fake-id/cert.pem" > /dev/null 2>&1 || true
+          bounded 'keychain removal' security delete-keychain "$RUNNER_TEMP/fake-id/feasibility.keychain-db"
+          if [ -f "$RUNNER_TEMP/fake-id/cert.pem" ]; then
+            bounded 'trust removal' sudo security remove-trusted-cert -d "$RUNNER_TEMP/fake-id/cert.pem"
+          fi
           if [ -f "$RUNNER_TEMP/fake-id/cert-sha1" ]; then
             IFS= read -r fingerprint < "$RUNNER_TEMP/fake-id/cert-sha1" || fingerprint=''
             if [[ "$fingerprint" =~ ^[A-Fa-f0-9]{40}$ ]]; then
-              sudo security delete-certificate -Z "$fingerprint" /Library/Keychains/System.keychain > /dev/null 2>&1 || true
+              bounded 'certificate removal' sudo security delete-certificate -Z "$fingerprint" /Library/Keychains/System.keychain
             fi
           fi
-          rm -rf "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
+          bounded 'temporary file removal' rm -rf -- "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
+          [ "$cleanup_errors" -eq 0 ]

@@ -1,5 +1,6 @@
 """Check job authorization independently of a cached successful preflight."""
 import re
+import zipfile
 import os
 import json
 import shutil
@@ -82,32 +83,92 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
         used = set(re.findall(r'\bpython3 (tools/[a-z_]+\.py)\b', JOBS['sign']))
         self.assertLessEqual(used, checked_out)
 
+    def _scanner_fixture(self, root, text):
+        (root / 'tools').mkdir()
+        shutil.copyfile(Path(__file__).with_name('privacy_failure_summary.py'),
+                        root / 'tools/privacy_failure_summary.py')
+        (root / 'tools/privacy_check.py').write_text(
+            'import sys\nsys.stdout.write(' + repr(text) + ')\nsys.exit(1)\n')
+        bindir = root / 'bin'
+        bindir.mkdir()
+        (bindir / 'python3').symlink_to(sys.executable)
+        stub = bindir / 'ditto'
+        stub.write_text('#!/bin/sh\nexit 0\n')
+        stub.chmod(0o700)
+        return bindir
+
     def test_failed_artifact_scans_cannot_print_tool_output(self):
         for job, step in [('build', 'Package and scan'),
                           ('sign', 'Package and scan the signed result')]:
             with self.subTest(job=job), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
-                bindir = root / 'bin'
-                bindir.mkdir()
-                # Mock only the packaging and scanner commands; no native
-                # signing tools or real credentials are used by this test.
-                for name, body in [('ditto', 'exit 0'), ('python3',
-                        "printf 'SYNTHETIC_SCAN_CANARY\\n'; printf 'SYNTHETIC_SCAN_CANARY\\n' >&2; exit 9")]:
-                    stub = bindir / name
-                    stub.write_text('#!/bin/sh\n' + body + '\n')
-                    stub.chmod(0o700)
+                bindir = self._scanner_fixture(root, 'SYNTHETIC_SCAN_CANARY\n')
                 (root / 'build/ios/iphoneos/Runner.app').mkdir(parents=True)
                 (root / 'pubspec.yaml').write_text('version: 0.6.0+1\n')
                 temp = root / 'temp'
                 temp.mkdir()
-                script = script_for(job, step)
-                result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script],
+                result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script_for(job, step)],
                     cwd=root, env={**os.environ, 'RUNNER_TEMP': str(temp),
                                    'PATH': str(bindir) + os.pathsep + os.environ['PATH']},
                     text=True, capture_output=True)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn('artifact privacy scan failed.', result.stdout)
                 self.assertNotIn('SYNTHETIC_SCAN_CANARY', result.stdout + result.stderr)
+
+    def test_signed_scan_failure_prints_only_category_names(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            text = ('Finding 1: provider-token-shaped, email-address-review; values and filenames withheld.\n'
+                    'Finding 2: lowercase-synthetic-canary; values and filenames withheld.\n'
+                    'Finding 3: person@synthetic.example; values and filenames withheld.\n')
+            bindir = self._scanner_fixture(root, text)
+            temp = root / 'temp'
+            temp.mkdir()
+            result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c',
+                script_for('sign', 'Package and scan the signed result')], cwd=root,
+                env={**os.environ, 'RUNNER_TEMP': str(temp),
+                     'PATH': str(bindir) + os.pathsep + os.environ['PATH']},
+                text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('Finding categories: email-address-review provider-token-shaped', result.stdout)
+            for leaked in ('lowercase-synthetic-canary', 'person@', 'synthetic.example'):
+                self.assertNotIn(leaked, result.stdout + result.stderr)
+
+    def test_sparse_checkout_can_run_the_real_scanner(self):
+        sparse = re.search(r'^          sparse-checkout: \|\n((?:^            [^\n]*\n)+)',
+                           JOBS['sign'], re.M)[1]
+        source = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in (row.strip() for row in sparse.splitlines()):
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source / name, target)
+            with zipfile.ZipFile(root / 'clean.ipa', 'w') as archive:
+                archive.writestr('Payload/Runner.app/Info.plist', 'synthetic fixture')
+            env = {**os.environ, 'PYTHONPATH': ''}
+            result = subprocess.run([sys.executable, 'tools/privacy_check.py', '--artifact', 'clean.ipa'],
+                cwd=root, env=env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('0 item(s) need review.', result.stdout)
+            result = subprocess.run([sys.executable, '-I', 'tools/bounded_command.py', '--seconds', '1',
+                                    '--', sys.executable, '-c', 'pass'], cwd=root, env=env,
+                                    text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_signing_job_reserves_cleanup_time(self):
+        limit = int(re.search(r'^    timeout-minutes: ([0-9]+)', JOBS['sign'], re.M)[1])
+        steps = [int(value) for value in re.findall(r'^        timeout-minutes: ([0-9]+)', JOBS['sign'], re.M)]
+        self.assertEqual(len(steps), 7)
+        self.assertGreaterEqual(limit - sum(steps), 3)
+
+    def test_cleanup_commands_are_bounded(self):
+        cleanup = script_for('sign', 'Remove temporary signing material')
+        for command in ('security delete-keychain', 'sudo security remove-trusted-cert',
+                        'sudo security delete-certificate', 'rm -rf'):
+            with self.subTest(command=command):
+                line = next(row for row in cleanup.splitlines() if command in row)
+                self.assertIn('bounded ', line)
 
     def test_codesign_failure_cannot_echo_error_shaped_payload(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -140,17 +201,23 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
         identity_step = script_for('sign', 'Create a throwaway signing identity')
         self.assertLess(identity_step.index('> "$d/cert-sha1"'),
                         identity_step.index('security add-trusted-cert'))
-        for fingerprint in ('a' * 40, 'INVALID_SYNTHETIC_HASH'):
-            with self.subTest(valid=len(fingerprint) == 40), tempfile.TemporaryDirectory(prefix='ios cleanup ') as temporary:
+        for fingerprint, failure in (('a' * 40, False), ('INVALID_SYNTHETIC_HASH', False), ('b' * 40, True)):
+            with self.subTest(valid=len(fingerprint) == 40, failure=failure), tempfile.TemporaryDirectory(prefix='ios cleanup ') as temporary:
                 root = Path(temporary)
                 bindir = root / 'bin'
                 bindir.mkdir()
+                (root / 'tools').mkdir()
+                shutil.copyfile(Path(__file__).with_name('bounded_command.py'), root / 'tools/bounded_command.py')
+                (bindir / 'python3').symlink_to(sys.executable)
                 logger = bindir / 'security'
                 logger.write_text('#!' + sys.executable + '\nimport json,os,sys\n'
-                    'with open(os.environ["CALL_LOG"], "a") as f: f.write(json.dumps(sys.argv[1:])+"\\n")\n')
+                    'with open(os.environ["CALL_LOG"], "a") as f: f.write(json.dumps(sys.argv[1:])+"\\n")\n'
+                    'if os.environ["FAIL_CLEANUP"] == "1":\n'
+                    ' print("SYNTHETIC_CLEANUP_CANARY", file=sys.stderr)\n'
+                    ' sys.exit(7)\n')
                 logger.chmod(0o700)
                 sudo = bindir / 'sudo'
-                sudo.write_text('#!/bin/sh\nexec "$@"\n')
+                sudo.write_text('#!/bin/sh\nif [ "$1" = -n ]; then shift; fi\nexec "$@"\n')
                 sudo.chmod(0o700)
                 temp = root / 'temp'
                 identity = temp / 'fake-id'
@@ -159,13 +226,23 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
                 (identity / 'cert-sha1').write_text(fingerprint + '\n')
                 log = root / 'calls.jsonl'
                 env = {k: v for k, v in os.environ.items() if k not in ('FAKE_ID', 'FAKE_KEYCHAIN')}
-                env.update(RUNNER_TEMP=str(temp), CALL_LOG=str(log),
+                env.update(RUNNER_TEMP=str(temp), GITHUB_WORKSPACE=str(root), CALL_LOG=str(log),
+                           FAIL_CLEANUP='1' if failure else '0',
                            PATH=str(bindir) + os.pathsep + os.environ['PATH'])
                 result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c',
                     script_for('sign', 'Remove temporary signing material')], cwd=root,
                     env=env, text=True, capture_output=True)
-                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.returncode, 1 if failure else 0, result.stderr)
+                self.assertNotIn('SYNTHETIC_CLEANUP_CANARY', result.stdout + result.stderr)
+                if failure:
+                    self.assertEqual(result.stdout.splitlines(), [
+                        'Cleanup: keychain removal failed.',
+                        'Cleanup: trust removal failed.',
+                        'Cleanup: certificate removal failed.'])
                 calls = [json.loads(row) for row in log.read_text().splitlines()]
+                self.assertEqual([call[0] for call in calls],
+                    ['delete-keychain', 'remove-trusted-cert', 'delete-certificate']
+                    if len(fingerprint) == 40 else ['delete-keychain', 'remove-trusted-cert'])
                 deletions = [call for call in calls if call[0] == 'delete-certificate']
                 expected = [['delete-certificate', '-Z', fingerprint,
                              '/Library/Keychains/System.keychain']] if len(fingerprint) == 40 else []
