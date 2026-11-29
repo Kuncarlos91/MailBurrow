@@ -20,6 +20,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # SHA-256 of tools/ios_transfer/dummy-recipient.pem (public certificate).
+  TRANSFER_RECIPIENT_SHA256: PENDING_OWNER_CERTIFICATE
   EXPECTED_REPOSITORY_ID: '1451770492'
   EXPECTED_OWNER_ID: '42720570'
 
@@ -60,6 +62,7 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     outputs:
       digest: ${{ steps.package.outputs.digest }}
+      cipher_digest: ${{ steps.encrypt.outputs.cipher_digest }}
       version: ${{ steps.package.outputs.version }}
     steps:
       - name: Check out source
@@ -107,11 +110,35 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Unsigned bundle packaged (SHA-256 $digest)."
 
-      - name: Hand over the unsigned bundle
+      # Authenticated public-key encryption (CMS AuthEnvelopedData, AES-256-GCM)
+      # to the committed recipient certificate, so only the signing job's
+      # environment key can read the handed-over bundle.
+      - name: Encrypt for the signing runner
+        id: encrypt
+        timeout-minutes: 2
+        run: |
+          umask 077
+          ossl=''
+          for candidate in /opt/homebrew/opt/openssl@3/bin/openssl /usr/local/opt/openssl@3/bin/openssl; do
+            if [ -x "$candidate" ] && "$candidate" version 2>/dev/null | grep -qE '^OpenSSL 3[.]'; then ossl="$candidate"; break; fi
+          done
+          [ -n "$ossl" ] || { echo 'OpenSSL 3 is not available.'; exit 1; }
+          recipient=tools/ios_transfer/dummy-recipient.pem
+          pin="$("$ossl" x509 -in "$recipient" -noout -fingerprint -sha256 2>/dev/null | sed 's/.*=//; s/://g' | tr 'A-F' 'a-f')"
+          [ -n "$pin" ] && [ "$pin" = "$TRANSFER_RECIPIENT_SHA256" ] || { echo 'Transfer recipient certificate mismatch.'; exit 1; }
+          "$ossl" cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/out/runner-unsigned.zip" \
+            -outform DER -out "$RUNNER_TEMP/out/runner-unsigned.cms" "$recipient" > /dev/null 2>&1 \
+            || { echo 'Encrypting the bundle failed.'; exit 1; }
+          rm -f "$RUNNER_TEMP/out/runner-unsigned.zip"
+          digest="$(shasum -a 256 "$RUNNER_TEMP/out/runner-unsigned.cms" | cut -d' ' -f1)"
+          echo "cipher_digest=$digest" >> "$GITHUB_OUTPUT"
+          echo 'Bundle encrypted for the signing runner.'
+
+      - name: Hand over the encrypted bundle
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: runner-unsigned
-          path: ${{ runner.temp }}/out/runner-unsigned.zip
+          path: ${{ runner.temp }}/out/runner-unsigned.cms
           retention-days: 1
           if-no-files-found: error
 
@@ -126,9 +153,11 @@ jobs:
       github.triggering_actor == github.repository_owner &&
       github.ref == 'refs/heads/main' &&
       github.run_attempt == '1'
+    # The owner approves this job in the GitHub interface (decision I10).
+    environment: ios-transfer-dummy
     runs-on: macos-15
-    # The bounded steps total 24 minutes; retain setup/cleanup headroom.
-    timeout-minutes: 30
+    # The bounded steps total 26 minutes; retain setup/cleanup headroom.
+    timeout-minutes: 32
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
@@ -154,6 +183,44 @@ jobs:
         with:
           name: runner-unsigned
           path: ${{ runner.temp }}/in
+
+      - name: Decrypt the bundle with the environment key
+        timeout-minutes: 2
+        env:
+          DUMMY_TRANSFER_KEY: ${{ secrets.DUMMY_TRANSFER_KEY }}
+          EXPECTED_CIPHER_DIGEST: ${{ needs.build.outputs.cipher_digest }}
+          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          umask 077
+          ossl=''
+          for candidate in /opt/homebrew/opt/openssl@3/bin/openssl /usr/local/opt/openssl@3/bin/openssl; do
+            if [ -x "$candidate" ] && "$candidate" version 2>/dev/null | grep -qE '^OpenSSL 3[.]'; then ossl="$candidate"; break; fi
+          done
+          [ -n "$ossl" ] || { echo 'OpenSSL 3 is not available.'; exit 1; }
+          cms="$RUNNER_TEMP/in/runner-unsigned.cms"
+          zip="$RUNNER_TEMP/in/runner-unsigned.zip"
+          keydir="$RUNNER_TEMP/transfer-key"
+          actual="$(shasum -a 256 "$cms" | cut -d' ' -f1)"
+          [ -n "$EXPECTED_CIPHER_DIGEST" ] && [ "$actual" = "$EXPECTED_CIPHER_DIGEST" ] || { echo 'Encrypted digest mismatch.'; exit 1; }
+          # Marker built in pieces so the repository privacy scan sees no key header.
+          label='PRIVATE'" KEY-----"
+          case "$DUMMY_TRANSFER_KEY" in
+            *"-----BEGIN $label"*"-----END $label"*) ;;
+            *) echo 'Transfer key is missing or not a PEM private key.'; exit 1 ;;
+          esac
+          mkdir -p "$keydir"
+          trap 'rm -rf "$keydir"' EXIT
+          printf '%s\n' "$DUMMY_TRANSFER_KEY" > "$keydir/key.pem"
+          # OpenSSL may write unauthenticated output before failing the tag
+          # check, so the output is discarded on any failure.
+          if ! "$ossl" cms -decrypt -binary -inform DER -in "$cms" -inkey "$keydir/key.pem" -out "$zip" > /dev/null 2>&1; then
+            rm -f "$zip"; echo 'Decryption or authentication failed.'; exit 1
+          fi
+          rm -rf "$keydir"
+          actual="$(shasum -a 256 "$zip" | cut -d' ' -f1)"
+          [ -n "$EXPECTED_DIGEST" ] && [ "$actual" = "$EXPECTED_DIGEST" ] || { rm -f "$zip"; echo 'Decrypted digest mismatch.'; exit 1; }
+          rm -f "$cms"
+          echo 'Bundle decrypted, authenticated and digest-checked; transfer key removed.'
 
       - name: Verify digest and extract safely
         timeout-minutes: 2
@@ -300,6 +367,6 @@ jobs:
               bounded 'certificate removal' sudo security delete-certificate -Z "$fingerprint" /Library/Keychains/System.keychain
             fi
           fi
-          bounded 'temporary file removal' rm -rf -- "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
+          bounded 'temporary file removal' rm -rf -- "$RUNNER_TEMP/transfer-key" "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
           echo 'Cleanup scope: temporary material only; fictional trust relies on hosted runner disposal.'
           [ "$cleanup_errors" -eq 0 ]

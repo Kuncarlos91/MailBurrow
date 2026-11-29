@@ -37,6 +37,13 @@ def accepts(job, context):
     return all(results)
 
 
+def script_env_block(job, step):
+    match = re.search(r'^      - name: ' + re.escape(step) + r'\n(.*?)(?=^      - name: |\Z)', JOBS[job], re.M | re.S)
+    if not match:
+        raise AssertionError(f'missing step {step}')
+    return match[1]
+
+
 def script_for(job, step):
     block = re.search(r'^      - name: ' + re.escape(step) +
                       r'\n(.*?)(?=^      - name:|\Z)', JOBS[job], re.M | re.S)[1]
@@ -73,7 +80,10 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
 
     def test_experiment_remains_manual_and_has_no_raw_log_fallback(self):
         self.assertRegex(WORKFLOW, r'(?m)^on:\n  workflow_dispatch:\n\n')
-        self.assertNotIn('secrets.', WORKFLOW)
+        # The only secret is the dummy transfer key, in one signing-job step.
+        self.assertEqual(WORKFLOW.count('secrets.'), 1)
+        self.assertNotIn('secrets.', JOBS['preflight'] + JOBS['build'])
+        self.assertIn('secrets.DUMMY_TRANSFER_KEY', script_env_block('sign', 'Decrypt the bundle with the environment key'))
         self.assertNotRegex(WORKFLOW, r'\btail\s|\bcat\s+[^\n]*\.log')
 
     def test_signing_helpers_exist_in_the_sparse_checkout(self):
@@ -159,8 +169,92 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
     def test_signing_job_reserves_cleanup_time(self):
         limit = int(re.search(r'^    timeout-minutes: ([0-9]+)', JOBS['sign'], re.M)[1])
         steps = [int(value) for value in re.findall(r'^        timeout-minutes: ([0-9]+)', JOBS['sign'], re.M)]
-        self.assertEqual(len(steps), 7)
+        self.assertEqual(len(steps), 8)
         self.assertGreaterEqual(limit - sum(steps), 3)
+
+    def test_signing_job_requires_the_approval_environment(self):
+        self.assertIn('\n    environment: ios-transfer-dummy\n', JOBS['sign'])
+        self.assertNotIn('environment:', JOBS['build'] + JOBS['preflight'])
+        upload = script_env_block('build', 'Hand over the encrypted bundle')
+        self.assertIn('runner-unsigned.cms', upload)
+        self.assertNotIn('.zip', upload)
+
+    def test_encrypted_transfer_round_trip_and_tamper_refusal(self):
+        openssl = shutil.which('openssl')
+        version = subprocess.run([openssl, 'version'], capture_output=True, text=True).stdout if openssl else ''
+        if not version.startswith('OpenSSL 3.') or not shutil.which('shasum'):
+            self.skipTest('OpenSSL 3 and shasum required')
+        def local(script):
+            return script.replace('/opt/homebrew/opt/openssl@3/bin/openssl', openssl)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'tools/ios_transfer').mkdir(parents=True)
+            key = root / 'key.pem'
+            cert = root / 'tools/ios_transfer/dummy-recipient.pem'
+            subprocess.run([openssl, 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', str(key),
+                            '-out', str(cert), '-days', '1', '-subj', '/CN=Synthetic Transfer'],
+                           check=True, capture_output=True)
+            pin = subprocess.run([openssl, 'x509', '-in', str(cert), '-noout', '-fingerprint', '-sha256'],
+                                 capture_output=True, text=True).stdout.split('=')[1].strip().replace(':', '').lower()
+            temp = root / 'temp'
+            (temp / 'out').mkdir(parents=True)
+            plain = os.urandom(4096)
+            (temp / 'out/runner-unsigned.zip').write_bytes(plain)
+            output = root / 'github-output'
+            env = {**os.environ, 'RUNNER_TEMP': str(temp), 'GITHUB_OUTPUT': str(output),
+                   'TRANSFER_RECIPIENT_SHA256': pin}
+            enc = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c',
+                local(script_for('build', 'Encrypt for the signing runner'))], cwd=root, env=env,
+                text=True, capture_output=True)
+            self.assertEqual(enc.returncode, 0, enc.stdout + enc.stderr)
+            self.assertFalse((temp / 'out/runner-unsigned.zip').exists())
+            cipher = (temp / 'out/runner-unsigned.cms').read_bytes()
+            self.assertNotIn(plain[:64], cipher)
+            cipher_digest = output.read_text().split('cipher_digest=')[1].split()[0]
+            plain_digest = __import__('hashlib').sha256(plain).hexdigest()
+
+            # Wrong recipient pin is refused before encrypting.
+            bad = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c',
+                local(script_for('build', 'Encrypt for the signing runner'))], cwd=root,
+                env={**env, 'TRANSFER_RECIPIENT_SHA256': '0' * 64}, text=True, capture_output=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn('Transfer recipient certificate mismatch.', bad.stdout)
+
+            def decrypt(data, digest, key_text):
+                (temp / 'in').mkdir(exist_ok=True)
+                (temp / 'in/runner-unsigned.cms').write_bytes(data)
+                return subprocess.run(['bash', '-e', '-o', 'pipefail', '-c',
+                    local(script_for('sign', 'Decrypt the bundle with the environment key'))], cwd=root,
+                    env={**os.environ, 'RUNNER_TEMP': str(temp), 'DUMMY_TRANSFER_KEY': key_text,
+                         'EXPECTED_CIPHER_DIGEST': digest, 'EXPECTED_DIGEST': plain_digest},
+                    text=True, capture_output=True)
+            key_text = key.read_text()
+            good = decrypt(cipher, cipher_digest, key_text)
+            self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
+            self.assertEqual((temp / 'in/runner-unsigned.zip').read_bytes(), plain)
+            self.assertFalse((temp / 'transfer-key').exists())
+            self.assertNotIn('PRIVATE KEY', good.stdout + good.stderr)
+
+            # Tampered ciphertext with a matching expected digest: GCM refuses,
+            # and any partial output is removed.
+            (temp / 'in/runner-unsigned.zip').unlink()
+            tampered = bytearray(cipher)
+            tampered[len(tampered) // 2] ^= 1
+            tampered_digest = __import__('hashlib').sha256(tampered).hexdigest()
+            refused = decrypt(bytes(tampered), tampered_digest, key_text)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn('Decryption or authentication failed.', refused.stdout)
+            self.assertFalse((temp / 'in/runner-unsigned.zip').exists())
+            self.assertFalse((temp / 'transfer-key').exists())
+
+            for label, data, digest, text, message in (
+                    ('digest', cipher, '0' * 64, key_text, 'Encrypted digest mismatch.'),
+                    ('missing key', cipher, cipher_digest, '', 'Transfer key is missing or not a PEM private key.')):
+                with self.subTest(label):
+                    result = decrypt(data, digest, text)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(message, result.stdout)
+                    self.assertFalse((temp / 'in/runner-unsigned.zip').exists())
 
     def test_cleanup_commands_are_bounded(self):
         cleanup = script_for('sign', 'Remove temporary signing material')
