@@ -127,28 +127,36 @@ jobs:
       github.ref == 'refs/heads/main' &&
       github.run_attempt == '1'
     runs-on: macos-15
-    timeout-minutes: 15
+    # The bounded steps total 24 minutes; retain setup/cleanup headroom.
+    timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
-      # Only the reviewed helper is checked out; no dependencies or build tools run here.
+      # Only reviewed helpers are checked out; no dependency resolution or build tools run here.
       - name: Check out signing helper only
+        timeout-minutes: 3
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
           sparse-checkout: |
             tools/ios_bundle.py
             tools/privacy_check.py
+            tools/artifact_structure.py
+            tools/signature_origin.py
             tools/ios_failure_summary.py
+            tools/privacy_failure_summary.py
+            tools/bounded_command.py
           sparse-checkout-cone-mode: false
 
       - name: Receive the unsigned bundle
+        timeout-minutes: 3
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: runner-unsigned
           path: ${{ runner.temp }}/in
 
       - name: Verify digest and extract safely
+        timeout-minutes: 2
         env:
           EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
           EXPECTED_VERSION: ${{ needs.build.outputs.version }}
@@ -238,12 +246,7 @@ jobs:
             || { echo 'Packaging the signed IPA failed.'; exit 1; }
           if ! python3 tools/privacy_check.py --artifact "$w/MailBurrow-feasibility.ipa" > "$RUNNER_TEMP/privacy.log" 2>&1; then
             echo 'Signed artifact privacy scan failed.'
-            # The scanner already withholds values and filenames. Print only its
-            # fixed lower-case category names, from strictly matching lines.
-            cats="$(grep -E '^Finding [0-9]+: [a-z0-9, -]+; values and filenames withheld\.$' "$RUNNER_TEMP/privacy.log" \
-              | sed -E 's/^Finding [0-9]+: //; s/; values and filenames withheld\.$//' | tr ',' '\n' \
-              | sed -E 's/^ +//' | grep -E '^[a-z][a-z0-9-]{2,40}$' | sort -u | paste -sd ' ' - || true)"
-            echo "Finding categories: ${cats:-none recognised}"
+            python3 tools/privacy_failure_summary.py "$RUNNER_TEMP/privacy.log" || true
             exit 1
           fi
           echo 'Signed artifact privacy scan passed.'
@@ -257,13 +260,27 @@ jobs:
         if: always()
         timeout-minutes: 3
         run: |
-          # Each command gets 20 seconds; a hung keychain/trust prompt must not
-          # consume the job timeout (which would also discard the job log).
+          # A separate supervisor enforces deadlines even if a command resets
+          # alarms. Privileged commands have a privileged inner supervisor;
+          # the outer deadline also bounds non-interactive sudo startup.
+          cleanup_python="$(command -v python3)"
+          cleanup_helper="$GITHUB_WORKSPACE/tools/bounded_command.py"
+          cleanup_errors=0
           bounded() {
-            label="$1"; shift
-            rc=0
-            perl -e 'alarm shift; exec @ARGV or exit 127' 20 "$@" > /dev/null 2>&1 || rc=$?
-            if [ "$rc" -eq 142 ]; then echo "Cleanup: $label timed out."; fi
+            local label="$1"; shift
+            local rc=0
+            if [ "$1" = sudo ]; then
+              shift
+              "$cleanup_python" -I "$cleanup_helper" --seconds 26 -- \
+                sudo -n "$cleanup_python" -I "$cleanup_helper" --seconds 20 -- "$@" > /dev/null 2>&1 || rc=$?
+            else
+              "$cleanup_python" -I "$cleanup_helper" --seconds 20 -- "$@" > /dev/null 2>&1 || rc=$?
+            fi
+            if [ "$rc" -eq 124 ]; then
+              echo "Cleanup: $label timed out."; cleanup_errors=1
+            elif [ "$rc" -ne 0 ]; then
+              echo "Cleanup: $label failed."; cleanup_errors=1
+            fi
             return 0
           }
           # Cover failure before FAKE_KEYCHAIN was exported as well.
@@ -277,4 +294,5 @@ jobs:
               bounded 'certificate removal' sudo security delete-certificate -Z "$fingerprint" /Library/Keychains/System.keychain
             fi
           fi
-          rm -rf "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
+          bounded 'temporary file removal' rm -rf -- "$RUNNER_TEMP/fake-id" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
+          [ "$cleanup_errors" -eq 0 ]
