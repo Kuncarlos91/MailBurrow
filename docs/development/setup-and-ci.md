@@ -46,24 +46,24 @@ The `iOS checks` workflow (`.github/workflows/ios-checks.yml`) runs on pushes to
 
 It grants read-only access, keeps no Git credentials, uses no secrets, signs nothing and uploads no artifacts; logs show only public tool versions and the bundle ID. Never move it to a larger macOS runner, which is billed even in public repositories. It does not cover a real iPhone, file dialogs, signing or distribution. To build locally, use Xcode on macOS (`flutter run` or `flutter build ios`). Signed iOS distribution is handled privately by the maintainer and is not part of this repository.
 
-The `iOS TestFlight` workflow (`.github/workflows/ios-testflight.yml`) is the owner-only distribution route built on the feasibility pattern. It is **disabled** until `TRANSFER_RECIPIENT_SHA256` pins a maintainer-generated `tools/ios_transfer/testflight-recipient.crt`.
+The `iOS TestFlight` workflow (`.github/workflows/ios-testflight.yml`) is the owner-only distribution route built on the feasibility pattern. It is **disabled** by `SIGNING_ENABLED: 'false'` as well as the unset recipient pin. Setting a recipient certificate alone cannot enable signing. The current helper checks decoded plist fields; `security cms -D` does not establish Apple CMS authenticity. Profile authenticity, native export/Apple acceptance and tool provenance remain unverified; keep the activation lock off until these are resolved. A production recipient must be a fresh maintainer-generated `tools/ios_transfer/testflight-recipient.crt`.
 
 1. **Preflight.** The owner starts it from **Actions → Run workflow** on `main` with the version (must equal `pubspec.yaml`), an unused build number, the full SHA of the reviewed commit (must equal the run's commit) and an upload choice (off by default). A Linux preflight checks the owner, branch, first attempt and these inputs.
 2. **Build.** A secret-free macOS job builds and scans the unsigned device app for that version and build, then encrypts it to the pinned recipient.
-3. **Sign.** The signing job runs only after the owner approves the `ios-testflight` environment in the GitHub interface, on a fresh hosted runner that checks out only the reviewed helpers. It:
+3. **Sign.** The signing job runs only after the owner approves the `ios-testflight` environment in the GitHub interface, on a fresh hosted runner that checks out only the reviewed helpers at the run SHA. It refuses a checkout or remote `main` tip that no longer equals the reviewed commit, including a second check before identity import and upload. It:
    - decrypts the bundle;
-   - validates the App Store profile with [ios_profile.py](../../tools/ios_profile.py): this app and team, no devices, no debugging, unexpired, exactly one certificate;
+   - checks decoded App Store profile fields with [ios_profile.py](../../tools/ios_profile.py): this app and team, no devices, no debugging, unexpired, exactly one certificate;
    - imports the distribution identity into a temporary keychain and checks it matches the profile;
    - embeds the profile and signs nested code, then the app, with entitlements derived from the profile;
-   - checks the signed entitlements against the embedded profile, then scans the IPA.
+   - verifies that the embedded profile bytes are unchanged, rechecks all its fields and requires exactly the derived, typed entitlements, then scans the IPA;
+   - independently checks the received bundle version and build before importing any identity.
 4. **Upload.** Only when selected, the job uploads with the App Store Connect key.
 
 Secrets and their use:
-- the environment secrets `TESTFLIGHT_TRANSFER_KEY`, `IOS_DISTRIBUTION_P12_BASE64`, `IOS_DISTRIBUTION_P12_PASSWORD`, `IOS_APPSTORE_PROFILE_BASE64` and `ASC_API_PRIVATE_KEY_BASE64`;
-- the environment variables `APPLE_TEAM_ID`, `ASC_API_KEY_ID` and `ASC_API_ISSUER_ID`;
+- the environment secrets `TESTFLIGHT_TRANSFER_KEY`, `IOS_DISTRIBUTION_P12_BASE64`, `IOS_DISTRIBUTION_P12_PASSWORD`, `IOS_APPSTORE_PROFILE_BASE64`, `ASC_API_PRIVATE_KEY_BASE64`, `APPLE_TEAM_ID`, `ASC_API_KEY_ID` and `ASC_API_ISSUER_ID`;
 - each one appears only in the step that needs it.
 
-Output is fixed messages only, and cleanup removes the keychain, keys and work files.
+Account identifiers use environment secrets so GitHub masks step metadata. Secret-bearing scripts disable tracing and automatic export before expanding values, move them to unexported locals and remove exported originals before launching child tools. Certificate fingerprints stay in local files, not job environment exports. Output uses fixed messages; cleanup removes the keychain, keys and work files. Host regressions cover invalid profile fields, embedded-profile mismatch, stale source and secret fragments under tracing/export-all; they do not prove native signing or Apple acceptance.
 
 The `iOS signing feasibility` workflow (`.github/workflows/ios-signing-feasibility.yml`) is a manual check that uses fictional material only. Every job independently accepts only the repository owner's account, `main` and a first attempt; partial reruns cannot reuse a successful Linux preflight to bypass those checks. One `macos-15` job builds an unsigned device `Runner.app` with no secrets and scans it. A second, fresh `macos-15` job checks out only the reviewed extraction, scan, reporting and cleanup helpers, including the scanner's `artifact_structure.py` and `signature_origin.py` imports. It verifies the bundle's digest and extracts it with fixed path, type and size limits. The helper refuses control characters, NUL-truncated names, case/Unicode aliases and malformed or oversized metadata; it validates public version/build values before printing them. It signs nested frameworks and then the app with a throwaway self-signed identity in a temporary keychain, trusted only for the code-signing policy on that disposable runner, with its fingerprint saved before the trust change so cleanup targets that exact certificate even after partial setup failure, verifies the signatures and scans the result.
 

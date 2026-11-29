@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate an App Store provisioning profile and derive signing entitlements.
+"""Check decoded provisioning-profile fields and derive signing entitlements.
 
 Used by the iOS TestFlight workflow's signing job. ``validate`` reads the
 plist decoded from a profile (``security cms -D``), refuses anything but an
@@ -7,7 +7,7 @@ unexpired App Store profile for this app and team, and writes the profile
 UUID, its single developer certificate and the entitlements to sign with.
 ``check-signed`` compares a signed app's entitlements with its embedded
 profile. Output is fixed text only; team, UUID and certificate values are
-never printed.
+never printed. This checks plist fields, not CMS authenticity or Apple trust.
 """
 
 from __future__ import annotations
@@ -31,7 +31,8 @@ class ProfileError(Exception):
 
 
 def _load(path: Path) -> dict:
-    data = path.read_bytes()
+    with path.open("rb") as source:
+        data = source.read(MAX_PLIST_BYTES + 1)
     if len(data) > MAX_PLIST_BYTES:
         raise ProfileError("profile data too large")
     try:
@@ -54,8 +55,10 @@ def _group_allowed(group: str, allowed: list) -> bool:
 
 def derive_entitlements(profile: dict, team: str, *, now: datetime.datetime | None = None) -> dict:
     """Check ``profile`` and return the entitlements to sign the app with."""
-    if not TEAM_RE.fullmatch(team or ""):
+    if not isinstance(team, str) or not TEAM_RE.fullmatch(team):
         raise ProfileError("team identifier missing or malformed")
+    if not isinstance(profile, dict):
+        raise ProfileError("profile data unreadable")
     now = now or datetime.datetime.now(datetime.timezone.utc)
     ent = profile.get("Entitlements")
     if not isinstance(ent, dict):
@@ -65,9 +68,9 @@ def derive_entitlements(profile: dict, team: str, *, now: datetime.datetime | No
     app_id = f"{team}.{BUNDLE_ID}"
     if ent.get("application-identifier") != app_id:
         raise ProfileError("profile is for another app")
-    if ent.get("get-task-allow", False):
+    if ent.get("get-task-allow") is not False:
         raise ProfileError("profile allows debugging")
-    if profile.get("ProvisionedDevices") or profile.get("ProvisionsAllDevices", False):
+    if "ProvisionedDevices" in profile or profile.get("ProvisionsAllDevices", False) is not False:
         raise ProfileError("profile is not an App Store profile")
     expiry = profile.get("ExpirationDate")
     if not isinstance(expiry, datetime.datetime):
@@ -77,9 +80,9 @@ def derive_entitlements(profile: dict, team: str, *, now: datetime.datetime | No
     if expiry <= now:
         raise ProfileError("profile has expired")
     certs = profile.get("DeveloperCertificates")
-    if not isinstance(certs, list) or len(certs) != 1 or not isinstance(certs[0], bytes):
+    if not isinstance(certs, list) or len(certs) != 1 or not isinstance(certs[0], bytes) or not certs[0]:
         raise ProfileError("profile must contain exactly one certificate")
-    if not UUID_RE.fullmatch(str(profile.get("UUID", ""))):
+    if not isinstance(profile.get("UUID"), str) or not UUID_RE.fullmatch(profile["UUID"]):
         raise ProfileError("profile identifier malformed")
 
     signed = {
@@ -88,7 +91,11 @@ def derive_entitlements(profile: dict, team: str, *, now: datetime.datetime | No
         "get-task-allow": False,
     }
     groups = ent.get("keychain-access-groups", [])
-    if isinstance(groups, list) and _group_allowed(app_id, groups):
+    if not isinstance(groups, list) or any(not isinstance(g, str) or not g for g in groups):
+        raise ProfileError("profile keychain groups malformed")
+    if "beta-reports-active" in ent and type(ent["beta-reports-active"]) is not bool:
+        raise ProfileError("profile beta reporting malformed")
+    if _group_allowed(app_id, groups):
         signed["keychain-access-groups"] = [app_id]
     if ent.get("beta-reports-active") is True:
         signed["beta-reports-active"] = True
@@ -96,25 +103,14 @@ def derive_entitlements(profile: dict, team: str, *, now: datetime.datetime | No
 
 
 def check_signed(signed: dict, embedded: dict, team: str) -> None:
-    """Refuse a signed app whose entitlements exceed its embedded profile."""
-    ent = embedded.get("Entitlements")
-    if not isinstance(ent, dict):
-        raise ProfileError("embedded profile has no entitlements")
-    if signed.get("application-identifier") != ent.get("application-identifier"):
-        raise ProfileError("signed app identifier differs from profile")
-    if signed.get("com.apple.developer.team-identifier") != team:
-        raise ProfileError("signed team differs")
-    if signed.get("get-task-allow", False):
-        raise ProfileError("signed app allows debugging")
-    allowed_keys = {"application-identifier", "com.apple.developer.team-identifier",
-                    "get-task-allow", "keychain-access-groups", "beta-reports-active"}
-    if set(signed) - allowed_keys:
-        raise ProfileError("signed app has unexpected entitlements")
-    for group in signed.get("keychain-access-groups", []):
-        if not _group_allowed(group, ent.get("keychain-access-groups", [])):
-            raise ProfileError("signed keychain group not allowed by profile")
-    if signed.get("beta-reports-active") and ent.get("beta-reports-active") is not True:
-        raise ProfileError("signed beta reporting not allowed by profile")
+    """Recheck embedded fields and require exactly the minimal entitlements."""
+    expected = derive_entitlements(embedded, team)
+    if not isinstance(signed, dict) or set(signed) != set(expected):
+        raise ProfileError("signed entitlements differ from profile")
+    for key, value in expected.items():
+        # Python considers False == 0; signed plist types must also match.
+        if type(signed[key]) is not type(value) or signed[key] != value:
+            raise ProfileError("signed entitlements differ from profile")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -139,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
             cert = profile["DeveloperCertificates"][0]
             (out / "profile-cert-sha1").write_text(hashlib.sha1(cert).hexdigest().upper() + "\n")
             (out / "entitlements.plist").write_bytes(plistlib.dumps(entitlements))
-            print("Provisioning profile checked: App Store, this app and team, unexpired.")
+            print("Decoded profile fields checked; CMS authenticity is not established.")
         else:
             check_signed(_load(args.entitlements_plist), _load(args.embedded_profile_plist), args.team)
             print("Signed entitlements match the embedded profile.")

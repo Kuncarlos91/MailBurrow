@@ -4,9 +4,10 @@ import contextlib
 import plistlib
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
-from ios_profile import ProfileError, check_signed, derive_entitlements, main
+from ios_profile import MAX_PLIST_BYTES, ProfileError, _load, check_signed, derive_entitlements, main
 
 TEAM = "ABCDE12345"
 APP = f"{TEAM}.com.kuncarlos91.mailburrow"
@@ -54,9 +55,15 @@ class DeriveTest(unittest.TestCase):
             "app": profile(Entitlements=ent(**{"application-identifier": f"{TEAM}.other"})),
             "debug": profile(Entitlements=ent(**{"get-task-allow": True})),
             "devices": profile(ProvisionedDevices=["synthetic"]),
+            "empty devices": profile(ProvisionedDevices=[]),
             "all devices": profile(ProvisionsAllDevices=True),
+            "integer all devices": profile(ProvisionsAllDevices=0),
+            "integer debug": profile(Entitlements=ent(**{"get-task-allow": 0})),
+            "groups": profile(Entitlements=ent(**{"keychain-access-groups": [42]})),
+            "beta type": profile(Entitlements=ent(**{"beta-reports-active": 1})),
             "expired": profile(ExpirationDate=datetime.datetime(2026, 1, 1)),
             "two certs": profile(DeveloperCertificates=[b"a", b"b"]),
+            "empty certificate": profile(DeveloperCertificates=[b""]),
             "uuid": profile(UUID="not-a-uuid"),
             "no entitlements": profile(Entitlements="x"),
         }
@@ -77,6 +84,19 @@ class DeriveTest(unittest.TestCase):
 
 
 class CheckSignedTest(unittest.TestCase):
+    def test_revalidates_embedded_profile(self):
+        for bad in (
+            profile(ExpirationDate=datetime.datetime(2000, 1, 1)),
+            profile(ProvisionedDevices=[]),
+            profile(TeamIdentifier=["ZZZZZ99999"]),
+            profile(Entitlements={**profile()["Entitlements"], "application-identifier": f"{TEAM}.other"}),
+        ):
+            with self.subTest(profile=bad):
+                signed = derive_entitlements(profile(), TEAM, now=NOW)
+                signed["application-identifier"] = bad["Entitlements"]["application-identifier"]
+                with self.assertRaises(ProfileError):
+                    check_signed(signed, bad, TEAM)
+
     def test_accepts_derived(self):
         check_signed(derive_entitlements(profile(), TEAM, now=NOW), profile(), TEAM)
 
@@ -87,6 +107,10 @@ class CheckSignedTest(unittest.TestCase):
             "debug": {"get-task-allow": True},
             "group": {"keychain-access-groups": ["OTHER.group"]},
             "app": {"application-identifier": f"{TEAM}.other"},
+            "malformed groups": {"keychain-access-groups": [42]},
+            "string groups": {"keychain-access-groups": APP},
+            "integer debug": {"get-task-allow": 0},
+            "integer beta": {"beta-reports-active": 1},
         }.items():
             with self.subTest(label):
                 with self.assertRaises(ProfileError):
@@ -94,6 +118,14 @@ class CheckSignedTest(unittest.TestCase):
 
 
 class CliTest(unittest.TestCase):
+    def test_read_is_bounded_before_parsing(self):
+        stream = mock.MagicMock()
+        stream.__enter__.return_value.read.return_value = b"x" * (MAX_PLIST_BYTES + 1)
+        with mock.patch.object(Path, "open", return_value=stream):
+            with self.assertRaisesRegex(ProfileError, "too large"):
+                _load(Path("synthetic"))
+            stream.__enter__.return_value.read.assert_called_once_with(MAX_PLIST_BYTES + 1)
+
     def test_validate_writes_outputs_without_printing_values(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

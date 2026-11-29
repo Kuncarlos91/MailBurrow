@@ -143,6 +143,10 @@ class SigningPlanTest(unittest.TestCase):
     def test_refusals(self):
         with self.assertRaises(BundleError):
             signing_plan(self.app, version="9.9.9")
+        with self.assertRaisesRegex(BundleError, "unexpected build number"):
+            signing_plan(self.app, build_number="999")
+        _, summary = signing_plan(self.app, build_number="1")
+        self.assertEqual(summary["build"], "1")
         (self.app / "embedded.mobileprovision").write_bytes(b"x")
         with self.assertRaises(BundleError):
             signing_plan(self.app)

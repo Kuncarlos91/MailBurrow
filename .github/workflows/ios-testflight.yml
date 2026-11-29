@@ -3,12 +3,11 @@
 # the requested version and build, then encrypts it to a pinned recipient
 # certificate. A fresh, disposable macOS job, which runs only after the owner
 # approves the ios-testflight environment in the GitHub interface, decrypts
-# it, validates the App Store profile, signs nested code and then the app
+# it, checks decoded profile fields, signs nested code and then the app
 # with the distribution identity, checks entitlements, scans the IPA and
 # uploads only when selected. No dependency resolution or project build runs
 # in the signing job, and no signing material leaves it. Output is fixed
-# messages only. The assistant never starts or approves this workflow
-# (decision I10).
+# messages only. Only the maintainer starts and approves manual runs.
 name: iOS TestFlight
 
 on:
@@ -43,6 +42,8 @@ env:
   # SHA-256 fingerprint (DER) of tools/ios_transfer/testflight-recipient.crt.
   # PENDING_OWNER_CERTIFICATE keeps the workflow disabled.
   TRANSFER_RECIPIENT_SHA256: PENDING_OWNER_CERTIFICATE
+  # Remains off until profile authenticity and native acceptance are verified.
+  SIGNING_ENABLED: 'false'
 
 jobs:
   preflight:
@@ -61,6 +62,7 @@ jobs:
       - name: Check out version file only
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: pubspec.yaml
           sparse-checkout-cone-mode: false
@@ -72,6 +74,7 @@ jobs:
           INPUT_COMMIT: ${{ inputs.reviewed_commit }}
           RUN_COMMIT: ${{ github.sha }}
         run: |
+          [ "$SIGNING_ENABLED" = true ] || { echo 'Signing is disabled pending native verification.'; exit 1; }
           [[ "$TRANSFER_RECIPIENT_SHA256" =~ ^[a-f0-9]{64}$ ]] || { echo 'Transfer recipient certificate is not configured.'; exit 1; }
           [[ "$INPUT_VERSION" =~ ^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}$ ]] || { echo 'Version is malformed.'; exit 1; }
           pubspec="$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)"
@@ -106,6 +109,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Set up pinned Flutter
@@ -197,13 +201,14 @@ jobs:
       github.triggering_actor == github.repository_owner &&
       github.ref == 'refs/heads/main' &&
       github.run_attempt == '1'
-    # The owner approves this job in the GitHub interface (decision I10).
+    # The owner approves this job in the GitHub interface.
     environment: ios-testflight
     runs-on: macos-15
-    # Bounded steps total 42 minutes; keep cleanup headroom.
+    # Bounded steps total 43 minutes; keep cleanup headroom.
     timeout-minutes: 50
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      REVIEWED_COMMIT: ${{ github.sha }}
     steps:
       - name: Require a disposable signing runner
         timeout-minutes: 1
@@ -219,9 +224,11 @@ jobs:
         timeout-minutes: 3
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: |
             tools/ios_bundle.py
+            tools/ios_workflow_context.py
             tools/ios_profile.py
             tools/ios_transfer.py
             tools/privacy_check.py
@@ -231,6 +238,10 @@ jobs:
             tools/privacy_failure_summary.py
             tools/bounded_command.py
           sparse-checkout-cone-mode: false
+
+      - name: Recheck reviewed source after approval
+        timeout-minutes: 1
+        run: python3 tools/ios_workflow_context.py "$REVIEWED_COMMIT"
 
       - name: Receive the encrypted bundle
         timeout-minutes: 3
@@ -246,6 +257,8 @@ jobs:
           EXPECTED_CIPHER_DIGEST: ${{ needs.build.outputs.cipher_digest }}
           EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
         run: |
+          set +x
+          set +a
           umask 077
           unset transfer_key
           transfer_key="${TESTFLIGHT_TRANSFER_KEY:-}"
@@ -303,13 +316,14 @@ jobs:
         env:
           EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
           EXPECTED_VERSION: ${{ inputs.version }}
+          EXPECTED_BUILD: ${{ inputs.build_number }}
         run: |
           umask 077
           zip="$RUNNER_TEMP/in/runner-unsigned.zip"
           actual="$(shasum -a 256 "$zip" | cut -d' ' -f1)"
           [ -n "$EXPECTED_DIGEST" ] && [ "$actual" = "$EXPECTED_DIGEST" ] || { echo 'Digest mismatch.'; exit 1; }
           python3 tools/ios_bundle.py extract "$zip" "$RUNNER_TEMP/work"
-          python3 tools/ios_bundle.py plan "$RUNNER_TEMP/work/Runner.app" "$RUNNER_TEMP/order.txt" --version "$EXPECTED_VERSION"
+          python3 tools/ios_bundle.py plan "$RUNNER_TEMP/work/Runner.app" "$RUNNER_TEMP/order.txt" --version "$EXPECTED_VERSION" --build-number "$EXPECTED_BUILD"
 
       - name: Import the distribution identity and check the profile
         timeout-minutes: 3
@@ -317,30 +331,37 @@ jobs:
           P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
           P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
           PROFILE_BASE64: ${{ secrets.IOS_APPSTORE_PROFILE_BASE64 }}
-          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          set +x
+          set +a
           umask 077
-          [ -n "${P12_BASE64:-}" ] && [ -n "${P12_PASSWORD:-}" ] && [ -n "${PROFILE_BASE64:-}" ] \
+          unset p12_data p12_password profile_data team_id kcpass
+          p12_data="${P12_BASE64:-}"; p12_password="${P12_PASSWORD:-}"
+          profile_data="${PROFILE_BASE64:-}"; team_id="${APPLE_TEAM_ID:-}"
+          unset P12_BASE64 P12_PASSWORD PROFILE_BASE64 APPLE_TEAM_ID
+          python3 tools/ios_workflow_context.py "$REVIEWED_COMMIT" || exit 1
+          [ -n "${p12_data:-}" ] && [ -n "${p12_password:-}" ] && [ -n "${profile_data:-}" ] \
             || { echo 'Signing secrets are missing.'; exit 1; }
-          [[ "${APPLE_TEAM_ID:-}" =~ ^[A-Z0-9]{10}$ ]] || { echo 'Team identifier is not configured.'; exit 1; }
+          [[ "${team_id:-}" =~ ^[A-Z0-9]{10}$ ]] || { echo 'Team identifier is not configured.'; exit 1; }
           d="$RUNNER_TEMP/signing"; mkdir -m 700 "$d"
-          printf '%s' "$P12_BASE64" | base64 --decode > "$d/distribution.p12" 2>/dev/null \
+          printf '%s' "$p12_data" | base64 --decode > "$d/distribution.p12" 2>/dev/null \
             || { echo 'Distribution identity is not valid base64.'; exit 1; }
-          printf '%s' "$PROFILE_BASE64" | base64 --decode > "$d/profile.mobileprovision" 2>/dev/null \
+          printf '%s' "$profile_data" | base64 --decode > "$d/profile.mobileprovision" 2>/dev/null \
             || { echo 'Profile is not valid base64.'; exit 1; }
-          unset P12_BASE64 PROFILE_BASE64
+          unset p12_data profile_data
           security cms -D -i "$d/profile.mobileprovision" > "$d/profile.plist" 2>/dev/null \
-            || { echo 'Profile signature could not be decoded.'; exit 1; }
-          python3 tools/ios_profile.py validate "$d/profile.plist" "$d" --team "$APPLE_TEAM_ID" || exit 1
+            || { echo 'Profile could not be decoded.'; exit 1; }
+          python3 tools/ios_profile.py validate "$d/profile.plist" "$d" --team "$team_id" || exit 1
           kc="$d/signing.keychain-db"; kcpass="$(openssl rand -hex 32)"
           echo "::add-mask::$kcpass"
           security create-keychain -p "$kcpass" "$kc" > /dev/null 2>&1 \
             && security set-keychain-settings -lut 1800 "$kc" > /dev/null 2>&1 \
             && security unlock-keychain -p "$kcpass" "$kc" > /dev/null 2>&1 \
             || { echo 'Could not create the temporary keychain.'; exit 1; }
-          security import "$d/distribution.p12" -P "$P12_PASSWORD" -t cert -f pkcs12 -k "$kc" -T /usr/bin/codesign > /dev/null 2>&1 \
+          security import "$d/distribution.p12" -P "$p12_password" -t cert -f pkcs12 -k "$kc" -T /usr/bin/codesign > /dev/null 2>&1 \
             || { echo 'Distribution identity could not be imported.'; exit 1; }
-          unset P12_PASSWORD
+          unset p12_password
           rm -f "$d/distribution.p12"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" > /dev/null 2>&1 \
             || { echo 'Could not allow codesign to use the identity.'; exit 1; }
@@ -349,15 +370,18 @@ jobs:
           [[ "$hash" =~ ^[A-F0-9]{40}$ ]] || { echo 'Profile certificate fingerprint unavailable.'; exit 1; }
           security find-identity -v -p codesigning "$kc" 2>/dev/null | grep -q "$hash" \
             || { echo 'Identity does not match the profile certificate.'; exit 1; }
-          echo "SIGN_ID=$hash" >> "$GITHUB_ENV"
-          echo "SIGN_KEYCHAIN=$kc" >> "$GITHUB_ENV"
           echo 'Distribution identity imported and matched to the profile.'
 
       - name: Sign nested code, then the app
         timeout-minutes: 5
         env:
-          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          set +x
+          set +a
+          unset team_id
+          team_id="${APPLE_TEAM_ID:-}"
+          unset APPLE_TEAM_ID
           fail_signing() {
             printf '%s\n' "$1"
             python3 tools/ios_failure_summary.py "$RUNNER_TEMP/sign.log" || true
@@ -365,14 +389,18 @@ jobs:
           }
           d="$RUNNER_TEMP/signing"
           app="$RUNNER_TEMP/work/Runner.app"
+          unset sign_id sign_keychain
+          sign_id="$(tr -d '\n' < "$d/profile-cert-sha1")"
+          [[ "$sign_id" =~ ^[A-F0-9]{40}$ ]] || { echo 'Profile certificate fingerprint unavailable.'; exit 1; }
+          sign_keychain="$d/signing.keychain-db"
           cp "$d/profile.mobileprovision" "$app/embedded.mobileprovision"
           signed=0
           while IFS= read -r item; do
-            codesign --force --sign "$SIGN_ID" --keychain "$SIGN_KEYCHAIN" --timestamp=none "$item" > "$RUNNER_TEMP/sign.log" 2>&1 \
+            codesign --force --sign "$sign_id" --keychain "$sign_keychain" --timestamp=none "$item" > "$RUNNER_TEMP/sign.log" 2>&1 \
               || fail_signing 'Signing nested code failed.'
             signed=$((signed + 1))
           done < "$RUNNER_TEMP/order.txt"
-          codesign --force --sign "$SIGN_ID" --keychain "$SIGN_KEYCHAIN" --timestamp=none \
+          codesign --force --sign "$sign_id" --keychain "$sign_keychain" --timestamp=none \
             --entitlements "$d/entitlements.plist" --generate-entitlement-der "$app" > "$RUNNER_TEMP/sign.log" 2>&1 \
             || fail_signing 'Signing the app failed.'
           codesign --verify --deep --strict "$app" > "$RUNNER_TEMP/sign.log" 2>&1 \
@@ -388,7 +416,8 @@ jobs:
             || { echo 'Signed entitlements unavailable.'; exit 1; }
           security cms -D -i "$app/embedded.mobileprovision" > "$d/embedded-profile.plist" 2>/dev/null \
             || { echo 'Embedded profile could not be decoded.'; exit 1; }
-          python3 tools/ios_profile.py check-signed "$d/signed-entitlements.plist" "$d/embedded-profile.plist" --team "$APPLE_TEAM_ID" || exit 1
+          cmp -s "$d/profile.mobileprovision" "$app/embedded.mobileprovision" || { echo 'Embedded profile differs from the checked input.'; exit 1; }
+          python3 tools/ios_profile.py check-signed "$d/signed-entitlements.plist" "$d/embedded-profile.plist" --team "$team_id" || exit 1
           echo "Signed $signed nested code bundles and the app; strict verification passed."
 
       - name: Package and scan the signed IPA
@@ -411,20 +440,26 @@ jobs:
         timeout-minutes: 15
         env:
           ASC_KEY_BASE64: ${{ secrets.ASC_API_PRIVATE_KEY_BASE64 }}
-          ASC_KEY_ID: ${{ vars.ASC_API_KEY_ID }}
-          ASC_ISSUER_ID: ${{ vars.ASC_API_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
         run: |
+          set +x
+          set +a
           umask 077
-          [[ "${ASC_KEY_ID:-}" =~ ^[A-Z0-9]{10}$ ]] && [[ "${ASC_ISSUER_ID:-}" =~ ^[A-Fa-f0-9-]{36}$ ]] && [ -n "${ASC_KEY_BASE64:-}" ] \
+          unset asc_key asc_id asc_issuer
+          asc_key="${ASC_KEY_BASE64:-}"; asc_id="${ASC_KEY_ID:-}"; asc_issuer="${ASC_ISSUER_ID:-}"
+          unset ASC_KEY_BASE64 ASC_KEY_ID ASC_ISSUER_ID
+          python3 tools/ios_workflow_context.py "$REVIEWED_COMMIT" || exit 1
+          [[ "${asc_id:-}" =~ ^[A-Z0-9]{10}$ ]] && [[ "${asc_issuer:-}" =~ ^[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}$ ]] && [ -n "${asc_key:-}" ] \
             || { echo 'App Store Connect key is not configured.'; exit 1; }
           k="$RUNNER_TEMP/signing/private_keys"; mkdir -m 700 "$k"
-          printf '%s' "$ASC_KEY_BASE64" | base64 --decode > "$k/AuthKey_$ASC_KEY_ID.p8" 2>/dev/null \
+          printf '%s' "$asc_key" | base64 --decode > "$k/AuthKey_$asc_id.p8" 2>/dev/null \
             || { echo 'App Store Connect key is not valid base64.'; exit 1; }
-          unset ASC_KEY_BASE64
+          unset asc_key
           # altool looks for the key in ./private_keys.
           cd "$RUNNER_TEMP/signing"
           if ! xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/ipa/MailBurrow.ipa" \
-              --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" > "$RUNNER_TEMP/upload.log" 2>&1; then
+              --apiKey "$asc_id" --apiIssuer "$asc_issuer" > "$RUNNER_TEMP/upload.log" 2>&1; then
             rm -rf -- "$k"
             echo 'Upload failed; check App Store Connect before approving another attempt.'
             exit 1

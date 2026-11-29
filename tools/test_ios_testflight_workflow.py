@@ -2,6 +2,8 @@
 import os
 import re
 import subprocess
+import sys
+import shlex
 import tempfile
 import textwrap
 import unittest
@@ -86,6 +88,7 @@ class TestflightWorkflowTests(unittest.TestCase):
         self.assertEqual(holders, {
             'Decrypt the bundle with the environment key',
             'Import the distribution identity and check the profile',
+            'Sign nested code, then the app',
             'Upload to App Store Connect',
         })
 
@@ -118,6 +121,10 @@ class TestflightWorkflowTests(unittest.TestCase):
             self.assertGreaterEqual(limit - sum(timeouts(job)), 3, job)
 
     def test_disabled_until_recipient_is_configured(self):
+        self.assertIn("  SIGNING_ENABLED: 'false'", WORKFLOW_TEXT)
+        result = self._preflight(SIGNING_ENABLED='false')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, 'Signing is disabled pending native verification.\n')
         pin = re.search(r'(?m)^  TRANSFER_RECIPIENT_SHA256: (\S+)$', WORKFLOW_TEXT)[1]
         recipient = ROOT / 'tools/ios_transfer/testflight-recipient.crt'
         if pin == 'PENDING_OWNER_CERTIFICATE':
@@ -130,7 +137,7 @@ class TestflightWorkflowTests(unittest.TestCase):
         body = script('preflight', 'Validate inputs')
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, 'pubspec.yaml').write_text('name: x\nversion: 0.6.0+33\n')
-            env = {**os.environ, 'TRANSFER_RECIPIENT_SHA256': 'a' * 64,
+            env = {**os.environ, 'SIGNING_ENABLED': 'true', 'TRANSFER_RECIPIENT_SHA256': 'a' * 64,
                    'INPUT_VERSION': '0.6.0', 'INPUT_BUILD': '36',
                    'INPUT_COMMIT': 'b' * 40, 'RUN_COMMIT': 'b' * 40}
             env.update(overrides)
@@ -153,6 +160,38 @@ class TestflightWorkflowTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message.split(' (')[0], result.stdout)
                 self.assertNotIn('injected', result.stdout + result.stderr)
+
+    def test_source_rechecked_before_secret_use_and_upload(self):
+        names = list(steps('sign'))
+        self.assertLess(names.index('Recheck reviewed source after approval'), names.index('Decrypt the bundle with the environment key'))
+        for name in ('Import the distribution identity and check the profile', 'Upload to App Store Connect'):
+            body = script('sign', name)
+            self.assertLess(body.index('ios_workflow_context.py'), body.index("printf '%s'"))
+        self.assertEqual(WORKFLOW_TEXT.count('ref: ${{ github.sha }}'), 3)
+
+    def test_account_metadata_never_uses_unmasked_variables_or_job_exports(self):
+        self.assertNotIn('vars.', JOBS['sign'])
+        self.assertNotIn('GITHUB_ENV', JOBS['sign'])
+        self.assertNotIn('decision I10', WORKFLOW_TEXT)
+        self.assertNotRegex(WORKFLOW_TEXT, r'https://(?:chatgpt|claude)[.]')
+
+    def test_secret_prefixes_remove_values_before_child_processes(self):
+        cases = {
+            'Decrypt the bundle with the environment key': ('cms=', ['TESTFLIGHT_TRANSFER_KEY', 'transfer_key']),
+            'Import the distribution identity and check the profile': ('python3 tools/ios_workflow_context.py', ['P12_BASE64', 'P12_PASSWORD', 'PROFILE_BASE64', 'APPLE_TEAM_ID', 'p12_data', 'p12_password', 'profile_data', 'team_id', 'kcpass']),
+            'Sign nested code, then the app': ('fail_signing()', ['APPLE_TEAM_ID', 'team_id']),
+            'Upload to App Store Connect': ('python3 tools/ios_workflow_context.py', ['ASC_KEY_BASE64', 'ASC_KEY_ID', 'ASC_ISSUER_ID', 'asc_key', 'asc_id', 'asc_issuer']),
+        }
+        for name, (marker, variables) in cases.items():
+            with self.subTest(step=name):
+                prefix = script('sign', name).split(marker, 1)[0]
+                probe = 'import os; print("inherited=" + str(any(k in os.environ for k in ' + repr(variables) + ')))'
+                env = {**os.environ, **dict.fromkeys(variables, "SYNTHETIC_SECRET'CANARY")}
+                result = subprocess.run(['bash', '-x', '-a', '-e', '-c', prefix + shlex.quote(sys.executable) + ' -c ' + shlex.quote(probe)], env=env, text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, 'inherited=False\n')
+                self.assertNotIn('SYNTHETIC_SECRET', result.stdout + result.stderr)
+                self.assertNotIn('CANARY', result.stdout + result.stderr)
 
 
 if __name__ == '__main__':

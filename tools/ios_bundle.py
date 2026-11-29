@@ -133,7 +133,7 @@ def _code_dirs(app: Path) -> list[Path]:
     return sorted(found, key=lambda p: (-len(p.relative_to(app).parts), str(p)))
 
 
-def signing_plan(app: Path, *, version: str | None = None) -> tuple[list[Path], dict]:
+def signing_plan(app: Path, *, version: str | None = None, build_number: str | None = None) -> tuple[list[Path], dict]:
     """Return (nested code in signing order, public summary)."""
     if _has_control(str(app)):
         raise BundleError("unsafe path")
@@ -162,6 +162,8 @@ def signing_plan(app: Path, *, version: str | None = None) -> tuple[list[Path], 
         raise BundleError("invalid version")
     if not isinstance(build, str) or not re.fullmatch(r"[1-9][0-9]{0,7}", build):
         raise BundleError("invalid build number")
+    if build_number is not None and build != build_number:
+        raise BundleError("unexpected build number")
     if (app / "embedded.mobileprovision").exists():
         raise BundleError("bundle already contains a profile")
     nested = _code_dirs(app)
@@ -186,13 +188,14 @@ def main(argv: list[str] | None = None) -> int:
     plan.add_argument("app", type=Path)
     plan.add_argument("order_file", type=Path)
     plan.add_argument("--version")
+    plan.add_argument("--build-number")
     args = parser.parse_args(argv)
     try:
         if args.command == "extract":
             safe_extract(args.archive, args.destination)
             print("Bundle extracted within limits.")
         else:
-            nested, summary = signing_plan(args.app, version=args.version)
+            nested, summary = signing_plan(args.app, version=args.version, build_number=args.build_number)
             args.order_file.write_text("".join(f"{p}\n" for p in nested))
             for key, value in summary.items():
                 print(f"{key}: {value}")
