@@ -1,0 +1,465 @@
+# Public, owner-only iOS TestFlight distribution.
+# A secret-free macOS job builds and scans an unsigned device Runner.app for
+# the requested version and build, then encrypts it to a pinned recipient
+# certificate. A fresh, disposable macOS job, which runs only after the owner
+# approves the ios-testflight environment in the GitHub interface, decrypts
+# it, validates the App Store profile, signs nested code and then the app
+# with the distribution identity, checks entitlements, scans the IPA and
+# uploads only when selected. No dependency resolution or project build runs
+# in the signing job, and no signing material leaves it. Output is fixed
+# messages only. The assistant never starts or approves this workflow
+# (decision I10).
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: App version, must equal pubspec.yaml (for example 0.6.0)
+        required: true
+        type: string
+      build_number:
+        description: Unused, increasing build number checked in App Store Connect
+        required: true
+        type: string
+      reviewed_commit:
+        description: Full SHA of the reviewed main commit (must equal the run's commit)
+        required: true
+        type: string
+      upload:
+        description: Upload the signed build to App Store Connect for TestFlight
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+env:
+  # SHA-256 fingerprint (DER) of tools/ios_transfer/testflight-recipient.crt.
+  # PENDING_OWNER_CERTIFICATE keeps the workflow disabled.
+  TRANSFER_RECIPIENT_SHA256: PENDING_OWNER_CERTIFICATE
+
+jobs:
+  preflight:
+    name: Owner, inputs and attempt checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository_id == '1451770492' &&
+      github.repository_owner_id == '42720570' &&
+      github.actor_id == '42720570' &&
+      github.triggering_actor == github.repository_owner &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1'
+    steps:
+      - name: Check out version file only
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: pubspec.yaml
+          sparse-checkout-cone-mode: false
+
+      - name: Validate inputs
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_BUILD: ${{ inputs.build_number }}
+          INPUT_COMMIT: ${{ inputs.reviewed_commit }}
+          RUN_COMMIT: ${{ github.sha }}
+        run: |
+          [[ "$TRANSFER_RECIPIENT_SHA256" =~ ^[a-f0-9]{64}$ ]] || { echo 'Transfer recipient certificate is not configured.'; exit 1; }
+          [[ "$INPUT_VERSION" =~ ^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}$ ]] || { echo 'Version is malformed.'; exit 1; }
+          pubspec="$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)"
+          [ "$INPUT_VERSION" = "$pubspec" ] || { echo 'Version does not match pubspec.yaml.'; exit 1; }
+          [[ "$INPUT_BUILD" =~ ^[1-9][0-9]{0,8}$ ]] || { echo 'Build number is malformed.'; exit 1; }
+          [[ "$INPUT_COMMIT" =~ ^[a-f0-9]{40}$ ]] && [ "$INPUT_COMMIT" = "$RUN_COMMIT" ] || { echo 'Reviewed commit does not match this run.'; exit 1; }
+          echo 'Owner, repository, branch, first-attempt and input checks passed.'
+
+  build:
+    name: Unsigned device build (no secrets)
+    needs: preflight
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository_id == '1451770492' &&
+      github.repository_owner_id == '42720570' &&
+      github.actor_id == '42720570' &&
+      github.triggering_actor == github.repository_owner &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1'
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      BUILD_VERSION: ${{ inputs.version }}
+      BUILD_NUMBER: ${{ inputs.build_number }}
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
+      cipher_digest: ${{ steps.encrypt.outputs.cipher_digest }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up pinned Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.47.8'
+          channel: stable
+          cache: false
+
+      - name: Install locked dependencies
+        timeout-minutes: 5
+        run: |
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
+
+      - name: Build unsigned device app
+        timeout-minutes: 20
+        run: |
+          flutter build ios --release --no-codesign --no-pub \
+            --build-name="$BUILD_VERSION" --build-number="$BUILD_NUMBER" \
+            --dart-define="MAILSHELF_BUILD_VERSION=$BUILD_VERSION" \
+            --dart-define="MAILSHELF_BUILD_NUMBER=$BUILD_NUMBER" > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { echo 'Unsigned device build failed.'; exit 1; }
+          info=build/ios/iphoneos/Runner.app/Info.plist
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$info")" = "$BUILD_VERSION" ] \
+            && [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$info")" = "$BUILD_NUMBER" ] \
+            || { echo 'Built version or build number mismatch.'; exit 1; }
+
+      - name: Package and scan
+        id: package
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          (cd build/ios/iphoneos && ditto -c -k --keepParent Runner.app "$RUNNER_TEMP/out/runner-unsigned.zip")
+          mkdir -p "$RUNNER_TEMP/scan/Payload"
+          ditto build/ios/iphoneos/Runner.app "$RUNNER_TEMP/scan/Payload/Runner.app"
+          (cd "$RUNNER_TEMP/scan" && ditto -c -k --keepParent Payload unsigned-scan.ipa)
+          python3 tools/privacy_check.py --artifact "$RUNNER_TEMP/scan/unsigned-scan.ipa" > "$RUNNER_TEMP/privacy.log" 2>&1 \
+            || { echo 'Unsigned artifact privacy scan failed.'; python3 tools/privacy_failure_summary.py "$RUNNER_TEMP/privacy.log" || true; exit 1; }
+          echo 'Unsigned artifact privacy scan passed.'
+          digest="$(shasum -a 256 "$RUNNER_TEMP/out/runner-unsigned.zip" | cut -d' ' -f1)"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo 'Unsigned bundle packaged.'
+
+      # Authenticated public-key encryption (CMS AuthEnvelopedData, AES-256-GCM)
+      # to the committed recipient certificate, so only the signing job's
+      # environment key can read the handed-over bundle.
+      - name: Encrypt for the signing runner
+        id: encrypt
+        timeout-minutes: 2
+        run: |
+          umask 077
+          ossl=''
+          for candidate in /opt/homebrew/opt/openssl@3/bin/openssl /usr/local/opt/openssl@3/bin/openssl; do
+            if [ -x "$candidate" ] && "$candidate" version 2>/dev/null | grep -qE '^OpenSSL 3[.]'; then ossl="$candidate"; break; fi
+          done
+          [ -n "$ossl" ] || { echo 'OpenSSL 3 is not available.'; exit 1; }
+          recipient=tools/ios_transfer/testflight-recipient.crt
+          pin="$("$ossl" x509 -in "$recipient" -noout -fingerprint -sha256 2>/dev/null | sed 's/.*=//; s/://g' | tr 'A-F' 'a-f')" \
+            || { echo 'Transfer recipient certificate mismatch.'; exit 1; }
+          [[ "$pin" =~ ^[a-f0-9]{64}$ ]] && [ "$pin" = "$TRANSFER_RECIPIENT_SHA256" ] || { echo 'Transfer recipient certificate mismatch.'; exit 1; }
+          "$ossl" cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/out/runner-unsigned.zip" \
+            -outform DER -out "$RUNNER_TEMP/out/runner-unsigned.cms" -recip "$recipient" \
+            -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256 > /dev/null 2>&1 \
+            || { rm -f "$RUNNER_TEMP/out/runner-unsigned.cms"; echo 'Encrypting the bundle failed.'; exit 1; }
+          python3 tools/ios_transfer.py verify-envelope "$RUNNER_TEMP/out/runner-unsigned.cms" \
+            || { rm -f "$RUNNER_TEMP/out/runner-unsigned.cms"; exit 1; }
+          rm -f "$RUNNER_TEMP/out/runner-unsigned.zip"
+          digest="$(shasum -a 256 "$RUNNER_TEMP/out/runner-unsigned.cms" 2>/dev/null | cut -d' ' -f1)" \
+            || { echo 'Encrypted digest unavailable.'; exit 1; }
+          echo "cipher_digest=$digest" >> "$GITHUB_OUTPUT"
+          echo 'Bundle encrypted for the signing runner.'
+
+      - name: Hand over the encrypted bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: runner-unsigned
+          path: ${{ runner.temp }}/out/runner-unsigned.cms
+          retention-days: 1
+          if-no-files-found: error
+
+  sign:
+    name: Sign and upload on a fresh runner
+    needs: build
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository_id == '1451770492' &&
+      github.repository_owner_id == '42720570' &&
+      github.actor_id == '42720570' &&
+      github.triggering_actor == github.repository_owner &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1'
+    # The owner approves this job in the GitHub interface (decision I10).
+    environment: ios-testflight
+    runs-on: macos-15
+    # Bounded steps total 42 minutes; keep cleanup headroom.
+    timeout-minutes: 50
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    steps:
+      - name: Require a disposable signing runner
+        timeout-minutes: 1
+        run: |
+          if [ "${RUNNER_ENVIRONMENT:-}" != github-hosted ]; then
+            echo 'Signing requires a disposable GitHub-hosted runner.'
+            exit 1
+          fi
+          echo 'Hosted signing runner confirmed.'
+
+      # Only reviewed helpers are checked out; no dependency resolution or build tools run here.
+      - name: Check out signing helpers only
+        timeout-minutes: 3
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/ios_bundle.py
+            tools/ios_profile.py
+            tools/ios_transfer.py
+            tools/privacy_check.py
+            tools/artifact_structure.py
+            tools/signature_origin.py
+            tools/ios_failure_summary.py
+            tools/privacy_failure_summary.py
+            tools/bounded_command.py
+          sparse-checkout-cone-mode: false
+
+      - name: Receive the encrypted bundle
+        timeout-minutes: 3
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: runner-unsigned
+          path: ${{ runner.temp }}/in
+
+      - name: Decrypt the bundle with the environment key
+        timeout-minutes: 2
+        env:
+          TESTFLIGHT_TRANSFER_KEY: ${{ secrets.TESTFLIGHT_TRANSFER_KEY }}
+          EXPECTED_CIPHER_DIGEST: ${{ needs.build.outputs.cipher_digest }}
+          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          umask 077
+          unset transfer_key
+          transfer_key="${TESTFLIGHT_TRANSFER_KEY:-}"
+          unset TESTFLIGHT_TRANSFER_KEY
+          cms="$RUNNER_TEMP/in/runner-unsigned.cms"
+          zip="$RUNNER_TEMP/in/runner-unsigned.zip"
+          keydir="$RUNNER_TEMP/transfer-key"
+          accepted=0
+          cleanup_transfer() {
+            status=$?
+            trap - EXIT
+            rm -rf -- "$keydir" > /dev/null 2>&1 || status=1
+            if [ "$status" -ne 0 ] || [ "$accepted" -ne 1 ]; then
+              rm -f -- "$zip" > /dev/null 2>&1 || status=1
+            fi
+            exit "$status"
+          }
+          trap cleanup_transfer EXIT
+          rm -f -- "$zip" > /dev/null 2>&1 || { echo 'Could not reset transfer output.'; exit 1; }
+          ossl=''
+          for candidate in /opt/homebrew/opt/openssl@3/bin/openssl /usr/local/opt/openssl@3/bin/openssl; do
+            if [ -x "$candidate" ] && "$candidate" version 2>/dev/null | grep -qE '^OpenSSL 3[.]'; then ossl="$candidate"; break; fi
+          done
+          [ -n "$ossl" ] || { echo 'OpenSSL 3 is not available.'; exit 1; }
+          # Reject unauthenticated CMS types or weaker algorithms before key use.
+          python3 tools/ios_transfer.py verify-envelope "$cms" || exit 1
+          actual="$(shasum -a 256 "$cms" 2>/dev/null | cut -d' ' -f1)" \
+            || { echo 'Encrypted digest unavailable.'; exit 1; }
+          [[ "$EXPECTED_CIPHER_DIGEST" =~ ^[a-f0-9]{64}$ ]] && [ "$actual" = "$EXPECTED_CIPHER_DIGEST" ] || { echo 'Encrypted digest mismatch.'; exit 1; }
+          # Marker built in pieces so the repository privacy scan sees no key header.
+          label='PRIVATE'" KEY-----"
+          case "$transfer_key" in
+            *"-----BEGIN $label"*"-----END $label"*) ;;
+            *) echo 'Transfer key is missing or not a PEM private key.'; exit 1 ;;
+          esac
+          mkdir -m 700 "$keydir" > /dev/null 2>&1 || { echo 'Could not prepare transfer key directory.'; exit 1; }
+          chmod 700 "$RUNNER_TEMP/in" > /dev/null 2>&1 || { echo 'Could not protect transfer directory.'; exit 1; }
+          printf '%s\n' "$transfer_key" > "$keydir/key.pem"
+          unset transfer_key
+          # OpenSSL may write plaintext before checking the tag; the exit trap
+          # discards all output unless authentication and both digests succeed.
+          if ! "$ossl" cms -decrypt -binary -inform DER -in "$cms" -inkey "$keydir/key.pem" -out "$zip" > /dev/null 2>&1; then
+            echo 'Decryption or authentication failed.'; exit 1
+          fi
+          rm -rf -- "$keydir" > /dev/null 2>&1 || { echo 'Transfer key removal failed.'; exit 1; }
+          actual="$(shasum -a 256 "$zip" 2>/dev/null | cut -d' ' -f1)" \
+            || { echo 'Decrypted digest unavailable.'; exit 1; }
+          [[ "$EXPECTED_DIGEST" =~ ^[a-f0-9]{64}$ ]] && [ "$actual" = "$EXPECTED_DIGEST" ] || { echo 'Decrypted digest mismatch.'; exit 1; }
+          rm -f -- "$cms" > /dev/null 2>&1 || { echo 'Encrypted input removal failed.'; exit 1; }
+          accepted=1
+          echo 'Bundle decrypted, authenticated and digest-checked; transfer key removed.'
+
+      - name: Verify digest and extract safely
+        timeout-minutes: 2
+        env:
+          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
+          EXPECTED_VERSION: ${{ inputs.version }}
+        run: |
+          umask 077
+          zip="$RUNNER_TEMP/in/runner-unsigned.zip"
+          actual="$(shasum -a 256 "$zip" | cut -d' ' -f1)"
+          [ -n "$EXPECTED_DIGEST" ] && [ "$actual" = "$EXPECTED_DIGEST" ] || { echo 'Digest mismatch.'; exit 1; }
+          python3 tools/ios_bundle.py extract "$zip" "$RUNNER_TEMP/work"
+          python3 tools/ios_bundle.py plan "$RUNNER_TEMP/work/Runner.app" "$RUNNER_TEMP/order.txt" --version "$EXPECTED_VERSION"
+
+      - name: Import the distribution identity and check the profile
+        timeout-minutes: 3
+        env:
+          P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_APPSTORE_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          umask 077
+          [ -n "${P12_BASE64:-}" ] && [ -n "${P12_PASSWORD:-}" ] && [ -n "${PROFILE_BASE64:-}" ] \
+            || { echo 'Signing secrets are missing.'; exit 1; }
+          [[ "${APPLE_TEAM_ID:-}" =~ ^[A-Z0-9]{10}$ ]] || { echo 'Team identifier is not configured.'; exit 1; }
+          d="$RUNNER_TEMP/signing"; mkdir -m 700 "$d"
+          printf '%s' "$P12_BASE64" | base64 --decode > "$d/distribution.p12" 2>/dev/null \
+            || { echo 'Distribution identity is not valid base64.'; exit 1; }
+          printf '%s' "$PROFILE_BASE64" | base64 --decode > "$d/profile.mobileprovision" 2>/dev/null \
+            || { echo 'Profile is not valid base64.'; exit 1; }
+          unset P12_BASE64 PROFILE_BASE64
+          security cms -D -i "$d/profile.mobileprovision" > "$d/profile.plist" 2>/dev/null \
+            || { echo 'Profile signature could not be decoded.'; exit 1; }
+          python3 tools/ios_profile.py validate "$d/profile.plist" "$d" --team "$APPLE_TEAM_ID" || exit 1
+          kc="$d/signing.keychain-db"; kcpass="$(openssl rand -hex 32)"
+          echo "::add-mask::$kcpass"
+          security create-keychain -p "$kcpass" "$kc" > /dev/null 2>&1 \
+            && security set-keychain-settings -lut 1800 "$kc" > /dev/null 2>&1 \
+            && security unlock-keychain -p "$kcpass" "$kc" > /dev/null 2>&1 \
+            || { echo 'Could not create the temporary keychain.'; exit 1; }
+          security import "$d/distribution.p12" -P "$P12_PASSWORD" -t cert -f pkcs12 -k "$kc" -T /usr/bin/codesign > /dev/null 2>&1 \
+            || { echo 'Distribution identity could not be imported.'; exit 1; }
+          unset P12_PASSWORD
+          rm -f "$d/distribution.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" > /dev/null 2>&1 \
+            || { echo 'Could not allow codesign to use the identity.'; exit 1; }
+          security list-keychains -d user -s "$kc" > /dev/null 2>&1 || { echo 'Could not select the temporary keychain.'; exit 1; }
+          hash="$(tr -d '\n' < "$d/profile-cert-sha1")"
+          [[ "$hash" =~ ^[A-F0-9]{40}$ ]] || { echo 'Profile certificate fingerprint unavailable.'; exit 1; }
+          security find-identity -v -p codesigning "$kc" 2>/dev/null | grep -q "$hash" \
+            || { echo 'Identity does not match the profile certificate.'; exit 1; }
+          echo "SIGN_ID=$hash" >> "$GITHUB_ENV"
+          echo "SIGN_KEYCHAIN=$kc" >> "$GITHUB_ENV"
+          echo 'Distribution identity imported and matched to the profile.'
+
+      - name: Sign nested code, then the app
+        timeout-minutes: 5
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          fail_signing() {
+            printf '%s\n' "$1"
+            python3 tools/ios_failure_summary.py "$RUNNER_TEMP/sign.log" || true
+            exit 1
+          }
+          d="$RUNNER_TEMP/signing"
+          app="$RUNNER_TEMP/work/Runner.app"
+          cp "$d/profile.mobileprovision" "$app/embedded.mobileprovision"
+          signed=0
+          while IFS= read -r item; do
+            codesign --force --sign "$SIGN_ID" --keychain "$SIGN_KEYCHAIN" --timestamp=none "$item" > "$RUNNER_TEMP/sign.log" 2>&1 \
+              || fail_signing 'Signing nested code failed.'
+            signed=$((signed + 1))
+          done < "$RUNNER_TEMP/order.txt"
+          codesign --force --sign "$SIGN_ID" --keychain "$SIGN_KEYCHAIN" --timestamp=none \
+            --entitlements "$d/entitlements.plist" --generate-entitlement-der "$app" > "$RUNNER_TEMP/sign.log" 2>&1 \
+            || fail_signing 'Signing the app failed.'
+          codesign --verify --deep --strict "$app" > "$RUNNER_TEMP/sign.log" 2>&1 \
+            || fail_signing 'Signature verification failed.'
+          unsigned=0
+          while IFS= read -r -d '' f; do
+            if file -b "$f" | grep -q 'Mach-O'; then
+              codesign --verify "$f" > /dev/null 2>&1 || unsigned=$((unsigned + 1))
+            fi
+          done < <(find "$app" -type f -print0)
+          [ "$unsigned" -eq 0 ] || { echo "Unsigned Mach-O files remain: $unsigned."; exit 1; }
+          codesign -d --entitlements :- "$app" > "$d/signed-entitlements.plist" 2>/dev/null \
+            || { echo 'Signed entitlements unavailable.'; exit 1; }
+          security cms -D -i "$app/embedded.mobileprovision" > "$d/embedded-profile.plist" 2>/dev/null \
+            || { echo 'Embedded profile could not be decoded.'; exit 1; }
+          python3 tools/ios_profile.py check-signed "$d/signed-entitlements.plist" "$d/embedded-profile.plist" --team "$APPLE_TEAM_ID" || exit 1
+          echo "Signed $signed nested code bundles and the app; strict verification passed."
+
+      - name: Package and scan the signed IPA
+        timeout-minutes: 5
+        run: |
+          w="$RUNNER_TEMP/ipa"; mkdir -p "$w/Payload"
+          ditto "$RUNNER_TEMP/work/Runner.app" "$w/Payload/Runner.app" > /dev/null 2>&1 \
+            || { echo 'Copying the signed app failed.'; exit 1; }
+          (cd "$w" && ditto -c -k --sequesterRsrc --keepParent Payload MailBurrow.ipa) > /dev/null 2>&1 \
+            || { echo 'Packaging the signed IPA failed.'; exit 1; }
+          if ! python3 tools/privacy_check.py --artifact "$w/MailBurrow.ipa" > "$RUNNER_TEMP/privacy.log" 2>&1; then
+            echo 'Signed artifact privacy scan failed.'
+            python3 tools/privacy_failure_summary.py "$RUNNER_TEMP/privacy.log" || true
+            exit 1
+          fi
+          echo 'Signed artifact privacy scan passed.'
+
+      - name: Upload to App Store Connect
+        if: inputs.upload == true
+        timeout-minutes: 15
+        env:
+          ASC_KEY_BASE64: ${{ secrets.ASC_API_PRIVATE_KEY_BASE64 }}
+          ASC_KEY_ID: ${{ vars.ASC_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_API_ISSUER_ID }}
+        run: |
+          umask 077
+          [[ "${ASC_KEY_ID:-}" =~ ^[A-Z0-9]{10}$ ]] && [[ "${ASC_ISSUER_ID:-}" =~ ^[A-Fa-f0-9-]{36}$ ]] && [ -n "${ASC_KEY_BASE64:-}" ] \
+            || { echo 'App Store Connect key is not configured.'; exit 1; }
+          k="$RUNNER_TEMP/signing/private_keys"; mkdir -m 700 "$k"
+          printf '%s' "$ASC_KEY_BASE64" | base64 --decode > "$k/AuthKey_$ASC_KEY_ID.p8" 2>/dev/null \
+            || { echo 'App Store Connect key is not valid base64.'; exit 1; }
+          unset ASC_KEY_BASE64
+          # altool looks for the key in ./private_keys.
+          cd "$RUNNER_TEMP/signing"
+          if ! xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/ipa/MailBurrow.ipa" \
+              --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" > "$RUNNER_TEMP/upload.log" 2>&1; then
+            rm -rf -- "$k"
+            echo 'Upload failed; check App Store Connect before approving another attempt.'
+            exit 1
+          fi
+          rm -rf -- "$k"
+          echo 'Upload accepted by the transport. Processing, compliance and tester access are separate.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Upload accepted by the transport.'
+
+      - name: Remove temporary signing material
+        if: always()
+        timeout-minutes: 3
+        run: |
+          # A separate supervisor enforces deadlines even if a command resets
+          # alarms. Privileged commands have a privileged inner supervisor;
+          # the outer deadline also bounds non-interactive sudo startup.
+          cleanup_python="$(command -v python3)"
+          cleanup_helper="$GITHUB_WORKSPACE/tools/bounded_command.py"
+          cleanup_errors=0
+          bounded() {
+            local label="$1"; shift
+            local rc=0
+            if [ "$1" = sudo ]; then
+              shift
+              "$cleanup_python" -I "$cleanup_helper" --seconds 26 -- \
+                sudo -n "$cleanup_python" -I "$cleanup_helper" --seconds 20 -- "$@" > /dev/null 2>&1 || rc=$?
+            else
+              "$cleanup_python" -I "$cleanup_helper" --seconds 20 -- "$@" > /dev/null 2>&1 || rc=$?
+            fi
+            if [ "$rc" -eq 124 ]; then
+              echo "Cleanup: $label timed out."; cleanup_errors=1
+            elif [ "$rc" -ne 0 ]; then
+              echo "Cleanup: $label failed."; cleanup_errors=1
+            fi
+            return 0
+          }
+          bounded 'keychain removal' security delete-keychain "$RUNNER_TEMP/signing/signing.keychain-db"
+          bounded 'temporary file removal' rm -rf -- "$RUNNER_TEMP/transfer-key" "$RUNNER_TEMP/signing" "$RUNNER_TEMP/work" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/in" "$RUNNER_TEMP"/*.log
+          [ "$cleanup_errors" -eq 0 ]

@@ -46,6 +46,25 @@ The `iOS checks` workflow (`.github/workflows/ios-checks.yml`) runs on pushes to
 
 It grants read-only access, keeps no Git credentials, uses no secrets, signs nothing and uploads no artifacts; logs show only public tool versions and the bundle ID. Never move it to a larger macOS runner, which is billed even in public repositories. It does not cover a real iPhone, file dialogs, signing or distribution. To build locally, use Xcode on macOS (`flutter run` or `flutter build ios`). Signed iOS distribution is handled privately by the maintainer and is not part of this repository.
 
+The `iOS TestFlight` workflow (`.github/workflows/ios-testflight.yml`) is the owner-only distribution route built on the feasibility pattern. It is **disabled** until `TRANSFER_RECIPIENT_SHA256` pins a maintainer-generated `tools/ios_transfer/testflight-recipient.crt`.
+
+1. **Preflight.** The owner starts it from **Actions → Run workflow** on `main` with the version (must equal `pubspec.yaml`), an unused build number, the full SHA of the reviewed commit (must equal the run's commit) and an upload choice (off by default). A Linux preflight checks the owner, branch, first attempt and these inputs.
+2. **Build.** A secret-free macOS job builds and scans the unsigned device app for that version and build, then encrypts it to the pinned recipient.
+3. **Sign.** The signing job runs only after the owner approves the `ios-testflight` environment in the GitHub interface, on a fresh hosted runner that checks out only the reviewed helpers. It:
+   - decrypts the bundle;
+   - validates the App Store profile with [ios_profile.py](../../tools/ios_profile.py): this app and team, no devices, no debugging, unexpired, exactly one certificate;
+   - imports the distribution identity into a temporary keychain and checks it matches the profile;
+   - embeds the profile and signs nested code, then the app, with entitlements derived from the profile;
+   - checks the signed entitlements against the embedded profile, then scans the IPA.
+4. **Upload.** Only when selected, the job uploads with the App Store Connect key.
+
+Secrets and their use:
+- the environment secrets `TESTFLIGHT_TRANSFER_KEY`, `IOS_DISTRIBUTION_P12_BASE64`, `IOS_DISTRIBUTION_P12_PASSWORD`, `IOS_APPSTORE_PROFILE_BASE64` and `ASC_API_PRIVATE_KEY_BASE64`;
+- the environment variables `APPLE_TEAM_ID`, `ASC_API_KEY_ID` and `ASC_API_ISSUER_ID`;
+- each one appears only in the step that needs it.
+
+Output is fixed messages only, and cleanup removes the keychain, keys and work files.
+
 The `iOS signing feasibility` workflow (`.github/workflows/ios-signing-feasibility.yml`) is a manual check that uses fictional material only. Every job independently accepts only the repository owner's account, `main` and a first attempt; partial reruns cannot reuse a successful Linux preflight to bypass those checks. One `macos-15` job builds an unsigned device `Runner.app` with no secrets and scans it. A second, fresh `macos-15` job checks out only the reviewed extraction, scan, reporting and cleanup helpers, including the scanner's `artifact_structure.py` and `signature_origin.py` imports. It verifies the bundle's digest and extracts it with fixed path, type and size limits. The helper refuses control characters, NUL-truncated names, case/Unicode aliases and malformed or oversized metadata; it validates public version/build values before printing them. It signs nested frameworks and then the app with a throwaway self-signed identity in a temporary keychain, trusted only for the code-signing policy on that disposable runner, with its fingerprint saved before the trust change so cleanup targets that exact certificate even after partial setup failure, verifies the signatures and scans the result.
 
 The encrypted transfer path uploads only CMS ciphertext, kept for one day. It remains a dummy-material prototype: a reviewed public recipient certificate at `tools/ios_transfer/dummy-recipient.crt` and its **DER certificate SHA-256 fingerprint** must be configured first. An unset placeholder stops the Linux preflight before macOS allocation; an absent, invalid or mismatched certificate fails with a fixed message. Obtain the public fingerprint with `openssl x509 -in tools/ios_transfer/dummy-recipient.crt -noout -fingerprint -sha256`, remove colons and use lower-case hex in the workflow. This fingerprints the certificate's DER encoding, not the PEM file bytes. Commit only fictional public certificate material. The [recipient guide](../../tools/ios_transfer/README.md) separates local key generation, environment-secret storage and committing the public `.crt` certificate. All PEM files remain ignored; an active pin requires a tracked matching public certificate.
