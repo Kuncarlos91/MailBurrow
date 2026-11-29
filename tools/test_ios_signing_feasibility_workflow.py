@@ -1,6 +1,7 @@
 """Check job authorization independently of a cached successful preflight."""
 import re
 import hashlib
+import shlex
 import zipfile
 import os
 import json
@@ -205,6 +206,19 @@ class FeasibilityAuthorizationTests(unittest.TestCase):
                 result = subprocess.run(['bash', '-e', '-c', check],
                     env={**os.environ, 'RUNNER_ENVIRONMENT': value}, text=True, capture_output=True)
                 self.assertEqual(result.returncode, 0 if value == 'github-hosted' else 1)
+
+    def test_secret_prefix_disables_tracing_and_export_all(self):
+        prefix = script_for('sign', 'Decrypt the bundle with the environment key').split('cms=', 1)[0]
+        probe = ('import os; print("secret-in-child=" + str(any(name in os.environ '
+                 'for name in ("DUMMY_TRANSFER_KEY", "transfer_key"))))')
+        result = subprocess.run(['bash', '-x', '-a', '-e', '-c', prefix + '\n' +
+            shlex.quote(sys.executable) + ' -c ' + shlex.quote(probe)],
+            env={**os.environ, 'DUMMY_TRANSFER_KEY': "SYNTHETIC_TRACED_SECRET'CANARY"},
+            capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, 'secret-in-child=False\n')
+        self.assertNotIn('SYNTHETIC_TRACED_SECRET', result.stdout + result.stderr)
+        self.assertNotIn('CANARY', result.stdout + result.stderr)
 
     def test_recipient_is_explicitly_disabled_or_committed_and_pinned(self):
         import base64
