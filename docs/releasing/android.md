@@ -9,7 +9,7 @@ For signed builds, create your own keystore outside Git, copy root `keystore.pro
 Build only after signing configuration is ready. Pass the same version and build number to Flutter's native version flags and to the app's Settings stamp, matching `version:` in `pubspec.yaml` (the current release is `0.6.0+33`; the next build must use a higher build number):
 
 ```sh
-flutter build apk --release --target-platform android-arm64 --build-name=0.5.0 --build-number=31 --dart-define=MAILSHELF_BUILD_VERSION=0.5.0 --dart-define=MAILSHELF_BUILD_NUMBER=31
+flutter build apk --release --target-platform android-arm64 --build-name=0.6.0 --build-number=33 --dart-define=MAILSHELF_BUILD_VERSION=0.6.0 --dart-define=MAILSHELF_BUILD_NUMBER=33
 ```
 
 Use the same flags with `flutter build appbundle --release` for an AAB. APK: `build/app/outputs/flutter-apk/app-release.apk`; AAB: `build/app/outputs/bundle/release/app-release.aab`.
@@ -20,4 +20,4 @@ Public release APKs target 64-bit ARM only: `--target-platform android-arm64` fo
 
 Never commit or upload local artifacts incidentally. Before public distribution verify signature, package/version, non-debuggable flag, merged permissions, notices, privacy metadata, checksum and signed-update/device tests. Run the [device testing checklist](../testing/device-checklist.md) on the exact APK.
 
-The [0.6.0 build instructions and draft release notes](android-0.6.0.md) give the stamped command and describe the changes and known limits. The [0.4.0 candidate guide](android-0.4.0.md) records the intended identity, draft release notes and pending artifact/device checks; the [RC9 candidate guide](android-rc9.md) is the record of the previous release. This command does not authorize publication.
+The [0.6.0 build instructions and release notes](android-0.6.0.md) give the stamped command and describe the changes and known limits. The [0.4.0 candidate guide](android-0.4.0.md) records the intended identity, draft release notes and pending artifact/device checks; the [RC9 candidate guide](android-rc9.md) is the record of the previous release. This command does not authorize publication.
