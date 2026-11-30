@@ -56,3 +56,50 @@ The validator checks structure and internal consistency. It does not prove that 
 The local loader rejects duplicate JSON members, non-finite constants, input over 1 MiB, depth over 40 and excessive node counts. Objects reject unknown members; hashes, identifiers and public run references use bounded formats. There are no free-text server-error or message-content fields. Rejection output does not echo document values, filenames or untrusted field names.
 
 The dependency-free structural validator supports only the JSON Schema vocabulary used by the bundled schemas. It rejects unsupported keywords and non-local references, and never fetches schemas or dereferences URLs. These metadata checks supplement direct privacy/evidence review; they do not certify all text as safe for publication.
+
+## Release discovery dry runs
+
+[discover.py](../../tools/compatibility/discover.py) discovers candidates and prepares local issue proposals. It does not execute backend tests or post to GitHub. The existing Linux checks exercise the fictional [release pages](../../test/fixtures/compatibility/releases.json):
+
+```sh
+python3 tools/compatibility/discover.py --snapshot test/fixtures/compatibility/releases.json
+python3 -m unittest discover -s tools -p 'test_backend_release_discovery.py'
+```
+
+The default prints bounded counts/error codes and writes no file. Every injected observation and successful fixture poll is labelled `fixture`; it is not live-discovery or monitor-health evidence. Drafts are ignored. Prereleases are skipped unless `--include-prereleases` is explicitly supplied. All unseen eligible stable releases are considered, including older history; the tool neither checks only the latest release nor sorts versions lexically to decide eligibility.
+
+The [committed state seed](../../config/backend-discovery-state.json) contains no observed releases. To inspect durable state and proposal output without modifying it, copy the seed into ignored local output:
+
+```sh
+mkdir -p build/compatibility
+cp config/backend-discovery-state.json build/compatibility/state.json
+python3 tools/compatibility/discover.py --snapshot test/fixtures/compatibility/releases.json --state build/compatibility/state.json --write-state --report build/compatibility/proposals.json
+```
+
+Repeating the command reuses the same candidates and distinct observations. Do not present fixture-derived state as a real poll or commit it as live evidence. `--report` requires an existing destination directory and cannot overwrite the selected state file. `--write-state` changes only the explicitly selected local file. Neither option writes an issue, repository branch or remote object.
+
+For an explicit read-only public GitHub poll, use `--github` instead of `--snapshot`, optionally selecting one or more `--backend` values (`mail-archiver`, `open-archiver`, `bichon`):
+
+```sh
+python3 tools/compatibility/discover.py --github --backend bichon --report build/compatibility/github-proposals.json
+```
+
+Anonymous reads are supported. An already-configured optional `GITHUB_TOKEN` is used only for GET requests to `api.github.com` and is never printed. Use appropriately restricted public-repository read access. The reader constructs allowlisted repository URLs itself, refuses redirects, uses normal TLS verification and does not follow URLs from release metadata. It resolves a safe release tag through GitHub's commit endpoint to a full source SHA; a branch-like `target_commitish` is never accepted as an immutable pin. Unsafe/unresolvable tags remain explicit unknowns. Image mapping is not performed by the live reader, so discovered candidates remain untested with unresolved image identities.
+
+## Durable queue and reporting state
+
+The schema and semantic rules for discovery state are defined alongside the engine as `STATE_SCHEMA` and `validate_state()`. The state records a generation, inventory digest, and one source entry per backend. A source records its last successful poll (including `fixture`/`github` origin), last error and candidate queue. Existing observations keep their own inventory digests when the inventory changes.
+
+Candidate identity is backend + reviewed edition + numeric release ID. One candidate has one stable issue key. Distinct observations bind the source commit, observed image digest, metadata hash, inventory context and provenance. Metadata changes, moved tags, known digest changes and reversions update a current-fingerprint pointer while preserving prior distinct observations. Relevant metadata, including release titles and bodies, is hashed for change detection; raw API records and prose are never retained or rendered in issue proposals. Asset identities/names/sizes/digests contribute to that hash, while download counters, response URLs, uploader metadata and asset ordering do not create spurious changes. Proposal titles use fixed backend/edition/release-ID fields.
+
+The live reader does not yet obtain image identities. Injected snapshots can exercise observed digest changes, but those inputs are labelled fixture data. A resolved digest alone does not establish safe execution or compatibility.
+
+Discovery and report delivery are separate. Every newly discovered candidate starts with no issue number and no reported fingerprint. Preparing a proposal never marks it delivered. If a later reviewed reporting integration supplies an issue number and acknowledged observation, unchanged polls need no new proposal; changed observations prepare an update to that same issue. This tool itself contains no remote issue writer or acknowledgement command. It never removes a candidate because a release disappears from a later poll.
+
+Successful polls advance a heartbeat even when no release is found. An incomplete/malformed page, authentication/rate-limit error or exhausted resource budget leaves that source's earlier queue and successful heartbeat unchanged and records a fixed failure code. Other successfully scanned sources can advance independently. The process exits with failure if any selected source failed, rather than reporting “no updates.” Existing pending proposals can still appear in a failed-poll report; inspect its per-source errors and timestamps.
+
+Limits are 20 pages of at most 100 releases per source, 200 total HTTP requests, a 180-second reader deadline, 15-second network timeouts, at most one short `Retry-After` retry (0–2 seconds), 500 candidates per source and 16 distinct observations per candidate. JSON byte/depth/node limits can bind earlier. Exceeding a limit stops visibly; no evidence is silently evicted. A later run retries discovery. Long retry delays and rate-limit resets are deferred rather than blocking indefinitely.
+
+Local state writes use an exclusive cooperative lock, a comparison against the originally loaded content digest, a flushed temporary file and atomic replacement. A stale writer is rejected, not merged over newer work. This is a local filesystem protocol, not a remote branch transaction. A crashed writer may leave a `.lock`: inspect it and confirm no writer remains before removing it manually. Do not remove another active writer's lock. Review and commit accepted real state in repository history when appropriate; Actions caches are not durable queue storage.
+
+There is no scheduled workflow, image provisioning, issue publication, advisory watchdog or compatibility-matrix promotion in this implementation. Manual dry-run results do not prove recurring monitor operation or notification delivery.

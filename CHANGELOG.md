@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** read-only release discovery prepares local candidate queues and deduplicated issue proposals, preserves changed metadata/tag/digest observations, and keeps failed polls visible. It defaults to a dry run; state persistence requires an explicit local write. Existing Linux checks use fictional release pages without contacting GitHub.
+
 - **Development tools:** an offline backend compatibility inventory and result validator preserve the tested-version matrix, explicitly represent missing execution evidence and reject incomplete compatibility claims. Existing Linux checks validate the metadata; this adds no release discovery or scheduled server tests.
 
 ## 0.6.0 (build33) - 2026-11-28

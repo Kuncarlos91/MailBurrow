@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "backend_id": "mail-archiver",
+      "pages": [
+        {
+          "releases": [
+            {
+              "id": 100,
+              "tag_name": "v2611.2",
+              "draft": false,
+              "prerelease": false,
+              "name": "Fictional release",
+              "body": "Synthetic metadata for offline discovery tests.",
+              "target_commitish": "main",
+              "published_at": "2026-11-01T12:00:00Z",
+              "updated_at": "2026-11-01T12:00:00Z",
+              "assets": []
+            },
+            {
+              "id": 101,
+              "tag_name": "v2611.2-rc.1",
+              "draft": false,
+              "prerelease": true,
+              "name": "Fictional release",
+              "body": "Synthetic metadata for offline discovery tests.",
+              "target_commitish": "main",
+              "published_at": "2026-11-01T12:00:00Z",
+              "updated_at": "2026-11-01T12:00:00Z",
+              "assets": []
+            }
+          ],
+          "has_next": true
+        },
+        {
+          "releases": [
+            {
+              "id": 102,
+              "tag_name": "v2611.2.1",
+              "draft": false,
+              "prerelease": false,
+              "name": "Fictional release",
+              "body": "Synthetic metadata for offline discovery tests.",
+              "target_commitish": "main",
+              "published_at": "2026-11-01T12:00:00Z",
+              "updated_at": "2026-11-01T12:00:00Z",
+              "assets": []
+            },
+            {
+              "id": 103,
+              "tag_name": "v2611.2.2",
+              "draft": true,
+              "prerelease": false,
+              "name": "Fictional release",
+              "body": "Synthetic metadata for offline discovery tests.",
+              "target_commitish": "main",
+              "published_at": "2026-11-01T12:00:00Z",
+              "updated_at": "2026-11-01T12:00:00Z",
+              "assets": []
+            }
+          ],
+          "has_next": false
+        }
+      ],
+      "identities": {
+        "100": {
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "image_digest": null
+        },
+        "101": {
+          "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image_digest": null
+        },
+        "102": {
+          "source_commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "image_digest": null
+        }
+      }
+    },
+    {
+      "backend_id": "open-archiver",
+      "pages": [
+        {
+          "releases": [
+            {
+              "id": 200,
+              "tag_name": "v0.6.2",
+              "draft": false,
+              "prerelease": false,
+              "name": "Fictional release",
+              "body": "Synthetic metadata for offline discovery tests.",
+              "target_commitish": "main",
+              "published_at": "2026-11-01T12:00:00Z",
+              "updated_at": "2026-11-01T12:00:00Z",
+              "assets": []
+            },
+            {
+              "id": 201,
+              "tag_name": "v0.6.2-rc.1",
+              "draft": false,
+              "prerelease": true,
+              "name": "Fictional release",
+              "body": "Synthetic metadata for offline discovery tests.",
+              "target_commitish": "main",
+              "published_at": "2026-11-01T12:00:00Z",
+              "updated_at": "2026-11-01T12:00:00Z",
+              "assets": []
+            }
+          ],
+          "has_next": true
+        },
+        {
+          "releases": [
+            {
+              "id": 202,
+              "tag_name": "v0.6.2.1",
+              "draft": false,
+              "prerelease": false,
+              "name": "Fictional release",
+              "body": "Synthetic metadata for offline discovery tests.",
+              "target_commitish": "main",
+              "published_at": "2026-11-01T12:00:00Z",
+              "updated_at": "2026-11-01T12:00:00Z",
+              "assets": []
+            },
+            {
+              "id": 203,
+              "tag_name": "v0.6.2.2",
+              "draft": true,
+              "prerelease": false,
+              "name": "Fictional release",
+              "body": "Synthetic metadata for offline discovery tests.",
+              "target_commitish": "main",
+              "published_at": "2026-11-01T12:00:00Z",
+              "updated_at": "2026-11-01T12:00:00Z",
+              "assets": []
+            }
+          ],
+          "has_next": false
+        }
+      ],
+      "identities": {
+        "200": {
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "image_digest": null
+        },
+        "201": {
+          "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image_digest": null
+        },
+        "202": {
+          "source_commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "image_digest": null
+        }
+      }
+    },
+    {
+      "backend_id": "bichon",
+      "pages": [
+        {
+          "releases": [
+            {
+              "id": 300,
+              "tag_name": "v2.4.2",
+              "draft": false,
+              "prerelease": false,
+              "name": "Fictional release",
+              "body": "Synthetic metadata for offline discovery tests.",
+              "target_commitish": "main",
+              "published_at": "2026-11-01T12:00:00Z",
+              "updated_at": "2026-11-01T12:00:00Z",
+              "assets": []
+            },
+            {
+              "id": 301,
+              "tag_name": "v2.4.2-rc.1",
+              "draft": false,
+              "prerelease": true,
+              "name": "Fictional release",
+              "body": "Synthetic metadata for offline discovery tests.",
+              "target_commitish": "main",
+              "published_at": "2026-11-01T12:00:00Z",
+              "updated_at": "2026-11-01T12:00:00Z",
+              "assets": []
+            }
+          ],
+          "has_next": true
+        },
+        {
+          "releases": [
+            {
+              "id": 302,
+              "tag_name": "v2.4.2.1",
+              "draft": false,
+              "prerelease": false,
+              "name": "Fictional release",
+              "body": "Synthetic metadata for offline discovery tests.",
+              "target_commitish": "main",
+              "published_at": "2026-11-01T12:00:00Z",
+              "updated_at": "2026-11-01T12:00:00Z",
+              "assets": []
+            },
+            {
+              "id": 303,
+              "tag_name": "v2.4.2.2",
+              "draft": true,
+              "prerelease": false,
+              "name": "Fictional release",
+              "body": "Synthetic metadata for offline discovery tests.",
+              "target_commitish": "main",
+              "published_at": "2026-11-01T12:00:00Z",
+              "updated_at": "2026-11-01T12:00:00Z",
+              "assets": []
+            }
+          ],
+          "has_next": false
+        }
+      ],
+      "identities": {
+        "300": {
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "image_digest": null
+        },
+        "301": {
+          "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image_digest": null
+        },
+        "302": {
+          "source_commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "image_digest": null
+        }
+      }
+    }
+  ]
+}

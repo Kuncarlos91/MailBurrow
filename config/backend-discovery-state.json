@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+  "generation": 0,
+  "sources": [
+    {
+      "backend_id": "mail-archiver",
+      "last_success": null,
+      "last_error": null,
+      "candidates": []
+    },
+    {
+      "backend_id": "open-archiver",
+      "last_success": null,
+      "last_error": null,
+      "candidates": []
+    },
+    {
+      "backend_id": "bichon",
+      "last_success": null,
+      "last_error": null,
+      "candidates": []
+    }
+  ]
+}
