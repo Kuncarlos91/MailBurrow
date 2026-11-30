@@ -41,7 +41,7 @@ concurrency:
 env:
   # SHA-256 fingerprint (DER) of tools/ios_transfer/testflight-recipient.crt.
   # PENDING_OWNER_CERTIFICATE keeps the workflow disabled.
-  TRANSFER_RECIPIENT_SHA256: PENDING_OWNER_CERTIFICATE
+  TRANSFER_RECIPIENT_SHA256: 31a8ec5dbae660b2a70d57005388d2cc81484a7bc11ff8efcbfde24fea5c764f
   # Remains off until profile authenticity and native acceptance are verified.
   SIGNING_ENABLED: 'false'
 
