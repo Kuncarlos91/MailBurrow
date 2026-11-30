@@ -11,9 +11,11 @@ from ios_tools_check import SYSTEM_TOOLS, ToolError, check
 
 VERSION = '26.2'
 DEV = f'/Applications/Xcode_{VERSION}.app/Contents/Developer'
+XCODE = str(Path(DEV).parent.parent)
+SHARED_ALTOOL = f'{XCODE}/Contents/SharedFrameworks/ContentDelivery.framework/Support/altool'
 
 
-def fake_run(version_line=f'Xcode {VERSION}', altool=f'{DEV}/usr/bin/altool'):
+def fake_run(version_line=f'Xcode {VERSION}', altool=SHARED_ALTOOL):
     def run(args, timeout=60):
         out = {'-version': version_line + '\nBuild version 17C52\n', '--find': altool + '\n'}[args[1]]
         return subprocess.CompletedProcess(args, 0, out, '')
@@ -36,6 +38,30 @@ class CheckTest(unittest.TestCase):
 
     def test_expected_tools_pass(self):
         self.check()
+
+    def test_altool_can_live_outside_developer_in_selected_xcode(self):
+        for path in (SHARED_ALTOOL, f'{DEV}/usr/bin/altool'):
+            with self.subTest(path=path):
+                self.check(run=fake_run(altool=path))
+
+    def test_altool_outside_exact_app_bundle_is_refused(self):
+        for path in ('/Applications/Xcode_26.1.app/Contents/SharedFrameworks/altool',
+                     f'{XCODE}.other/Contents/SharedFrameworks/altool',
+                     '/usr/local/bin/altool', 'relative/altool'):
+            with self.subTest(path=path):
+                self.assertEqual(self.refusal(run=fake_run(altool=path)),
+                                 'altool is not inside the expected Xcode')
+
+    def test_altool_symlink_cannot_escape_selected_app(self):
+        def resolve(path, *args, **kwargs):
+            if str(path) == SHARED_ALTOOL:
+                return Path('/tmp/untrusted/altool')
+            return path
+        with mock.patch.object(Path, 'is_dir', return_value=True), \
+                mock.patch.object(Path, 'resolve', resolve):
+            with self.assertRaisesRegex(ToolError, 'altool is not inside the expected Xcode'):
+                check(VERSION, environ={'DEVELOPER_DIR': DEV}, apple_signed=lambda p: True,
+                      run=fake_run(), which=lambda t: f'/usr/bin/{t}')
 
     def test_refusals(self):
         self.assertEqual(self.refusal(environ={}), 'DEVELOPER_DIR is not the expected Xcode')

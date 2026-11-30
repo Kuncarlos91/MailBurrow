@@ -6,7 +6,8 @@ Run on the signing runner before any secret is read. It refuses unless:
   developer directory and ``xcodebuild -version`` reports that version;
 - each system tool the job calls resolves on ``PATH`` to ``/usr/bin`` and
   carries a valid Apple code signature (``codesign -R "anchor apple"``);
-- ``xcrun --find altool`` resolves inside that Xcode and is Apple-signed.
+- ``xcrun --find altool`` resolves inside that exact Xcode app bundle and is
+  Apple-signed. Xcode can keep it in shared frameworks outside Developer.
 Output is fixed text only. This confirms the hosted image's tools are Apple's
 own; it does not prove Apple accepts the resulting IPA.
 """
@@ -43,7 +44,8 @@ def check(version: str, *, environ: dict | None = None, apple_signed=_apple_sign
     environ = os.environ if environ is None else environ
     if not VERSION_RE.fullmatch(version):
         raise ToolError("expected Xcode version malformed")
-    developer = Path(f"/Applications/Xcode_{version}.app/Contents/Developer")
+    xcode = Path(f"/Applications/Xcode_{version}.app")
+    developer = xcode / "Contents" / "Developer"
     if environ.get("DEVELOPER_DIR") != str(developer):
         raise ToolError("DEVELOPER_DIR is not the expected Xcode")
     if not developer.is_dir() or developer.resolve() != developer:
@@ -60,7 +62,7 @@ def check(version: str, *, environ: dict | None = None, apple_signed=_apple_sign
         raise ToolError("Xcode version differs")
     found = run(["/usr/bin/xcrun", "--find", "altool"])
     altool = Path(found.stdout.strip()) if found.returncode == 0 else None
-    if altool is None or not altool.is_absolute() or developer not in altool.resolve().parents:
+    if altool is None or not altool.is_absolute() or xcode not in altool.resolve().parents:
         raise ToolError("altool is not inside the expected Xcode")
     if not apple_signed(str(altool.resolve())):
         raise ToolError("altool is not Apple-signed")
