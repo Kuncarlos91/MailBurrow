@@ -155,11 +155,12 @@ class Lab:
 
 # ---------------------------------------------------------------- safe output
 
-def names(keys):
-    keys = sorted(set(str(k) for k in keys))
-    shown = [k for k in keys if k in KNOWN_FIELDS]
-    other = len(keys) - len(shown)
-    if not keys:
+def names(fields):
+    """Allowlisted JSON field names only (dictionary keys, not API keys)."""
+    fields = sorted(set(str(f) for f in fields))
+    shown = [f for f in fields if f in KNOWN_FIELDS]
+    other = len(fields) - len(shown)
+    if not fields:
         return "none"
     return ", ".join(shown) + (" (+%d other)" % other if other else "")
 
