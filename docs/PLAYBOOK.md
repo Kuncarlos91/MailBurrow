@@ -181,6 +181,8 @@ Match Dart build defines to native version/build and preserve the app identity s
 
 The Open Archiver lab checker validates Phase 3 list/search/detail field contracts, raw-byte types, timestamp bounds, filter paging, and sampled attachment lengths. Invalid array members fail validation rather than being discarded. Sampling uses at most 12 message-detail requests and 12 attachment downloads; live phone memory and cancellation remain separate app checks. See [test archive servers](development/test-archive-servers.md).
 
+The offline [backend compatibility inventory and result validator](testing/backend-compatibility.md) preserve the published tested-server baseline and separate it from executable host evidence. Unknown identities remain unresolved. Compatibility claims require an inventoried immutable baseline, matching test inputs and every required check; released and development adapters stay distinct. The existing Linux checks validate metadata only, with no discovery, scheduled tests or archive access.
+
 ## Design decision log
 
 | Date | Decision | Reason/evidence |

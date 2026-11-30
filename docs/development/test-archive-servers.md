@@ -4,6 +4,8 @@
 
 Load the app's fictional demo mail into a throwaway archive server, to develop and test a backend without real mail. Never connect a real mailbox to a test server, and never put real mail, keys or server addresses in fixtures, issues or logs.
 
+The separate [compatibility metadata validator](../testing/backend-compatibility.md) records release baselines and checks result structure. It does not provision these servers or run the lab checks below.
+
 ## Export the demo mail
 
 ```

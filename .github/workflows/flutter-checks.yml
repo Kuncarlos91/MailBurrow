@@ -29,6 +29,10 @@ jobs:
         run: python3 tools/privacy_check.py
       - name: Check local documentation links
         run: python3 tools/check_docs.py
+      - name: Validate backend compatibility metadata
+        run: |
+          python3 tools/compatibility/validate.py manifest config/backend-compatibility.json
+          python3 tools/compatibility/validate.py result test/fixtures/compatibility/untested.json
 
   analyze-and-test:
     name: Analyze and test Flutter
