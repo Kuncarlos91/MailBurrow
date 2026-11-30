@@ -161,6 +161,17 @@ class TestflightWorkflowTests(unittest.TestCase):
                 self.assertIn(message.split(' (')[0], result.stdout)
                 self.assertNotIn('injected', result.stdout + result.stderr)
 
+    def test_profile_is_authenticated_before_its_fields_are_used(self):
+        body = script('sign', 'Import the distribution identity and check the profile')
+        self.assertNotIn('security cms', WORKFLOW_TEXT)
+        verify = body.index('tools/ios_profile.py verify-cms "$d/profile.mobileprovision"')
+        self.assertLess(body.index('/System/Library/Keychains/SystemRootCertificates.keychain'), verify)
+        self.assertLess(verify, body.index('tools/ios_profile.py validate "$d/profile.plist"'))
+        self.assertLess(verify, body.index('security import'))
+        signing = script('sign', 'Sign nested code, then the app')
+        self.assertLess(signing.index('cmp -s "$d/profile.mobileprovision" "$app/embedded.mobileprovision"'),
+                        signing.index('check-signed "$d/signed-entitlements.plist" "$d/profile.plist"'))
+
     def test_source_rechecked_before_secret_use_and_upload(self):
         names = list(steps('sign'))
         self.assertLess(names.index('Recheck reviewed source after approval'), names.index('Decrypt the bundle with the environment key'))
