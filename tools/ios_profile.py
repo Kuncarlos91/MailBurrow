@@ -224,7 +224,11 @@ def main(argv: list[str] | None = None) -> int:
             out.mkdir(mode=0o700, parents=True, exist_ok=True)
             (out / "profile-uuid").write_text(profile["UUID"] + "\n")
             cert = profile["DeveloperCertificates"][0]
-            (out / "profile-cert-sha1").write_text(hashlib.sha1(cert).hexdigest().upper() + "\n")
+            # macOS names signing identities by the certificate's SHA-1 fingerprint
+            # (security find-identity, codesign -s). It selects the identity the
+            # authenticated profile lists; it is not a security digest.
+            fingerprint = hashlib.new("sha1", cert, usedforsecurity=False).hexdigest().upper()
+            (out / "profile-cert-sha1").write_text(fingerprint + "\n")
             (out / "entitlements.plist").write_bytes(plistlib.dumps(entitlements))
             print("Profile fields checked.")
         else:
