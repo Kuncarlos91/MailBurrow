@@ -208,6 +208,8 @@ jobs:
           EXPECTED_CIPHER_DIGEST: ${{ needs.build.outputs.cipher_digest }}
           EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
         run: |
+          set +x
+          set +a
           umask 077
           unset transfer_key
           transfer_key="${DUMMY_TRANSFER_KEY:-}"
@@ -276,6 +278,8 @@ jobs:
       - name: Create a throwaway signing identity
         timeout-minutes: 3
         run: |
+          set +x
+          set +a
           # Trust settings can remain until VM disposal; never use a persistent host.
           if [ "${RUNNER_ENVIRONMENT:-}" != github-hosted ]; then
             echo 'Fictional trust requires a disposable GitHub-hosted runner.'
