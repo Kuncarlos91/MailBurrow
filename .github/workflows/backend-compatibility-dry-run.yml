@@ -1,0 +1,56 @@
+{
+  "name": "Backend compatibility discovery (dry run)",
+  "on": {
+    "workflow_dispatch": {
+      "inputs": {
+        "backend": {
+          "description": "Public backend release repository to inspect",
+          "required": true,
+          "type": "choice",
+          "default": "bichon",
+          "options": [
+            "mail-archiver",
+            "open-archiver",
+            "bichon"
+          ]
+        }
+      }
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "backend-compatibility-dry-run",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "discovery": {
+      "if": "${{ github.event_name == 'workflow_dispatch' && github.repository_id == '1451770492' && github.repository_owner_id == '42720570' && github.actor_id == '42720570' && github.triggering_actor == 'Kuncarlos91' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.repository.private == false }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 5,
+      "steps": [
+        {
+          "name": "Check out run source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 1
+          }
+        },
+        {
+          "name": "Validate discovery workflow policy",
+          "run": "python3 tools/compatibility/workflow.py --check-policy"
+        },
+        {
+          "name": "Read public releases and summarize dry run",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 tools/compatibility/workflow.py --run"
+        }
+      ]
+    }
+  }
+}

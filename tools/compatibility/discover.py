@@ -258,16 +258,33 @@ class GitHubSource:
         return {"releases": releases, "has_next": len(releases) == 100}
 
     def identity(self, backend, release_id, tag):
+        if not isinstance(tag, str) or re.fullmatch(TAG_PATTERN, tag) is None:
+            return unresolved("unsafe_tag"), unresolved("image_unresolved")
         try:
-            response = self._get(backend, "/commits/" + quote(tag, safe=""))
+            response = self._get(backend, "/git/ref/tags/" + quote(tag, safe=""))
+            if not isinstance(response, dict) or response.get("ref") != "refs/tags/" + tag:
+                raise DiscoveryError("malformed_response")
+            seen = set()
+            for _ in range(5):
+                target = response.get("object")
+                if not isinstance(target, dict):
+                    raise DiscoveryError("malformed_response")
+                sha, kind = target.get("sha"), target.get("type")
+                if not isinstance(sha, str) or re.fullmatch(SHA_PATTERN, sha) is None:
+                    raise DiscoveryError("malformed_response")
+                if kind == "commit":
+                    return {"state": "recorded", "value": sha}, unresolved("image_unresolved")
+                if kind != "tag" or sha in seen:
+                    raise DiscoveryError("malformed_response")
+                seen.add(sha)
+                response = self._get(backend, "/git/tags/" + sha)
+                if not isinstance(response, dict) or response.get("sha") != sha:
+                    raise DiscoveryError("malformed_response")
+            raise DiscoveryError("malformed_response")
         except DiscoveryError as error:
             if error.code == "source_unavailable":
                 return unresolved("tag_unresolved"), unresolved("image_unresolved")
             raise
-        sha = response.get("sha") if isinstance(response, dict) else None
-        if not isinstance(sha, str) or re.fullmatch(SHA_PATTERN, sha) is None:
-            raise DiscoveryError("malformed_response")
-        return {"state": "recorded", "value": sha}, unresolved("image_unresolved")
 
 
 def _release(value):
@@ -387,6 +404,7 @@ def poll(manifest, state, source, now, backend_ids=None, include_prereleases=Fal
 
 
 def proposals(state, manifest):
+    validate_state(state, manifest)
     by_id = {backend["id"]: backend for backend in manifest["backends"]}
     result = []
     for source in state["sources"]:
@@ -451,7 +469,8 @@ def main(argv=None):
     parser.add_argument("--report", type=Path, help="Write bounded issue proposals to a local JSON file")
     args = parser.parse_args(argv)
     try:
-        metadata.require(args.report is None or args.report.resolve() != args.state.resolve(), "Report and state destinations must differ")
+        inputs = [args.state, args.manifest] + ([args.snapshot] if args.snapshot else [])
+        metadata.require(args.report is None or args.report.resolve() not in {path.resolve() for path in inputs}, "Report must not replace an input document")
         manifest, state = metadata.load_json(args.manifest), metadata.load_json(args.state)
         source = FixtureSource(metadata.load_json(args.snapshot)) if args.snapshot else GitHubSource(os.environ.get("GITHUB_TOKEN"))
         now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

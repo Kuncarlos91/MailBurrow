@@ -255,6 +255,17 @@ class DiscoveryTests(unittest.TestCase):
                 self.assertEqual(discover.main(args + ["--report", str(path)]), 1)
             self.assertNotIn("synthetic-sensitive", out.getvalue() + err.getvalue())
 
+    def test_report_destination_cannot_overwrite_any_input_document(self):
+        with tempfile.TemporaryDirectory() as directory:
+            manifest, state, snapshot = [Path(directory) / name for name in ("manifest.json", "state.json", "snapshot.json")]
+            for path, value in ((manifest, self.manifest), (state, self.state), (snapshot, self.snapshot)):
+                path.write_text(json.dumps(value))
+            before = {path: path.read_bytes() for path in (manifest, state, snapshot)}
+            for destination in before:
+                with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(discover.main(["--manifest", str(manifest), "--state", str(state), "--snapshot", str(snapshot), "--report", str(destination)]), 1)
+            self.assertTrue(all(path.read_bytes() == raw for path, raw in before.items()))
+
 
 class GitHubReaderTests(unittest.TestCase):
     def setUp(self):
@@ -281,13 +292,39 @@ class GitHubReaderTests(unittest.TestCase):
         self.assertIsNone(discover._NoRedirect().redirect_request(None, None, 302, "", {}, "https://synthetic.example"))
 
     def test_tag_resolution_uses_full_sha_not_target_commitish(self):
-        self.source.opener.open.return_value = self.response({"sha": "a" * 40})
+        self.source.opener.open.return_value = self.response({"ref": "refs/tags/v2.4.2", "object": {"type": "commit", "sha": "a" * 40}})
         commit, image = self.source.identity(self.backend, 123, "v2.4.2")
         self.assertEqual(commit, {"state": "recorded", "value": "a" * 40})
         self.assertEqual(image["state"], "unresolved")
+        request = self.source.opener.open.call_args.args[0]
+        self.assertTrue(request.full_url.endswith("/git/ref/tags/v2.4.2"))
         self.source.opener.open.return_value = self.response({"sha": "main"})
         with self.assertRaises(discover.DiscoveryError):
             self.source.identity(self.backend, 123, "v2.4.2")
+
+    def test_branch_or_prefix_match_is_not_accepted_as_the_named_tag(self):
+        for name in ("refs/heads/v2.4.2", "refs/tags/v2.4.20"):
+            self.source.opener.open.return_value = self.response({"ref": name, "object": {"type": "commit", "sha": "a" * 40}})
+            with self.assertRaises(discover.DiscoveryError):
+                self.source.identity(self.backend, 123, "v2.4.2")
+
+    def test_annotated_tag_resolves_only_through_validated_tag_objects(self):
+        self.source.opener.open.side_effect = [self.response({"ref": "refs/tags/v2.4.2", "object": {"type": "tag", "sha": "a" * 40}}), self.response({"sha": "a" * 40, "object": {"type": "commit", "sha": "b" * 40}})]
+        self.assertEqual(self.source.identity(self.backend, 123, "v2.4.2")[0]["value"], "b" * 40)
+        self.assertTrue(self.source.opener.open.call_args.args[0].full_url.endswith("/git/tags/" + "a" * 40))
+
+    def test_tag_cycles_wrong_objects_and_identity_mismatch_are_refused(self):
+        for target in ({"type": "tree", "sha": "a" * 40}, {"type": "commit", "sha": "main"}):
+            self.source.opener.open.return_value = self.response({"ref": "refs/tags/v2.4.2", "object": target})
+            with self.assertRaises(discover.DiscoveryError):
+                self.source.identity(self.backend, 123, "v2.4.2")
+        self.source.opener.open.side_effect = [self.response({"ref": "refs/tags/v2.4.2", "object": {"type": "tag", "sha": "a" * 40}}), self.response({"sha": "a" * 40, "object": {"type": "tag", "sha": "a" * 40}})]
+        with self.assertRaises(discover.DiscoveryError):
+            self.source.identity(self.backend, 123, "v2.4.2")
+
+    def test_unsafe_direct_tag_lookup_does_not_make_a_request(self):
+        self.assertEqual(self.source.identity(self.backend, 123, "../synthetic")[0]["reason"], "unsafe_tag")
+        self.source.opener.open.assert_not_called()
 
     def test_missing_tag_is_unresolved_but_authentication_is_a_poll_failure(self):
         self.source.opener.open.side_effect = self.error(404)

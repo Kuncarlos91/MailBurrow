@@ -34,6 +34,7 @@ jobs:
           python3 tools/compatibility/validate.py manifest config/backend-compatibility.json
           python3 tools/compatibility/validate.py result test/fixtures/compatibility/untested.json
           python3 tools/compatibility/discover.py --snapshot test/fixtures/compatibility/releases.json
+          python3 tools/compatibility/workflow.py --check-policy
 
   analyze-and-test:
     name: Analyze and test Flutter

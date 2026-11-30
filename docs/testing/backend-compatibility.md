@@ -76,7 +76,7 @@ cp config/backend-discovery-state.json build/compatibility/state.json
 python3 tools/compatibility/discover.py --snapshot test/fixtures/compatibility/releases.json --state build/compatibility/state.json --write-state --report build/compatibility/proposals.json
 ```
 
-Repeating the command reuses the same candidates and distinct observations. Do not present fixture-derived state as a real poll or commit it as live evidence. `--report` requires an existing destination directory and cannot overwrite the selected state file. `--write-state` changes only the explicitly selected local file. Neither option writes an issue, repository branch or remote object.
+Repeating the command reuses the same candidates and distinct observations. Do not present fixture-derived state as a real poll or commit it as live evidence. `--report` requires an existing destination directory and cannot overwrite the selected state, inventory or snapshot input. `--write-state` changes only the explicitly selected local file. Neither option writes an issue, repository branch or remote object.
 
 For an explicit read-only public GitHub poll, use `--github` instead of `--snapshot`, optionally selecting one or more `--backend` values (`mail-archiver`, `open-archiver`, `bichon`):
 
@@ -84,7 +84,7 @@ For an explicit read-only public GitHub poll, use `--github` instead of `--snaps
 python3 tools/compatibility/discover.py --github --backend bichon --report build/compatibility/github-proposals.json
 ```
 
-Anonymous reads are supported. An already-configured optional `GITHUB_TOKEN` is used only for GET requests to `api.github.com` and is never printed. Use appropriately restricted public-repository read access. The reader constructs allowlisted repository URLs itself, refuses redirects, uses normal TLS verification and does not follow URLs from release metadata. It resolves a safe release tag through GitHub's commit endpoint to a full source SHA; a branch-like `target_commitish` is never accepted as an immutable pin. Unsafe/unresolvable tags remain explicit unknowns. Image mapping is not performed by the live reader, so discovered candidates remain untested with unresolved image identities.
+Anonymous reads are supported. An already-configured optional `GITHUB_TOKEN` is used only for GET requests to `api.github.com` and is never printed. Use appropriately restricted public-repository read access. The reader constructs allowlisted repository URLs itself, refuses redirects, uses normal TLS verification and does not follow URLs from release metadata. It requires the exact `refs/tags/<tag>` reference through GitHub's [reference API](https://docs.github.com/en/rest/git/refs#get-a-reference), then follows a bounded chain of [annotated tag objects](https://docs.github.com/en/rest/git/tags#get-a-tag) to a full commit SHA. A same-named branch, prefix match, malformed target or tag cycle is refused; a branch-like `target_commitish` never supplies an immutable pin. Unsafe/unresolvable tags remain explicit unknowns. This resolves identity, not signature authenticity or safe execution. Image mapping is not performed by the live reader, so discovered candidates remain untested with unresolved image identities.
 
 ## Durable queue and reporting state
 
@@ -103,3 +103,34 @@ Limits are 20 pages of at most 100 releases per source, 200 total HTTP requests,
 Local state writes use an exclusive cooperative lock, a comparison against the originally loaded content digest, a flushed temporary file and atomic replacement. A stale writer is rejected, not merged over newer work. This is a local filesystem protocol, not a remote branch transaction. A crashed writer may leave a `.lock`: inspect it and confirm no writer remains before removing it manually. Do not remove another active writer's lock. Review and commit accepted real state in repository history when appropriate; Actions caches are not durable queue storage.
 
 There is no scheduled workflow, image provisioning, issue publication, advisory watchdog or compatibility-matrix promotion in this implementation. Manual dry-run results do not prove recurring monitor operation or notification delivery.
+
+## State-health checks
+
+[health.py](../../tools/compatibility/health.py) inspects a validated local state file without network access or writes:
+
+```sh
+python3 tools/compatibility/health.py --state config/backend-discovery-state.json
+```
+
+The empty seed reports `attention_needed` and exits 1 because nothing has been polled. Recent fixture data, source errors, future timestamps, changed inventory context, a successful GitHub heartbeat at least 48 hours old, or an unacknowledged candidate at least 7 days old also require attention. Queue age uses first observation time, so a fresh poll does not reset an old pending report. A mixed fixture/live queue cannot look healthy merely because the latest heartbeat says GitHub.
+
+Exit 0 means only `observed_sources_ok` within `discovery_state_only` scope, 1 means attention is needed, and 2 means invalid input. `--backend` narrows the assessed sources; `--now` supplies a UTC timestamp for repeatable local checks. Counts, fixed reasons and one stable health-issue key are reported. No health issue is posted, no scheduler or notification delivery is verified, and no backend compatibility is inferred.
+
+## Owner-only manual workflow
+
+The [Backend compatibility discovery (dry run)](../../.github/workflows/backend-compatibility-dry-run.yml) workflow has only a manual trigger. From its reviewed `main` version, the maintainer selects **Actions → Backend compatibility discovery (dry run) → Run workflow → main**, then one backend. The default is Bichon. The assistant does not start or approve this run.
+
+Both the job condition and Python runner require the original public repository/owner IDs, the owner actor and triggering account, `main`, and the first attempt. Private repositories, forks, other branches/accounts and reruns are refused. Retry with a new reviewed dispatch rather than rerunning an old attempt. Checkout uses the run SHA without persisted credentials; the runner checks that the checkout matches that SHA before contacting GitHub. Only the predefined backend choices are accepted, with no input interpolated into shell commands.
+
+The job uses the allowlisted standard `ubuntu-24.04` runner, a five-minute timeout, one serialized concurrency group and a contents-read token. It references no configured environment/repository secrets and has no signing access, write permissions, schedules, caches, uploaded artifacts, state commits or issue publication. Output is a bounded summary of the selected backend, counts, fixed error codes and state-health status. It does not copy upstream titles, tags, prose, raw responses or tokens. Errors and state-health concerns fail the job.
+
+The selected source is assessed in memory for that run. The workflow does not save its next state or prove a continuously operating monitor; use reviewed durable state separately. Standard public-runner eligibility follows [GitHub's current billing rules](https://docs.github.com/en/billing/concepts/product-billing/github-actions); account paid-usage controls and recurring activation remain separate maintainer decisions.
+
+Check the closed workflow policy locally:
+
+```sh
+python3 tools/compatibility/workflow.py --check-policy
+python3 -m unittest discover -s tools -p 'test_backend_discovery_health.py'
+```
+
+The workflow uses JSON syntax, which is valid YAML, so the dependency-free policy checker can validate its complete structure. The existing Linux checks enforce the reviewed workflow shape and reject extra compatibility workflows, paid/self-hosted runners, write permissions, mutable actions, extra commands/inputs, cache/artifact steps or automatic triggers. Policy changes still require source review; this check is not protection against an unreviewed change to the policy itself. Host tests simulate the workflow boundary and do not substitute for the maintainer's first actual hosted run.
