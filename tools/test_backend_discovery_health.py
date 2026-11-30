@@ -217,5 +217,18 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn("attention_needed", summary.read_text())
 
 
+    def test_refusal_names_only_a_fixed_reason(self):
+        cases = ((discover.DiscoveryError("authentication_failed"), "authentication_failed"),
+                 (metadata.ValidationError("Untrusted discovery workflow context"), "Untrusted discovery workflow context"),
+                 (metadata.ValidationError("value ghs_secret123 leaked"), "ValidationError"),
+                 (KeyError("GITHUB_EVENT_PATH"), "KeyError"),
+                 (OSError(2, "No such file", "/home/runner/private"), "FileNotFoundError"))
+        for error, reason in cases:
+            stderr = io.StringIO()
+            with patch.object(workflow, "check_policy", side_effect=error), contextlib.redirect_stderr(stderr):
+                self.assertEqual(workflow.main(["--check-policy"]), 1)
+            self.assertEqual(stderr.getvalue(), f"Compatibility workflow refused ({reason}); no remote writes were made.\n")
+
+
 if __name__ == "__main__":
     unittest.main()
