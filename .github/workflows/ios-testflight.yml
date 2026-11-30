@@ -205,7 +205,7 @@ jobs:
     # The owner approves this job in the GitHub interface.
     environment: ios-testflight
     runs-on: macos-15
-    # Bounded steps total 43 minutes; keep cleanup headroom.
+    # Bounded steps total 45 minutes; keep cleanup headroom.
     timeout-minutes: 50
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
@@ -238,11 +238,18 @@ jobs:
             tools/ios_failure_summary.py
             tools/privacy_failure_summary.py
             tools/bounded_command.py
+            tools/ios_tools_check.py
           sparse-checkout-cone-mode: false
 
       - name: Recheck reviewed source after approval
         timeout-minutes: 1
         run: python3 tools/ios_workflow_context.py "$REVIEWED_COMMIT"
+
+      # Before any secret is read: the pinned Xcode and the system tools the job
+      # calls must be the hosted image's own Apple-signed binaries.
+      - name: Check Apple signing tools
+        timeout-minutes: 2
+        run: python3 tools/ios_tools_check.py --xcode-version 26.2
 
       - name: Receive the encrypted bundle
         timeout-minutes: 3

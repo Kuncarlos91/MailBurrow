@@ -172,6 +172,15 @@ class TestflightWorkflowTests(unittest.TestCase):
         self.assertLess(signing.index('cmp -s "$d/profile.mobileprovision" "$app/embedded.mobileprovision"'),
                         signing.index('check-signed "$d/signed-entitlements.plist" "$d/profile.plist"'))
 
+    def test_apple_tools_checked_before_any_secret_step(self):
+        names = list(steps('sign'))
+        tools_step = names.index('Check Apple signing tools')
+        self.assertIn('run: python3 tools/ios_tools_check.py --xcode-version 26.2', step('sign', 'Check Apple signing tools'))
+        self.assertIn('DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer', JOBS['sign'])
+        for index, name in enumerate(names):
+            if 'secrets.' in step('sign', name):
+                self.assertLess(tools_step, index, name)
+
     def test_source_rechecked_before_secret_use_and_upload(self):
         names = list(steps('sign'))
         self.assertLess(names.index('Recheck reviewed source after approval'), names.index('Decrypt the bundle with the environment key'))
