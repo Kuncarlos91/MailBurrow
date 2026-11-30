@@ -202,7 +202,9 @@ class GitHubSource:
     origin = "github"
 
     def __init__(self, token=None):
-        if token is not None and (not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_]{1,4096}", token)):
+        # Hosted GITHUB_TOKEN values are not limited to [A-Za-z0-9_]; accept any
+        # visible ASCII so the header cannot carry whitespace, CR/LF or non-ASCII.
+        if token is not None and (not isinstance(token, str) or not re.fullmatch(r"[!-~]{1,8192}", token)):
             raise DiscoveryError("authentication_failed")
         self.token = token
         self.opener = build_opener(_NoRedirect())
