@@ -30,7 +30,7 @@ The same job validates local documentation links with `python tools/check_docs.p
 
 ## Backend compatibility metadata
 
-The same Linux job validates the offline [backend compatibility inventory and example result](../testing/backend-compatibility.md). The commands use Python's standard library and do not contact archive servers or run monitoring jobs.
+The same Linux job validates the offline [backend compatibility inventory, example result and fictional release-discovery dry run](../testing/backend-compatibility.md). The commands use Python's standard library and do not contact GitHub or archive servers, persist discovery state or run monitoring jobs.
 
 ## Public PR text
 

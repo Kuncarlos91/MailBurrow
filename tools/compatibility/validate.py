@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import sys
@@ -57,11 +58,18 @@ def _bounded(value, depth=0, budget=None):
     elif isinstance(value, list):
         for item in value:
             _bounded(item, depth + 1, budget)
+    elif isinstance(value, float):
+        require(math.isfinite(value), "Non-finite JSON number")
 
 
 def load_json(path):
     with Path(path).open("rb") as stream:
         raw = stream.read(MAX_BYTES + 1)
+    return decode_json(raw)
+
+
+def decode_json(raw):
+    """Decode the same bounded JSON format from a local file or HTTP body."""
     require(len(raw) <= MAX_BYTES, "JSON byte limit exceeded")
     try:
         value = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object, parse_constant=_reject_number)
