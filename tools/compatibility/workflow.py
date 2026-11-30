@@ -113,9 +113,19 @@ def main(argv=None):
             print("Compatibility workflow policy passed.")
             return 0
         return run(os.environ)
-    except (metadata.ValidationError, discover.DiscoveryError, OSError, KeyError, subprocess.SubprocessError):
-        print("Compatibility workflow refused; no remote writes were made.", file=sys.stderr)
+    except (metadata.ValidationError, discover.DiscoveryError, OSError, KeyError, subprocess.SubprocessError) as error:
+        print(f"Compatibility workflow refused ({refusal_reason(error)}); no remote writes were made.", file=sys.stderr)
         return 1
+
+
+def refusal_reason(error):
+    """A fixed reason: discovery error codes, the validator's fixed diagnostics, or only an error class."""
+    if isinstance(error, discover.DiscoveryError):
+        return error.code
+    message = str(error) if isinstance(error, metadata.ValidationError) else ""
+    if re.fullmatch(r"[A-Z][A-Za-z ,'-]{0,99}", message):
+        return message
+    return type(error).__name__
 
 
 if __name__ == "__main__":
