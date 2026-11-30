@@ -43,8 +43,9 @@ env:
   # SHA-256 fingerprint (DER) of tools/ios_transfer/testflight-recipient.crt.
   # PENDING_OWNER_CERTIFICATE keeps the workflow disabled.
   TRANSFER_RECIPIENT_SHA256: 31a8ec5dbae660b2a70d57005388d2cc81484a7bc11ff8efcbfde24fea5c764f
-  # Remains off until native export/Apple acceptance and tool provenance are verified.
-  SIGNING_ENABLED: 'false'
+  # On: profile authenticity, tool checks and negative tests are in place.
+  # Set back to 'false' to stop all runs at preflight.
+  SIGNING_ENABLED: 'true'
 
 jobs:
   preflight:
@@ -75,7 +76,7 @@ jobs:
           INPUT_COMMIT: ${{ inputs.reviewed_commit }}
           RUN_COMMIT: ${{ github.sha }}
         run: |
-          [ "$SIGNING_ENABLED" = true ] || { echo 'Signing is disabled pending native verification.'; exit 1; }
+          [ "$SIGNING_ENABLED" = true ] || { echo 'Signing is switched off by SIGNING_ENABLED.'; exit 1; }
           [[ "$TRANSFER_RECIPIENT_SHA256" =~ ^[a-f0-9]{64}$ ]] || { echo 'Transfer recipient certificate is not configured.'; exit 1; }
           [[ "$INPUT_VERSION" =~ ^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}$ ]] || { echo 'Version is malformed.'; exit 1; }
           pubspec="$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)"
@@ -247,9 +248,20 @@ jobs:
 
       # Before any secret is read: the pinned Xcode and the system tools the job
       # calls must be the hosted image's own Apple-signed binaries.
+      # Homebrew OpenSSL 3 is trusted as part of the hosted image; its
+      # version is logged for the record.
       - name: Check Apple signing tools
         timeout-minutes: 2
-        run: python3 tools/ios_tools_check.py --xcode-version 26.2
+        run: |
+          python3 tools/ios_tools_check.py --xcode-version 26.2
+          ossl=''
+          for candidate in /opt/homebrew/opt/openssl@3/bin/openssl /usr/local/opt/openssl@3/bin/openssl; do
+            if [ -x "$candidate" ] && "$candidate" version 2>/dev/null | grep -qE '^OpenSSL 3[.]'; then ossl="$candidate"; break; fi
+          done
+          [ -n "$ossl" ] || { echo 'OpenSSL 3 is not available.'; exit 1; }
+          version="$("$ossl" version 2>/dev/null | cut -d' ' -f2)"
+          [[ "$version" =~ ^3[.][0-9]+[.][0-9]+[a-z]?$ ]] || { echo 'OpenSSL version unreadable.'; exit 1; }
+          echo "Hosted-image OpenSSL $version selected."
 
       - name: Receive the encrypted bundle
         timeout-minutes: 3

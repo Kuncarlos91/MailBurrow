@@ -121,10 +121,10 @@ class TestflightWorkflowTests(unittest.TestCase):
             self.assertGreaterEqual(limit - sum(timeouts(job)), 3, job)
 
     def test_disabled_until_recipient_is_configured(self):
-        self.assertIn("  SIGNING_ENABLED: 'false'", WORKFLOW_TEXT)
+        self.assertRegex(WORKFLOW_TEXT, r"(?m)^  SIGNING_ENABLED: '(true|false)'$")
         result = self._preflight(SIGNING_ENABLED='false')
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, 'Signing is disabled pending native verification.\n')
+        self.assertEqual(result.stdout, 'Signing is switched off by SIGNING_ENABLED.\n')
         pin = re.search(r'(?m)^  TRANSFER_RECIPIENT_SHA256: (\S+)$', WORKFLOW_TEXT)[1]
         recipient = ROOT / 'tools/ios_transfer/testflight-recipient.crt'
         if pin == 'PENDING_OWNER_CERTIFICATE':
@@ -161,6 +161,12 @@ class TestflightWorkflowTests(unittest.TestCase):
                 self.assertIn(message.split(' (')[0], result.stdout)
                 self.assertNotIn('injected', result.stdout + result.stderr)
 
+    def test_logged_openssl_version_is_shape_checked(self):
+        body = script('sign', 'Check Apple signing tools')
+        self.assertIn("grep -qE '^OpenSSL 3[.]'", body)
+        self.assertIn('Hosted-image OpenSSL $version selected.', body)
+        self.assertNotIn('secrets.', step('sign', 'Check Apple signing tools'))
+
     def test_profile_is_authenticated_before_its_fields_are_used(self):
         body = script('sign', 'Import the distribution identity and check the profile')
         self.assertNotIn('security cms', WORKFLOW_TEXT)
@@ -175,7 +181,7 @@ class TestflightWorkflowTests(unittest.TestCase):
     def test_apple_tools_checked_before_any_secret_step(self):
         names = list(steps('sign'))
         tools_step = names.index('Check Apple signing tools')
-        self.assertIn('run: python3 tools/ios_tools_check.py --xcode-version 26.2', step('sign', 'Check Apple signing tools'))
+        self.assertIn('python3 tools/ios_tools_check.py --xcode-version 26.2', script('sign', 'Check Apple signing tools'))
         self.assertIn('DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer', JOBS['sign'])
         for index, name in enumerate(names):
             if 'secrets.' in step('sign', name):
