@@ -333,6 +333,13 @@ class GitHubReaderTests(unittest.TestCase):
         with self.assertRaisesRegex(discover.DiscoveryError, "^authentication_failed$"):
             self.source.page(self.backend, 1)
 
+    def test_token_shape_accepts_hosted_formats_and_refuses_header_injection(self):
+        for token in ("ghs_synthetic", "synthetic.header-part.sig_part~1", "a" * 8192):
+            self.assertEqual(discover.GitHubSource(token).token, token)
+        for token in ("", "a" * 8193, "synthetic token", "synthetic\r\nX-Injected: 1", "synthetic\ttoken", "synthétique", 123):
+            with self.assertRaisesRegex(discover.DiscoveryError, "^authentication_failed$"):
+                discover.GitHubSource(token)
+
     def test_short_retry_after_is_bounded_and_long_delay_defers(self):
         self.source.opener.open.side_effect = [self.error(429, {"Retry-After": "0"}), self.response([])]
         with patch.object(discover.time, "sleep") as sleep:
