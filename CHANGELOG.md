@@ -2,6 +2,10 @@
 
 All notable changes to MailBurrow are recorded here. Versions follow the app version shown in Settings.
 
+## Unreleased
+
+- **Development tools:** an offline backend compatibility inventory and result validator preserve the tested-version matrix, explicitly represent missing execution evidence and reject incomplete compatibility claims. Existing Linux checks validate the metadata; this adds no release discovery or scheduled server tests.
+
 ## 0.6.0 (build33) - 2026-11-28
 
 Published as the latest [GitHub release](https://github.com/Kuncarlos91/MailBurrow/releases/tag/v0.6.0) from tag `v0.6.0`. APK `MailBurrow-0.6.0-build33.apk`, 22,045,089 bytes, SHA-256 `35d3b3a11de90666e64bede9ab15c30c60ce1170a18f2fe990db2fe5be30d714`. Installs as an update over 0.5.0 without losing saved archives.

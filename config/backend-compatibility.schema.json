@@ -1,0 +1,561 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Backend compatibility inventory",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "backends": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/backend"
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "schema_version",
+    "backends"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "backend": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "enum": [
+            "mail-archiver",
+            "open-archiver",
+            "bichon"
+          ]
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "edition": {
+          "enum": [
+            "open-source",
+            "community",
+            "pro",
+            "enterprise"
+          ]
+        },
+        "unverified_editions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "open-source",
+              "community",
+              "pro",
+              "enterprise"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "reviewed_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[0-9][0-9A-Za-z.+_-]*$"
+        },
+        "release_evidence": {
+          "type": "object",
+          "properties": {
+            "app_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[0-9][0-9A-Za-z.+_-]*$"
+            },
+            "release_commit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "adapter_commit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "public_reference": {
+              "const": "docs/testing/status.md#tested-servers"
+            },
+            "platforms": {
+              "type": "object",
+              "properties": {
+                "android": {
+                  "const": "maintainer_reported_device"
+                },
+                "ios": {
+                  "const": "unverified"
+                }
+              },
+              "required": [
+                "android",
+                "ios"
+              ],
+              "additionalProperties": false
+            },
+            "limitations": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "other_versions_unverified",
+                  "expiry_untested",
+                  "preserve_original_not_retested",
+                  "adversarial_folders_untested",
+                  "quantitative_limits_unmeasured"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "app_version",
+            "release_commit",
+            "adapter_commit",
+            "public_reference",
+            "platforms",
+            "limitations"
+          ],
+          "additionalProperties": false
+        },
+        "execution": {
+          "type": "object",
+          "properties": {
+            "platform": {
+              "const": "linux/amd64"
+            },
+            "identities": {
+              "type": "object",
+              "properties": {
+                "server_commit": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "recorded"
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40,
+                          "pattern": "^[0-9a-f]{40}$"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unresolved"
+                        },
+                        "reason": {
+                          "enum": [
+                            "not_recorded",
+                            "platform_identity_unverified",
+                            "fixture_provenance_unverified",
+                            "recipe_unverified",
+                            "contract_not_reviewed"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "image_digest": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "recorded"
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 71,
+                          "pattern": "^sha256:[0-9a-f]{64}$"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unresolved"
+                        },
+                        "reason": {
+                          "enum": [
+                            "not_recorded",
+                            "platform_identity_unverified",
+                            "fixture_provenance_unverified",
+                            "recipe_unverified",
+                            "contract_not_reviewed"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "app_commit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "pattern": "^[0-9a-f]{40}$"
+                },
+                "adapter_commit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "pattern": "^[0-9a-f]{40}$"
+                },
+                "fixture_commit": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "recorded"
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40,
+                          "pattern": "^[0-9a-f]{40}$"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unresolved"
+                        },
+                        "reason": {
+                          "enum": [
+                            "not_recorded",
+                            "platform_identity_unverified",
+                            "fixture_provenance_unverified",
+                            "recipe_unverified",
+                            "contract_not_reviewed"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "recipe_commit": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "recorded"
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40,
+                          "pattern": "^[0-9a-f]{40}$"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unresolved"
+                        },
+                        "reason": {
+                          "enum": [
+                            "not_recorded",
+                            "platform_identity_unverified",
+                            "fixture_provenance_unverified",
+                            "recipe_unverified",
+                            "contract_not_reviewed"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "contract_digest": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "recorded"
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 71,
+                          "pattern": "^sha256:[0-9a-f]{64}$"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "const": "unresolved"
+                        },
+                        "reason": {
+                          "enum": [
+                            "not_recorded",
+                            "platform_identity_unverified",
+                            "fixture_provenance_unverified",
+                            "recipe_unverified",
+                            "contract_not_reviewed"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "server_commit",
+                "image_digest",
+                "app_commit",
+                "adapter_commit",
+                "fixture_commit",
+                "recipe_commit",
+                "contract_digest"
+              ],
+              "additionalProperties": false
+            },
+            "runtime_dependencies": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "recorded"
+                    },
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "pattern": "^[a-z][a-z0-9_-]*$"
+                          },
+                          "digest": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 71,
+                            "pattern": "^sha256:[0-9a-f]{64}$"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "digest"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 1,
+                      "maxItems": 16,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unresolved"
+                    },
+                    "reason": {
+                      "enum": [
+                        "not_recorded",
+                        "platform_identity_unverified",
+                        "fixture_provenance_unverified",
+                        "recipe_unverified",
+                        "contract_not_reviewed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "platform",
+            "identities",
+            "runtime_dependencies"
+          ],
+          "additionalProperties": false
+        },
+        "contract": {
+          "type": "object",
+          "properties": {
+            "credential_header": {
+              "enum": [
+                "Authorization",
+                "X-API-KEY"
+              ]
+            },
+            "credential_scheme": {
+              "enum": [
+                "Bearer",
+                "api_key"
+              ]
+            },
+            "reader_scope": {
+              "enum": [
+                "account_reader",
+                "source_reader",
+                "member_account_viewer"
+              ]
+            },
+            "operations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[a-z][a-z0-9_-]*$"
+                  },
+                  "method": {
+                    "enum": [
+                      "GET",
+                      "POST"
+                    ]
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 180,
+                    "pattern": "^/api/v1/[A-Za-z0-9/{}_-]+$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "method",
+                  "path"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "required_checks": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9_-]*$"
+              },
+              "minItems": 1,
+              "maxItems": 32,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "credential_header",
+            "credential_scheme",
+            "reader_scope",
+            "operations",
+            "required_checks"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "repository",
+        "edition",
+        "unverified_editions",
+        "reviewed_version",
+        "release_evidence",
+        "execution",
+        "contract"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

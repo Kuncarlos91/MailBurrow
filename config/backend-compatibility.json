@@ -1,0 +1,323 @@
+{
+  "schema_version": 1,
+  "backends": [
+    {
+      "id": "mail-archiver",
+      "repository": "s1t5/mail-archiver",
+      "edition": "open-source",
+      "unverified_editions": [],
+      "reviewed_version": "2611.2",
+      "release_evidence": {
+        "app_version": "0.5.0",
+        "release_commit": "d38b0ae02d5647964e8bd7309eb3c63f661717ec",
+        "adapter_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+        "public_reference": "docs/testing/status.md#tested-servers",
+        "platforms": {
+          "android": "maintainer_reported_device",
+          "ios": "unverified"
+        },
+        "limitations": [
+          "other_versions_unverified",
+          "adversarial_folders_untested"
+        ]
+      },
+      "execution": {
+        "platform": "linux/amd64",
+        "identities": {
+          "server_commit": {
+            "state": "unresolved",
+            "reason": "not_recorded"
+          },
+          "image_digest": {
+            "state": "unresolved",
+            "reason": "platform_identity_unverified"
+          },
+          "app_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+          "adapter_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+          "fixture_commit": {
+            "state": "unresolved",
+            "reason": "fixture_provenance_unverified"
+          },
+          "recipe_commit": {
+            "state": "unresolved",
+            "reason": "recipe_unverified"
+          },
+          "contract_digest": {
+            "state": "unresolved",
+            "reason": "contract_not_reviewed"
+          }
+        },
+        "runtime_dependencies": {
+          "state": "unresolved",
+          "reason": "recipe_unverified"
+        }
+      },
+      "contract": {
+        "credential_header": "Authorization",
+        "credential_scheme": "Bearer",
+        "reader_scope": "account_reader",
+        "operations": [
+          {
+            "id": "accounts",
+            "method": "GET",
+            "path": "/api/v1/accounts"
+          },
+          {
+            "id": "folders",
+            "method": "GET",
+            "path": "/api/v1/accounts/{account_id}/folders"
+          },
+          {
+            "id": "browse",
+            "method": "GET",
+            "path": "/api/v1/emails"
+          },
+          {
+            "id": "search",
+            "method": "GET",
+            "path": "/api/v1/emails"
+          },
+          {
+            "id": "message",
+            "method": "GET",
+            "path": "/api/v1/emails/{message_id}"
+          },
+          {
+            "id": "attachment",
+            "method": "GET",
+            "path": "/api/v1/emails/{message_id}/attachments/{attachment_id}"
+          },
+          {
+            "id": "stats",
+            "method": "GET",
+            "path": "/api/v1/stats"
+          }
+        ],
+        "required_checks": [
+          "accounts",
+          "folders",
+          "browse",
+          "search",
+          "message",
+          "attachment",
+          "stats",
+          "authentication",
+          "account_isolation",
+          "paging",
+          "transport_limits",
+          "cancellation"
+        ]
+      }
+    },
+    {
+      "id": "open-archiver",
+      "repository": "LogicLabs-OU/OpenArchiver",
+      "edition": "open-source",
+      "unverified_editions": [],
+      "reviewed_version": "0.6.2",
+      "release_evidence": {
+        "app_version": "0.5.0",
+        "release_commit": "d38b0ae02d5647964e8bd7309eb3c63f661717ec",
+        "adapter_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+        "public_reference": "docs/testing/status.md#tested-servers",
+        "platforms": {
+          "android": "maintainer_reported_device",
+          "ios": "unverified"
+        },
+        "limitations": [
+          "other_versions_unverified",
+          "expiry_untested",
+          "preserve_original_not_retested",
+          "quantitative_limits_unmeasured"
+        ]
+      },
+      "execution": {
+        "platform": "linux/amd64",
+        "identities": {
+          "server_commit": {
+            "state": "unresolved",
+            "reason": "not_recorded"
+          },
+          "image_digest": {
+            "state": "unresolved",
+            "reason": "platform_identity_unverified"
+          },
+          "app_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+          "adapter_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+          "fixture_commit": {
+            "state": "unresolved",
+            "reason": "fixture_provenance_unverified"
+          },
+          "recipe_commit": {
+            "state": "unresolved",
+            "reason": "recipe_unverified"
+          },
+          "contract_digest": {
+            "state": "unresolved",
+            "reason": "contract_not_reviewed"
+          }
+        },
+        "runtime_dependencies": {
+          "state": "unresolved",
+          "reason": "recipe_unverified"
+        }
+      },
+      "contract": {
+        "credential_header": "X-API-KEY",
+        "credential_scheme": "api_key",
+        "reader_scope": "source_reader",
+        "operations": [
+          {
+            "id": "accounts",
+            "method": "GET",
+            "path": "/api/v1/ingestion-sources"
+          },
+          {
+            "id": "browse",
+            "method": "GET",
+            "path": "/api/v1/archived-emails/ingestion-source/{source_id}"
+          },
+          {
+            "id": "search",
+            "method": "GET",
+            "path": "/api/v1/search"
+          },
+          {
+            "id": "message",
+            "method": "GET",
+            "path": "/api/v1/archived-emails/{message_id}"
+          },
+          {
+            "id": "attachment",
+            "method": "GET",
+            "path": "/api/v1/storage/download"
+          }
+        ],
+        "required_checks": [
+          "accounts",
+          "browse",
+          "search",
+          "message",
+          "attachment",
+          "authentication",
+          "account_isolation",
+          "paging",
+          "transport_limits",
+          "cancellation"
+        ]
+      }
+    },
+    {
+      "id": "bichon",
+      "repository": "rustmailer/bichon",
+      "edition": "community",
+      "unverified_editions": [
+        "pro",
+        "enterprise"
+      ],
+      "reviewed_version": "2.4.2",
+      "release_evidence": {
+        "app_version": "0.5.0",
+        "release_commit": "d38b0ae02d5647964e8bd7309eb3c63f661717ec",
+        "adapter_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+        "public_reference": "docs/testing/status.md#tested-servers",
+        "platforms": {
+          "android": "maintainer_reported_device",
+          "ios": "unverified"
+        },
+        "limitations": [
+          "other_versions_unverified",
+          "adversarial_folders_untested",
+          "quantitative_limits_unmeasured"
+        ]
+      },
+      "execution": {
+        "platform": "linux/amd64",
+        "identities": {
+          "server_commit": {
+            "state": "unresolved",
+            "reason": "not_recorded"
+          },
+          "image_digest": {
+            "state": "unresolved",
+            "reason": "platform_identity_unverified"
+          },
+          "app_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+          "adapter_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+          "fixture_commit": {
+            "state": "unresolved",
+            "reason": "fixture_provenance_unverified"
+          },
+          "recipe_commit": {
+            "state": "unresolved",
+            "reason": "recipe_unverified"
+          },
+          "contract_digest": {
+            "state": "unresolved",
+            "reason": "contract_not_reviewed"
+          }
+        },
+        "runtime_dependencies": {
+          "state": "unresolved",
+          "reason": "recipe_unverified"
+        }
+      },
+      "contract": {
+        "credential_header": "Authorization",
+        "credential_scheme": "Bearer",
+        "reader_scope": "member_account_viewer",
+        "operations": [
+          {
+            "id": "accounts",
+            "method": "GET",
+            "path": "/api/v1/minimal-account-list"
+          },
+          {
+            "id": "folders",
+            "method": "GET",
+            "path": "/api/v1/list-mailboxes/{account_id}"
+          },
+          {
+            "id": "browse",
+            "method": "POST",
+            "path": "/api/v1/search-messages"
+          },
+          {
+            "id": "search",
+            "method": "POST",
+            "path": "/api/v1/search-messages"
+          },
+          {
+            "id": "message",
+            "method": "GET",
+            "path": "/api/v1/envelope/{account_id}/{message_id}"
+          },
+          {
+            "id": "message_content",
+            "method": "GET",
+            "path": "/api/v1/message-content/{account_id}/{message_id}"
+          },
+          {
+            "id": "attachment",
+            "method": "GET",
+            "path": "/api/v1/download-attachment/{account_id}/{message_id}"
+          }
+        ],
+        "required_checks": [
+          "accounts",
+          "folders",
+          "browse",
+          "search",
+          "message",
+          "message_content",
+          "attachment",
+          "authentication",
+          "account_isolation",
+          "paging",
+          "transport_limits",
+          "cancellation"
+        ]
+      }
+    }
+  ]
+}

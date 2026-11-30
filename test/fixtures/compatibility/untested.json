@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "backend_id": "bichon",
+  "edition": "community",
+  "platform": "linux/amd64",
+  "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+  "adapter_track": "released",
+  "status": "untested",
+  "reason": "evidence_missing",
+  "run_url": null,
+  "baseline": {
+    "version": "2.4.2",
+    "state": "not_run",
+    "identities": {
+      "server_commit": {
+        "state": "unresolved",
+        "reason": "not_recorded"
+      },
+      "image_digest": {
+        "state": "unresolved",
+        "reason": "platform_identity_unverified"
+      },
+      "app_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+      "adapter_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+      "fixture_commit": {
+        "state": "unresolved",
+        "reason": "fixture_provenance_unverified"
+      },
+      "recipe_commit": {
+        "state": "unresolved",
+        "reason": "recipe_unverified"
+      },
+      "contract_digest": {
+        "state": "unresolved",
+        "reason": "contract_not_reviewed"
+      }
+    },
+    "checks": [],
+    "counts": {
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "candidate": {
+    "version": "2.4.2",
+    "state": "not_run",
+    "identities": {
+      "server_commit": {
+        "state": "unresolved",
+        "reason": "not_recorded"
+      },
+      "image_digest": {
+        "state": "unresolved",
+        "reason": "platform_identity_unverified"
+      },
+      "app_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+      "adapter_commit": "d56777fb3476e458e5300458bc59c0075a71721b",
+      "fixture_commit": {
+        "state": "unresolved",
+        "reason": "fixture_provenance_unverified"
+      },
+      "recipe_commit": {
+        "state": "unresolved",
+        "reason": "recipe_unverified"
+      },
+      "contract_digest": {
+        "state": "unresolved",
+        "reason": "contract_not_reviewed"
+      }
+    },
+    "checks": [],
+    "counts": {
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0
+    }
+  }
+}

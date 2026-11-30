@@ -28,6 +28,10 @@ A separate dependency-free Python job scans tracked/non-ignored files and runs t
 
 The same job validates local documentation links with `python tools/check_docs.py`. It has no network dependency. See [documentation rules](documentation.md).
 
+## Backend compatibility metadata
+
+The same Linux job validates the offline [backend compatibility inventory and example result](../testing/backend-compatibility.md). The commands use Python's standard library and do not contact archive servers or run monitoring jobs.
+
 ## Public PR text
 
 Before creating or editing a PR, check the proposed title and body locally:
