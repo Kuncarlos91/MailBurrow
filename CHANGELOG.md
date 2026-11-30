@@ -4,6 +4,9 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** owner-only manual release-discovery dry runs use standard public Linux with read-only permissions and sanitized summaries. Offline state-health checks flag stale, fixture-only, failed and overdue discovery/report state; a closed policy guard rejects automatic triggers, paid runners and write/storage steps.
+- **Fixed (development tools):** resolve explicit release-tag references, including bounded annotated tags, without falling back to a same-named branch. Local proposal output cannot overwrite the state, inventory or snapshot input.
+
 - **Development tools:** read-only release discovery prepares local candidate queues and deduplicated issue proposals, preserves changed metadata/tag/digest observations, and keeps failed polls visible. It defaults to a dry run; state persistence requires an explicit local write. Existing Linux checks use fictional release pages without contacting GitHub.
 
 - **Development tools:** an offline backend compatibility inventory and result validator preserve the tested-version matrix, explicitly represent missing execution evidence and reject incomplete compatibility claims. Existing Linux checks validate the metadata; this adds no release discovery or scheduled server tests.

@@ -209,7 +209,7 @@ class CompatibilityTests(unittest.TestCase):
         validator.validate_result(self.result, self.manifest)
 
     def test_execution_needs_sanitized_public_run_reference(self):
-        for url in (None, "https://synthetic.example/run/1", "https://github.com/Kuncarlos91/MailShelf/actions/runs/1"):
+        for url in (None, "https://synthetic.example/run/1", "https://github.com/example/synthetic/actions/runs/1"):
             manifest, result = self.passing_fixture()
             result["run_url"] = url
             self.reject_result(result, manifest)
