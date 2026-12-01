@@ -34,7 +34,7 @@ The same Linux job validates the offline [backend compatibility inventory, examp
 
 The separate owner-operated **Backend compatibility report** workflow defaults to preview for one saved backend/release ID. Explicit publication grants issues-write only to its reporter; a separate contents-write/issues-read job independently verifies delivery before acknowledging the data branch. All compatibility workflows share concurrency and the closed policy check. It uses standard public Linux runners and adds no signing, artifact/cache or scheduled path; see the [reporting procedure and failure limits](../testing/backend-compatibility.md#one-candidate-manual-reporting).
 
-The owner-only **Backend compatibility health** workflow adds a read-only published-advisory/discovery-health/workflow-availability snapshot. It grants contents-read/actions-read for its fixed metadata routes, creates no issues or state and has no schedule. See [coverage, pagination and health-proposal limits](../testing/backend-compatibility.md#read-only-advisory-and-monitor-health-snapshot).
+The owner-only **Backend compatibility health** workflow reads published advisories, retained advisory history, discovery health and workflow availability. Its reader grants contents-read/actions-read; saving defaults off and explicitly enables a separate contents-write job confined by code to a fixed advisory-only branch/file. It creates no issues and has no schedule. See [coverage, pagination and health-proposal limits](../testing/backend-compatibility.md#read-only-advisory-and-monitor-health-snapshot).
 
 ## Public PR text
 

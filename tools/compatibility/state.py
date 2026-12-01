@@ -52,20 +52,24 @@ def state_bytes(value, manifest):
 
 
 class StateClient(discover.GitHubSource):
+    branch = BRANCH
+    state_path = STATE_PATH
+    commit_message = "Update public backend discovery state"
+
     def __init__(self, token=None, *, writer=False):
         metadata.require(type(writer) is bool, "Invalid state writer role")
         super().__init__(token)
         self.writer = writer
 
     def call(self, method, suffix="", payload=None):
-        read = method == "GET" and (suffix == "" or suffix in {"/git/ref/heads/main", "/git/ref/heads/" + BRANCH} or re.fullmatch(r"/git/(?:commits|trees|blobs)/[0-9a-f]{40}", suffix))
-        write = (method == "POST" and suffix in {"/git/blobs", "/git/trees", "/git/commits", "/git/refs"}) or (method == "PATCH" and suffix == "/git/refs/heads/" + BRANCH)
+        read = method == "GET" and (suffix == "" or suffix in {"/git/ref/heads/main", "/git/ref/heads/" + self.branch} or re.fullmatch(r"/git/(?:commits|trees|blobs)/[0-9a-f]{40}", suffix))
+        write = (method == "POST" and suffix in {"/git/blobs", "/git/trees", "/git/commits", "/git/refs"}) or (method == "PATCH" and suffix == "/git/refs/heads/" + self.branch)
         require(bool(read or write))
         if write:
             require(self.writer, "state_read_only")
             require(isinstance(payload, dict))
             if suffix == "/git/refs":
-                require(set(payload) == {"ref", "sha"} and payload["ref"] == "refs/heads/" + BRANCH)
+                require(set(payload) == {"ref", "sha"} and payload["ref"] == "refs/heads/" + self.branch)
                 sha(payload["sha"])
             elif method == "PATCH":
                 require(set(payload) == {"sha", "force"} and payload["force"] is False)
@@ -73,10 +77,10 @@ class StateClient(discover.GitHubSource):
             elif suffix == "/git/trees":
                 require(set(payload) == {"tree"} and isinstance(payload["tree"], list) and len(payload["tree"]) == 1)
                 entry = payload["tree"][0]
-                require(isinstance(entry, dict) and set(entry) == {"path", "mode", "type", "sha"} and entry["path"] == STATE_PATH and entry["mode"] == "100644" and entry["type"] == "blob")
+                require(isinstance(entry, dict) and set(entry) == {"path", "mode", "type", "sha"} and entry["path"] == self.state_path and entry["mode"] == "100644" and entry["type"] == "blob")
                 sha(entry["sha"])
             elif suffix == "/git/commits":
-                require(set(payload) == {"message", "tree", "parents"} and payload["message"] == "Update public backend discovery state" and isinstance(payload["parents"], list) and len(payload["parents"]) <= 1)
+                require(set(payload) == {"message", "tree", "parents"} and payload["message"] == self.commit_message and isinstance(payload["parents"], list) and len(payload["parents"]) <= 1)
                 sha(payload["tree"])
                 for parent in payload["parents"]:
                     sha(parent)
@@ -93,20 +97,32 @@ class StateClient(discover.GitHubSource):
 
 
 class StateStore:
+    branch = BRANCH
+    state_path = STATE_PATH
+    commit_message = "Update public backend discovery state"
+
     def __init__(self, client, manifest):
         metadata.validate_manifest(manifest)
+        require(all(getattr(client, key, getattr(self, key)) == getattr(self, key) for key in ("branch", "state_path", "commit_message")))
         self.client, self.manifest = client, manifest
+
+    def initial(self):
+        return discover.initial_state(self.manifest)
+
+    def state_bytes(self, value):
+        return state_bytes(value, self.manifest)
 
     def verify_repository(self):
         value = self.client.call("GET")
         require(isinstance(value, dict) and type(value.get("id")) is int and value["id"] == REPOSITORY_ID and value.get("full_name") == REPOSITORY and value.get("private") is False and isinstance(value.get("owner"), dict) and type(value["owner"].get("id")) is int and value["owner"]["id"] == OWNER_ID, "state_public_repository_required")
 
-    def head(self, branch=BRANCH):
-        require(branch in {BRANCH, "main"})
+    def head(self, branch=None):
+        branch = self.branch if branch is None else branch
+        require(branch in {self.branch, "main"})
         try:
             value = self.client.call("GET", "/git/ref/heads/" + branch)
         except discover.DiscoveryError as error:
-            if error.http_status == 404 and branch == BRANCH:
+            if error.http_status == 404 and branch == self.branch:
                 return None
             raise
         require(isinstance(value, dict) and value.get("ref") == "refs/heads/" + branch and isinstance(value.get("object"), dict) and value["object"].get("type") == "commit")
@@ -116,14 +132,14 @@ class StateStore:
         self.verify_repository()
         head = self.head()
         if head is None:
-            return {"head": None, "state": discover.initial_state(self.manifest)}
+            return {"head": None, "state": self.initial()}
         commit = self.client.call("GET", "/git/commits/" + head)
         require(isinstance(commit, dict) and commit.get("sha") == head and isinstance(commit.get("tree"), dict))
         tree_sha = sha(commit["tree"].get("sha"))
         tree = self.client.call("GET", "/git/trees/" + tree_sha)
         require(isinstance(tree, dict) and tree.get("sha") == tree_sha and tree.get("truncated") is False and isinstance(tree.get("tree"), list) and len(tree["tree"]) == 1)
         entry = tree["tree"][0]
-        require(isinstance(entry, dict) and entry.get("path") == STATE_PATH and entry.get("mode") == "100644" and entry.get("type") == "blob")
+        require(isinstance(entry, dict) and entry.get("path") == self.state_path and entry.get("mode") == "100644" and entry.get("type") == "blob")
         identity = sha(entry.get("sha"))
         blob = self.client.call("GET", "/git/blobs/" + identity)
         require(isinstance(blob, dict) and blob.get("sha") == identity and blob.get("encoding") == "base64" and type(blob.get("size")) is int and 0 <= blob["size"] <= MAX_STATE_BYTES and isinstance(blob.get("content"), str))
@@ -134,7 +150,7 @@ class StateStore:
             raise StateError("state_invalid") from None
         require(len(raw) == blob["size"] and blob_sha(raw) == identity)
         state = metadata.decode_json(raw)
-        state_bytes(state, self.manifest)
+        self.state_bytes(state)
         return {"head": head, "state": state}
 
     def publish(self, proposal, environment, now):
@@ -152,21 +168,21 @@ class StateStore:
         require(self.head("main") == sha(source_sha), "state_source_changed")
         current = self.read()
         require(current["head"] == before["head"] and discover.digest(current["state"]) == discover.digest(before["state"]), "state_conflict")
-        raw = state_bytes(next_state, self.manifest)
+        raw = self.state_bytes(next_state)
         try:
             identity = blob_sha(raw)
             blob = self.client.call("POST", "/git/blobs", {"encoding": "base64", "content": base64.b64encode(raw).decode("ascii")})
             require(isinstance(blob, dict) and blob.get("sha") == identity)
-            tree = self.client.call("POST", "/git/trees", {"tree": [{"path": STATE_PATH, "mode": "100644", "type": "blob", "sha": identity}]})
+            tree = self.client.call("POST", "/git/trees", {"tree": [{"path": self.state_path, "mode": "100644", "type": "blob", "sha": identity}]})
             tree_sha = sha(tree.get("sha") if isinstance(tree, dict) else None)
-            commit = self.client.call("POST", "/git/commits", {"message": "Update public backend discovery state", "tree": tree_sha, "parents": [before["head"]] if before["head"] else []})
+            commit = self.client.call("POST", "/git/commits", {"message": self.commit_message, "tree": tree_sha, "parents": [before["head"]] if before["head"] else []})
             commit_sha = sha(commit.get("sha") if isinstance(commit, dict) else None)
             require(self.head("main") == source_sha, "state_source_changed")
             require(self.head() == before["head"], "state_conflict")
             if before["head"] is None:
-                self.client.call("POST", "/git/refs", {"ref": "refs/heads/" + BRANCH, "sha": commit_sha})
+                self.client.call("POST", "/git/refs", {"ref": "refs/heads/" + self.branch, "sha": commit_sha})
             else:
-                self.client.call("PATCH", "/git/refs/heads/" + BRANCH, {"sha": commit_sha, "force": False})
+                self.client.call("PATCH", "/git/refs/heads/" + self.branch, {"sha": commit_sha, "force": False})
             require(self.head() == commit_sha, "state_conflict")
             return commit_sha
         except discover.DiscoveryError as error:
