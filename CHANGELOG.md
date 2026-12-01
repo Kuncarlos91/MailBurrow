@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** a separate owner-only health-incident workflow previews all three backends and defaults to no publication. Explicit publication verifies one managed issue, suppresses unchanged updates, closes recovered health incidents and reopens the same issue for later attention. A separate job acknowledges delivery on an isolated data branch; advisory review attention is retained. Schedules remain disabled and notification arrival is not inferred.
+
 - **Development tools:** advisory checks compare against retained public history, preserve changed/withdrawn/missing/reappearing observations and keep failed polls visible. Saving defaults off; a separate guarded writer recomputes and persists only the fixed advisory data branch, with no incident publication or automatic resolution.
 
 - **Development tools:** a read-only owner-operated health check combines published advisory snapshots for all three backend repositories, saved discovery health and manual-workflow availability. It flags review/failure/incomplete states, bounds cursor pagination and proposes one stable unpublished health signal. Its read stage adds no schedule, incident publisher or compatibility verdict.

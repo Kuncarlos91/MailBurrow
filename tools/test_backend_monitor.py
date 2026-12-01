@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.parse import quote
 
-from compatibility import advisories, discover, monitor, report_workflow, state, validate as metadata, workflow
+from compatibility import advisories, discover, incident_workflow, monitor, report_workflow, state, validate as metadata, workflow
 from test_backend_durable_state import FakeGit, ENV, NOW
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -211,6 +211,7 @@ class MonitorTests(unittest.TestCase):
             root=Path(directory);path=root/'.github/workflows';path.mkdir(parents=True)
             (path/workflow.WORKFLOW_NAME).write_text(json.dumps(workflow.expected_workflow()))
             (path/report_workflow.WORKFLOW_NAME).write_text(json.dumps(report_workflow.expected_workflow()))
+            (path/incident_workflow.WORKFLOW_NAME).write_text(json.dumps(incident_workflow.expected_workflow()))
             for change in ('write','schedule','runner','upload','input'):
                 altered=copy.deepcopy(policy)
                 if change=='write':altered['jobs']['inspect']['permissions']['actions']='write'

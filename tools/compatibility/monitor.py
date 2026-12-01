@@ -57,9 +57,14 @@ class WorkflowSource(discover.GitHubSource):
 
 
 def inspect(snapshot, manifest, advisory_source, workflow_source, now, selected, history_snapshot=None):
-    discovery = health.assess(snapshot["state"], manifest, now, selected)
     sources = advisories.poll(manifest, advisory_source, now, selected)
     workflows = workflow_source.inspect()
+    return assessment(snapshot, manifest, sources, workflows, now, selected, history_snapshot)
+
+
+def assessment(snapshot, manifest, sources, workflows, now, selected, history_snapshot=None):
+    """Deterministic assessment shared with the isolated incident publisher."""
+    discovery = health.assess(snapshot["state"], manifest, now, selected)
     prior = history_snapshot["state"] if history_snapshot is not None else history.initial(manifest)
     next_history = history.advance(prior, sources, manifest, selected, now)
     history_signal = history.signals(next_history, selected)

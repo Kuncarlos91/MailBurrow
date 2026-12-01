@@ -153,7 +153,7 @@ python3 tools/compatibility/workflow.py --check-policy
 python3 -m unittest discover -s tools -p 'test_backend_discovery_health.py'
 ```
 
-The three compatibility workflows use JSON syntax, which is valid YAML, so the dependency-free policy checker can validate their complete structures. Existing Linux checks enforce all three reviewed workflows and reject extra compatibility workflows, paid/self-hosted runners, permissions outside the explicitly gated writer stages, mutable actions, extra commands/inputs, cache/artifact steps or automatic triggers. Policy changes still require source review; this check is not protection against an unreviewed change to the policy itself. Host tests simulate the workflow boundary and do not substitute for a hosted run of the current source and selected mode.
+The four compatibility workflows use JSON syntax, which is valid YAML, so the dependency-free policy checker can validate their complete structures. Existing Linux checks enforce all four reviewed workflows and reject extra compatibility workflows, paid/self-hosted runners, permissions outside the explicitly gated writer stages, mutable actions, extra commands/inputs, cache/artifact steps or automatic triggers. Policy changes still require source review; this check is not protection against an unreviewed change to the policy itself. Host tests simulate the workflow boundary and do not substitute for a hosted run of the current source and selected mode.
 
 
 ## One-candidate manual reporting
@@ -230,9 +230,42 @@ Persisted advisory state is capped at 512 KiB, 200 retained IDs per backend, 16 
 
 A valid failed-source snapshot may be saved when explicitly requested, retaining its previous observations with the new error; the failed monitor still leaves the overall workflow red. Missing output from a successful save-requesting reader fails the writer rather than claiming a save. Mutation requests are never retried automatically. If publication stops after a network/rejection/cancellation, inspect the advisory branch before a fresh dispatch: orphan Git objects or a completed but uncertain ref update may exist. No forced overwrite or automatic rollback is attempted.
 
-Logs also expose a bounded JSON record of validated backend selectors, per-feed counts/completeness/error codes, prior/proposed generations, save choice and overall status. This permits checking coverage through job logs without raw advisory text. Hosted persistence/comparison acceptance remains an owner-run check of the new source. Schedules and health-incident publication remain off.
+Logs also expose a bounded JSON record of validated backend selectors, per-feed counts/completeness/error codes, prior/proposed generations, save choice and overall status. This permits checking coverage through job logs without raw advisory text. Hosted persistence/comparison acceptance remains an owner-run check of the new source. Schedules remain off; incident publication requires the separate explicit choice below.
 
 ```sh
 python3 -m unittest discover -s tools -p 'test_backend_advisory_history.py'
+python3 tools/compatibility/workflow.py --check-policy
+```
+
+## All-backend health incident delivery
+
+[Backend compatibility incidents](../../.github/workflows/backend-compatibility-incidents.yml), implemented by [incident_workflow.py](../../tools/compatibility/incident_workflow.py) and [incidents.py](../../tools/compatibility/incidents.py), is a separate manual workflow. It always assesses Mail-Archiver, Open Archiver and Bichon together so a partial check cannot close an all-backend incident. Discovery and advisory data are read only in this workflow; use their separate saving controls to advance those histories.
+
+From reviewed main, choose **Actions → Backend compatibility incidents → Run workflow → main** and leave **Publish or recover the all-backend health issue and verify GitHub delivery** off. The default preview reads all three public advisory feeds, discovery/advisory/health history and the existing discovery/report/health workflow metadata. It emits only normalized counts, fixed reasons/errors, public source/run context and a stable signal fingerprint. No issue or state write occurs. The assistant does not dispatch, rerun or approve this workflow.
+
+After reviewing it, the owner can start a **new** first-attempt dispatch on reviewed main with publication explicitly enabled. The same exact public repository, owner/sender/triggering-account, main, source-checkout and closed-policy guards apply. Publication is off by default. All four workflows share the non-cancelling concurrency group; no event input is interpolated into shell commands.
+
+| Stage | Repository token permissions | Maximum time | Role |
+| --- | --- | --- | --- |
+| Preview | contents read, actions read | 5 minutes | Recompute all-source health and produce a bounded same-run plan |
+| Publish, explicit opt-in | contents read, issues write | 3 minutes | Create/update/close/reopen one managed health issue and independently read it back |
+| Acknowledge, after successful publication | contents write, issues read | 2 minutes | Independently verify the issue again and append its delivery on the fixed health data branch |
+
+No job combines contents-write and issues-write. Grants are repository scoped; fixed code routes/payloads narrow their use. Standard Ubuntu 24.04, pinned credential-free checkout, public metadata only, and no configured secrets, signing environment, caches, artifacts, backend execution, external integrations or schedule are used.
+
+The fixed issue title is **Backend compatibility monitor health**, with a dedicated versioned marker and canonical bounded JSON summary. Full enumeration of open/closed issues is limited to 20 pages of 100 records. Incomplete/duplicate/malformed scans, collisions, PRs, wrong repository/automation author, locked issues, noncanonical bodies, mismatched state and a missing/replaced previously bound issue stop visibly. Keep human context in comments; automation owns the title/body/state. A manually closed active incident or manually reopened recovered incident is refused rather than silently overriding that action. Bot authorship/canonical formatting are identity checks, not cryptographic signatures; repository writers and simultaneous external issue edits remain outside the concurrency guarantee.
+
+A new attention signal creates one issue. Changed signals update that issue; an unchanged signal posts nothing and creates no acknowledgement commit. When every observed check recovers, the existing issue closes; later attention reopens the same issue. A healthy first check creates neither an issue nor a data branch. Recovery concerns only this limited health scope. Published/retained advisory attention remains review-required, including a count retained by a prior verified incident before advisory history was separately saved. It cannot be automatically cleared by an empty feed or withdrawal. If an unacknowledged issue is the only surviving advisory observation and a later poll would erase that review attention, publication refuses and leaves the issue intact for inspection. Human advisory-review acknowledgement is not implemented.
+
+GitHub delivery is recorded only after a separate issue read verifies identity, canonical content, signal and body digest. The fixed target is `compatibility-health/backend-health-state.json`, a regular `100644` file alone in its tree; first creation is an orphan data-only commit. The ledger retains up to 64 distinct verified deliveries, issue identity and a generation. It refuses capacity exhaustion without pruning. Its schema/size bounds and the shared one-file non-forced commit protocol reject invalid/stale writes; discovery, advisory history, candidate issue acknowledgements, main and application files are not write targets.
+
+Plans/receipts bind source, inventory, run/first attempt, all three saved heads/content digests and a 15-minute lifetime. The writer recomputes health from normalized polls and the re-read snapshots, rather than accepting arbitrary replacement state or issue prose. Compressed public outputs are bounded to 96 KiB encoded/1 MiB decoded, with room checked for the receipt before publication; they may appear in environment logs. Issue bodies are capped at 12 KiB and job summaries at 16 KiB. Upstream prose, opaque ranges and credentials are not rendered. Ledger storage is capped at 512 KiB; JSON complexity limits can bind earlier.
+
+An attention result leaves preview and the overall workflow failed even when issue delivery succeeds. The guarded publish/acknowledge jobs can still execute after a valid attention plan; missing preview output cannot claim success. A fresh owner dispatch can recover an interrupted create/update/acknowledgement by verifying the existing issue. GitHub issue writes and Git ref writes are separate, lack an atomic cross-service transaction and cannot preserve simultaneous external edits by CAS. Mutations are never retried automatically. After a timeout/cancellation/refusal, inspect the issue and health branch before a fresh dispatch; a completed issue/ref write or orphan Git objects may exist. Do not force refs, delete markers or blindly repeat creation.
+
+**Verified delivery to GitHub does not prove an owner received a notification.** GitHub subscriptions/issue participation and workflow-failure notifications remain user-controlled; no assignee, mention, subscription, comment or external email/chat action is added. Confirm actual arrival separately. Failures before a valid preview plan cannot report themselves through this publisher; this manual workflow supplies no independent watchdog or recurring heartbeat. Schedules remain off and no mail API/adapter compatibility or supported-version change is established.
+
+```sh
+python3 -m unittest discover -s tools -p 'test_backend_health_incidents.py'
 python3 tools/compatibility/workflow.py --check-policy
 ```

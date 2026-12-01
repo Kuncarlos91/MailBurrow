@@ -122,7 +122,8 @@ class WorkflowTests(unittest.TestCase):
             root = Path(directory)
             target = root / ".github/workflows" / workflow.WORKFLOW_NAME
             target.parent.mkdir(parents=True)
-            from compatibility import monitor, report_workflow
+            from compatibility import incident_workflow, monitor, report_workflow
+            (target.parent / incident_workflow.WORKFLOW_NAME).write_text(json.dumps(incident_workflow.expected_workflow()))
             (target.parent / report_workflow.WORKFLOW_NAME).write_text(json.dumps(report_workflow.expected_workflow()))
             (target.parent / monitor.WORKFLOW_NAME).write_text(json.dumps(monitor.expected_workflow()))
             target.write_text(json.dumps(workflow.expected_workflow()))
