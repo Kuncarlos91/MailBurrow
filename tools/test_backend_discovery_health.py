@@ -122,6 +122,10 @@ class WorkflowTests(unittest.TestCase):
             root = Path(directory)
             target = root / ".github/workflows" / workflow.WORKFLOW_NAME
             target.parent.mkdir(parents=True)
+            from compatibility import report_workflow
+            (target.parent / report_workflow.WORKFLOW_NAME).write_text(json.dumps(report_workflow.expected_workflow()))
+            target.write_text(json.dumps(workflow.expected_workflow()))
+            workflow.check_policy(root)
             for change in ("runner", "permission", "schedule", "cache", "artifact", "command", "checkout", "input", "alias"):
                 policy = workflow.expected_workflow()
                 job = policy["jobs"]["discovery"]

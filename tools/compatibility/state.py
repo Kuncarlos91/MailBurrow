@@ -144,7 +144,15 @@ class StateStore:
         before = self.read()
         require(before["head"] == proposal["expected_head"] and discover.digest(before["state"]) == proposal["expected_state_digest"], "state_conflict")
         validate_transition(before["state"], proposal["next_state"], self.manifest, proposal["backends"], proposal["created_at"])
-        raw = state_bytes(proposal["next_state"], self.manifest)
+        return self._commit(before, proposal["next_state"], proposal["source_sha"])
+
+    def _commit(self, before, next_state, source_sha):
+        """Shared data-only CAS after the caller validates its specific transition."""
+        require(self.client.writer, "state_read_only")
+        require(self.head("main") == sha(source_sha), "state_source_changed")
+        current = self.read()
+        require(current["head"] == before["head"] and discover.digest(current["state"]) == discover.digest(before["state"]), "state_conflict")
+        raw = state_bytes(next_state, self.manifest)
         try:
             identity = blob_sha(raw)
             blob = self.client.call("POST", "/git/blobs", {"encoding": "base64", "content": base64.b64encode(raw).decode("ascii")})
@@ -153,7 +161,7 @@ class StateStore:
             tree_sha = sha(tree.get("sha") if isinstance(tree, dict) else None)
             commit = self.client.call("POST", "/git/commits", {"message": "Update public backend discovery state", "tree": tree_sha, "parents": [before["head"]] if before["head"] else []})
             commit_sha = sha(commit.get("sha") if isinstance(commit, dict) else None)
-            require(self.head("main") == proposal["source_sha"], "state_source_changed")
+            require(self.head("main") == source_sha, "state_source_changed")
             require(self.head() == before["head"], "state_conflict")
             if before["head"] is None:
                 self.client.call("POST", "/git/refs", {"ref": "refs/heads/" + BRANCH, "sha": commit_sha})

@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** owner-only reporting previews one explicitly selected saved release. Publication defaults off and is capped at one managed issue; separate issue-write and state-acknowledgement jobs verify delivery, recover interrupted acknowledgements and preserve discovery history. Schedules and compatibility promotion remain disabled.
+
 - **Development tools:** manual release discovery defaults to Mail-Archiver, Open Archiver and Bichon together and reads prior sanitized history from a dedicated public data branch. Saving is an explicit opt-in with a separate guarded writer; concurrent/stale/replayed updates, fixture publication and changes outside that data branch are refused. No scheduled polling or issue publication is enabled.
 
 - **Development tools:** owner-only manual release-discovery dry runs use standard public Linux with read-only permissions and sanitized summaries. Offline state-health checks flag stale, fixture-only, failed and overdue discovery/report state; a closed policy guard rejects automatic triggers, paid runners and write/storage steps.
