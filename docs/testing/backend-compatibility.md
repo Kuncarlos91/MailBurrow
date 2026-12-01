@@ -14,7 +14,7 @@ python3 tools/compatibility/validate.py result test/fixtures/compatibility/untes
 python3 -m unittest discover -s tools -p 'test_backend_compatibility.py'
 ```
 
-These commands read local JSON only. They do not fetch releases, start servers, contact an archive, create issues, enable schedules or change the supported-version matrix. The existing Linux checks also validate the inventory and untested example. No additional dependency or workflow is required.
+These validation commands read local JSON only. They do not fetch releases, start servers, contact an archive, create issues, enable schedules or change the supported-version matrix. The existing Linux checks also validate the inventory and untested example. No additional dependency is required.
 
 The committed example is **unexecuted and untested**. Complete results constructed inside unit tests are fictional inputs for testing the validator, not backend evidence.
 
@@ -118,13 +118,33 @@ Exit 0 means only `observed_sources_ok` within `discovery_state_only` scope, 1 m
 
 ## Owner-only manual workflow
 
-The [Backend compatibility discovery (dry run)](../../.github/workflows/backend-compatibility-dry-run.yml) workflow has only a manual trigger. From its reviewed `main` version, the maintainer selects **Actions → Backend compatibility discovery (dry run) → Run workflow → main**, then one backend. The default is Bichon. The assistant does not start or approve this run.
+The [Backend compatibility discovery](../../.github/workflows/backend-compatibility-dry-run.yml) workflow has only a manual trigger. From its reviewed `main` version, the maintainer selects **Actions → Backend compatibility discovery → Run workflow → main**, then a backend or **all** (the default). **Save validated public discovery history** defaults to off. The assistant does not start or approve this run.
 
 Both the job condition and Python runner require the original public repository/owner IDs, the owner actor and triggering account, `main`, and the first attempt. Private repositories, forks, other branches/accounts and reruns are refused. Retry with a new reviewed dispatch rather than rerunning an old attempt. A refusal names one fixed reason in the log: a discovery error code, one of the validator's fixed diagnostics, or only an error class; input values, paths and tokens are never printed. Checkout uses the run SHA without persisted credentials; the runner checks that the checkout matches that SHA before contacting GitHub. Only the predefined backend choices are accepted, with no input interpolated into shell commands.
 
-The job uses the allowlisted standard `ubuntu-24.04` runner, a five-minute timeout, one serialized concurrency group and a contents-read token. It references no configured environment/repository secrets and has no signing access, write permissions, schedules, caches, uploaded artifacts, state commits or issue publication. Output is a bounded summary of the selected backend, counts, fixed error codes and state-health status. It does not copy upstream titles, tags, prose, raw responses or tokens. Errors and state-health concerns fail the job.
+The discovery job uses the allowlisted standard `ubuntu-24.04` runner, a five-minute timeout, one serialized concurrency group and a contents-read token. It references no configured environment/repository secrets and has no signing or write access. Output is a bounded summary for each selected backend, counts, fixed error codes and state-health status. It does not copy upstream titles, tags, prose, raw responses or tokens. Errors and state-health concerns fail the discovery job.
 
-The selected source is assessed in memory for that run. The workflow does not save its next state or prove a continuously operating monitor; use reviewed durable state separately. Standard public-runner eligibility follows [GitHub's current billing rules](https://docs.github.com/en/billing/concepts/product-billing/github-actions); account paid-usage controls and recurring activation remain separate maintainer decisions.
+All three backend choices refer to public **GitHub release repositories**: Mail-Archiver, Open Archiver and Bichon Community. This discovers versions and metadata; actual mail API/adapter compatibility still requires separate disposable integration tests. No customer endpoint or archive credential is used. Standard public-runner eligibility follows [GitHub's current billing rules](https://docs.github.com/en/billing/concepts/product-billing/github-actions); account paid-usage controls and recurring activation remain separate maintainer decisions.
+
+## Durable public discovery history
+
+[state.py](../../tools/compatibility/state.py) reads reviewed history from the fixed `compatibility-state` branch in this public repository. Its root contains exactly one non-executable `backend-discovery-state.json` file. A missing branch starts a fresh, empty inventory-based state. Existing unexpected files, symlinks, malformed state, wrong blob identities or a nonpublic/wrong repository stop processing; the tool never replaces them with a guessed baseline. The ordinary application branch and its committed example seed are unchanged.
+
+By default, each manual discovery run reads that history and prepares an in-memory update without saving it. To save, the owner explicitly selects the boolean **Save validated public discovery history** input. A separate, guarded `persist` job then receives contents-write permission for up to two minutes. The discovery job remains contents-read. This is a repository-scoped token grant; the fixed state branch/path constraints are enforced by reviewed code, not branch-scoped credentials. No new PAT, configured secret, signing environment, issue writer, schedule, cache or uploaded artifact is introduced.
+
+The writer repeats the owner/public-repository/main/first-attempt/event-input and checkout checks. It requires the remote `main` SHA to still equal the reviewed run source. Only that run's selected backend set, inventory digest, original state head/content digest and next generation are accepted. A state transition must retain prior candidates, observation history, first-seen times and reporting acknowledgements; unselected sources cannot change. New candidates are unacknowledged, and fixture data cannot be published as live history.
+
+A bounded compressed/base64 proposal passes through GitHub job outputs and a fixed environment variable; it is never printed or uploaded as an artifact. This is transport encoding, not encryption: the schema admits only public discovery metadata. Encoded transfer is limited to 96 KiB, decoded proposal to 1 MiB and the persisted JSON file to 512 KiB, with existing depth/node limits also enforced. Invalid, replayed, wrong-run/source/inventory, future, truncated or over-15-minute-old proposals stop visibly. Missing output from a successful save-requesting reader fails publication rather than silently claiming a save.
+
+New history is an orphan state-only commit, then a dedicated branch reference; subsequent commits parent the expected prior state head. A final head comparison plus a non-forced reference update rejects concurrent forward updates. Branch creation conflicts also fail. The code never force-updates or targets `main`, other branches, application files or workflows. GitHub supplies the automation commit identity. No application build, compatibility promotion or release is performed.
+
+Valid source failures can also be saved when explicitly requested: their previous queues/successful heartbeats remain intact with a new fixed error record. The reader still fails the overall workflow, and a successful writer does not turn that failed poll green. Preparing or saving history never marks a proposed issue delivered. There is still no issue publication or recurring schedule.
+
+Mutation requests are not retried automatically. A failure can leave unreferenced Git objects, or an uncertain response after a reference update may mean the save completed. Inspect the state branch before starting a new reviewed dispatch; no token rotation, force update, history deletion or paid fallback is attempted. Local Git API tests simulate writes and concurrency; actual hosted read/save acceptance remains a separate owner-run check.
+
+```sh
+python3 -m unittest discover -s tools -p 'test_backend_durable_state.py'
+```
 
 Check the closed workflow policy locally:
 
@@ -133,4 +153,4 @@ python3 tools/compatibility/workflow.py --check-policy
 python3 -m unittest discover -s tools -p 'test_backend_discovery_health.py'
 ```
 
-The workflow uses JSON syntax, which is valid YAML, so the dependency-free policy checker can validate its complete structure. The existing Linux checks enforce the reviewed workflow shape and reject extra compatibility workflows, paid/self-hosted runners, write permissions, mutable actions, extra commands/inputs, cache/artifact steps or automatic triggers. Policy changes still require source review; this check is not protection against an unreviewed change to the policy itself. Host tests simulate the workflow boundary and do not substitute for the maintainer's first actual hosted run.
+The workflow uses JSON syntax, which is valid YAML, so the dependency-free policy checker can validate its complete structure. Existing Linux checks enforce the reviewed workflow shape and reject extra compatibility workflows, paid/self-hosted runners, write permission outside the single opt-in state writer, mutable actions, extra commands/inputs, cache/artifact steps or automatic triggers. Policy changes still require source review; this check is not protection against an unreviewed change to the policy itself. Host tests simulate the workflow boundary and do not substitute for a hosted run of the current source and selected mode.

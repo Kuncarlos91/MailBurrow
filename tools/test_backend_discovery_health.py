@@ -101,7 +101,7 @@ class HealthTests(unittest.TestCase):
 
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
-        self.env = {**workflow.CONTEXT, "GITHUB_SHA": "a" * 40, "GITHUB_TOKEN": "synthetic-sensitive-token"}
+        self.env = {**workflow.CONTEXT, "GITHUB_SHA": "a" * 40, "GITHUB_RUN_ID": "123", "GITHUB_TOKEN": "synthetic-sensitive-token"}
         self.event = {"repository": {"id": 1451770492, "private": False, "full_name": "Kuncarlos91/MailBurrow", "owner": {"id": 42720570}}, "sender": {"id": 42720570}, "inputs": {"backend": "bichon"}}
 
     def test_committed_policy_has_only_the_reviewed_public_read_only_job(self):
@@ -184,7 +184,8 @@ class WorkflowTests(unittest.TestCase):
             event_path, summary = Path(directory) / "event.json", Path(directory) / "summary.md"
             event_path.write_text(json.dumps(self.event))
             env = {**self.env, "GITHUB_EVENT_PATH": str(event_path), "GITHUB_STEP_SUMMARY": str(summary)}
-            with patch.object(discover, "GitHubSource", return_value=source), patch.object(discover, "write_state", side_effect=AssertionError("state written")), patch.object(workflow.subprocess, "run", return_value=SimpleNamespace(stdout="a" * 40)), contextlib.redirect_stdout(io.StringIO()):
+            snapshot = {"head": None, "state": metadata.load_json(seed)}
+            with patch.object(workflow.durable.StateStore, "read", return_value=snapshot), patch.object(discover, "GitHubSource", return_value=source), patch.object(discover, "write_state", side_effect=AssertionError("state written")), patch.object(workflow.subprocess, "run", return_value=SimpleNamespace(stdout="a" * 40)), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(workflow.run(env), 0)
             output = summary.read_text()
             self.assertIn("Candidates: 2", output)
@@ -211,7 +212,8 @@ class WorkflowTests(unittest.TestCase):
             event_path, summary = Path(directory) / "event.json", Path(directory) / "summary.md"
             event_path.write_text(json.dumps(self.event))
             env = {**self.env, "GITHUB_EVENT_PATH": str(event_path), "GITHUB_STEP_SUMMARY": str(summary)}
-            with patch.object(discover, "GitHubSource", return_value=source), patch.object(workflow.subprocess, "run", return_value=SimpleNamespace(stdout="a" * 40)), contextlib.redirect_stdout(io.StringIO()):
+            snapshot = {"head": None, "state": metadata.load_json(ROOT / "config/backend-discovery-state.json")}
+            with patch.object(workflow.durable.StateStore, "read", return_value=snapshot), patch.object(discover, "GitHubSource", return_value=source), patch.object(workflow.subprocess, "run", return_value=SimpleNamespace(stdout="a" * 40)), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(workflow.run(env), 1)
             self.assertIn("pagination_incomplete", summary.read_text())
             self.assertIn("attention_needed", summary.read_text())
