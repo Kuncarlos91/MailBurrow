@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
-from compatibility import discover, report, report_workflow, state, validate as metadata, workflow
+from compatibility import discover, monitor, report, report_workflow, state, validate as metadata, workflow
 from test_backend_durable_state import FakeGit, ENV, NOW, LATER
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -333,6 +333,7 @@ class ReportingPolicyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory); path=root/".github/workflows"; path.mkdir(parents=True)
             (path/workflow.WORKFLOW_NAME).write_text(json.dumps(workflow.expected_workflow()))
+            (path/monitor.WORKFLOW_NAME).write_text(json.dumps(monitor.expected_workflow()))
             for kind in ("preview_write","combined_write","default_publish","schedule","runner","command","upload"):
                 policy=report_workflow.expected_workflow()
                 if kind=="preview_write":policy["jobs"]["preview"]["permissions"]["contents"]="write"
