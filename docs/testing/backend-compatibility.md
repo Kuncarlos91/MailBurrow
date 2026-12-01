@@ -102,7 +102,7 @@ Limits are 20 pages of at most 100 releases per source, 200 total HTTP requests,
 
 Local state writes use an exclusive cooperative lock, a comparison against the originally loaded content digest, a flushed temporary file and atomic replacement. A stale writer is rejected, not merged over newer work. This is a local filesystem protocol, not a remote branch transaction. A crashed writer may leave a `.lock`: inspect it and confirm no writer remains before removing it manually. Do not remove another active writer's lock. Review and commit accepted real state in repository history when appropriate; Actions caches are not durable queue storage.
 
-There is no scheduled workflow, image provisioning, advisory watchdog or compatibility-matrix promotion. Issue publication is confined to the separate manual, explicit opt-in reporting workflow below. Manual dry-run results do not prove recurring monitor operation or notification delivery.
+There is no scheduled workflow, image provisioning, independently scheduled advisory watchdog or compatibility-matrix promotion. Issue publication is confined to the separate manual, explicit opt-in reporting workflow below. Manual dry-run results do not prove recurring monitor operation or notification delivery.
 
 ## State-health checks
 
@@ -153,7 +153,7 @@ python3 tools/compatibility/workflow.py --check-policy
 python3 -m unittest discover -s tools -p 'test_backend_discovery_health.py'
 ```
 
-Both compatibility workflows use JSON syntax, which is valid YAML, so the dependency-free policy checker can validate their complete structures. Existing Linux checks enforce both reviewed workflows and reject extra compatibility workflows, paid/self-hosted runners, permissions outside the explicitly gated writer stages, mutable actions, extra commands/inputs, cache/artifact steps or automatic triggers. Policy changes still require source review; this check is not protection against an unreviewed change to the policy itself. Host tests simulate the workflow boundary and do not substitute for a hosted run of the current source and selected mode.
+The three compatibility workflows use JSON syntax, which is valid YAML, so the dependency-free policy checker can validate their complete structures. Existing Linux checks enforce all three reviewed workflows and reject extra compatibility workflows, paid/self-hosted runners, permissions outside the explicitly gated writer stages, mutable actions, extra commands/inputs, cache/artifact steps or automatic triggers. Policy changes still require source review; this check is not protection against an unreviewed change to the policy itself. Host tests simulate the workflow boundary and do not substitute for a hosted run of the current source and selected mode.
 
 
 ## One-candidate manual reporting
@@ -184,5 +184,29 @@ GitHub issue writes and Git state writes are separate API transactions. There is
 
 ```sh
 python3 -m unittest discover -s tools -p 'test_backend_release_reporting.py'
+python3 tools/compatibility/workflow.py --check-policy
+```
+
+
+## Read-only advisory and monitor-health snapshot
+
+[Backend compatibility health](../../.github/workflows/backend-compatibility-monitor.yml) runs [monitor.py](../../tools/compatibility/monitor.py) manually on reviewed main. Choose one backend or **all** (default) using **Actions → Backend compatibility health → Run workflow**. The same owner/public-repository/main/first-attempt/checkout guards apply. It has one standard Ubuntu 24.04 job, a five-minute timeout, contents-read/actions-read permissions and the same concurrency group as discovery/reporting. It has no publication input, writer job, secret, signing access, schedule, artifact upload or cache. The assistant does not dispatch or approve it.
+
+The report combines saved [discovery-state health](#state-health-checks), the availability of the three manual compatibility workflows, and a fresh published-advisory snapshot from each selected backend's fixed public repository. Actions-read permits only the workflow-metadata reads used here; no dispatch, enable/disable, rerun, logs or artifact API is called. A disabled/missing/malformed/unavailable workflow becomes a visible health concern; no schedule is expected because recurring monitoring remains disabled by design.
+
+[advisories.py](../../tools/compatibility/advisories.py) uses GitHub's [published repository advisory API](https://docs.github.com/en/rest/security-advisories/repository-advisories#list-repository-security-advisories), with `state=published`. It first verifies the allowlisted upstream repository is public and matches its expected name. Draft/closed/unpublished records, wrong-repository URLs, malformed identities and future timestamps are refused before their content can reach the report. A 404, authentication/rate-limit error, exhausted budget or malformed/incomplete feed is a failure, never an empty successful result. Other selected sources still report independently.
+
+Pagination uses documented `after` cursors from bounded Link headers, not release-style page numbers. A next-link must identify `api.github.com`, the expected owner/repository route or its verified numeric repository alias, and the exact published/per-page/sort/direction controls. Only the opaque cursor is extracted; requests are reconstructed on the allowlisted route and never follow the returned URL. Repeated IDs/cursors, empty continuation pages, a full page without a next cursor, more than five pages or more than 200 records per backend fail closed. Headers are capped at 8 KiB/16 Link fields. The existing byte/request/deadline/TLS/no-redirect transport bounds apply; only short bounded GET rate-limit retries are allowed.
+
+Normalized observations expose GHSA/CVE identity, severity, publication/update/withdrawal times, affected-entry count, metadata completeness and a metadata hash. Package/range/patch fields are treated as opaque, bounded metadata for hashing; no version-range matching or edition applicability is inferred. Raw titles, descriptions, package/range text, authors and response URLs are not retained in the normalized result or rendered. Public advisory links are constructed from the allowlisted repository and validated GHSA ID. Missing ranges or unknown severity require review, and withdrawal is recorded without automatically resolving an alert. Every observed advisory remains `review_required`.
+
+The summary displays at most ten advisory IDs per source, with total counts and a visible truncation notice; every normalized observation still contributes to the signal. An empty published feed means only that the inspected repository endpoint returned no advisories. Unpublished advisories, disclosures elsewhere, global/package databases and other editions are outside this coverage. Neither `observed_checks_ok` nor successful HTTP reads establish vulnerability absence, affected-version safety or mail API compatibility.
+
+Stale/future/fixture/error discovery state, overdue reports, non-live advisory data, advisory-source failures, advisory review or unavailable workflows produce `attention_needed` and a failed job. Otherwise it reports `observed_checks_ok` within its limited snapshot scope. A stable proposal key, `backend-compatibility-monitor-health`, and fingerprint summarize meaningful observed signals; check time and ordinary heartbeat age do not churn that fingerprint before a health threshold changes. The proposed action is `create_or_update` or `none`, always with `published=false`. Fixed diagnostics and bounded public summaries avoid raw response/error output.
+
+This stage does **not** save advisory history, compare against a durable prior advisory snapshot, create/update a health issue, acknowledge alerts, verify notification arrival or run a scheduled watchdog. Advisory observations and the proposal exist only in the current check/summary. Deterministic proposal identity is groundwork for later deduplication, not proof of incident delivery. Existing discovery state, candidate issue acknowledgements and supported-server claims remain unchanged. Before recurring activation, complete the remaining advisory-history/alert/delivery acceptance and effective paid-usage controls.
+
+```sh
+python3 -m unittest discover -s tools -p 'test_backend_monitor.py'
 python3 tools/compatibility/workflow.py --check-policy
 ```

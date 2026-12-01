@@ -211,6 +211,7 @@ class GitHubSource:
         self.opener = build_opener(_NoRedirect())
         self.requests = 0
         self.deadline = time.monotonic() + 180
+        self.last_link = None
 
     def _get(self, backend, suffix):
         # Neither release text nor URLs supplied by an API response choose a host.
@@ -220,6 +221,7 @@ class GitHubSource:
 
     def _request(self, method, path, payload=None):
         """Shared bounded transport; callers enforce their own closed route policy."""
+        self.last_link = None
         data = None if payload is None else json.dumps(payload).encode("utf-8")
         if data is not None and len(data) > metadata.MAX_BYTES:
             raise DiscoveryError("malformed_response")
@@ -245,7 +247,17 @@ class GitHubSource:
                         if total > metadata.MAX_BYTES:
                             raise DiscoveryError("malformed_response")
                         chunks.append(chunk)
-                    return metadata.decode_json(b"".join(chunks))
+                    value = metadata.decode_json(b"".join(chunks))
+                    if getattr(self, "capture_links", False):
+                        headers = response.headers
+                        links = headers.get_all("Link", []) if hasattr(headers, "get_all") else [headers.get("Link", "")]
+                        if len(links) > 16 or not all(isinstance(link, str) for link in links):
+                            raise DiscoveryError("malformed_response")
+                        link = ",".join(links)
+                        if len(link) > 8192:
+                            raise DiscoveryError("malformed_response")
+                        self.last_link = link
+                    return value
             except HTTPError as error:
                 # Retry only a short provider-requested delay, then defer visibly.
                 delay = error.headers.get("Retry-After", "")
