@@ -1,0 +1,61 @@
+{
+  "backend_id": "bichon",
+  "input_digest": null,
+  "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+  "kind": "openapi_structural_projection",
+  "operations": [
+    {
+      "facts": {},
+      "id": "accounts",
+      "unknown": [
+        "schema_unavailable"
+      ]
+    },
+    {
+      "facts": {},
+      "id": "folders",
+      "unknown": [
+        "schema_unavailable"
+      ]
+    },
+    {
+      "facts": {},
+      "id": "browse",
+      "unknown": [
+        "schema_unavailable"
+      ]
+    },
+    {
+      "facts": {},
+      "id": "search",
+      "unknown": [
+        "schema_unavailable"
+      ]
+    },
+    {
+      "facts": {},
+      "id": "message",
+      "unknown": [
+        "schema_unavailable"
+      ]
+    },
+    {
+      "facts": {},
+      "id": "message_content",
+      "unknown": [
+        "schema_unavailable"
+      ]
+    },
+    {
+      "facts": {},
+      "id": "attachment",
+      "unknown": [
+        "schema_unavailable"
+      ]
+    }
+  ],
+  "profile_digest": "sha256:c4b29d6118f9e21bf139a333d15356c5f0dabd1657f3edab78fa314a4e543222",
+  "projection_digest": "sha256:940c911b46ba824036a778e88aa3b20ec5609c993b91d1724f42b2efbd6499c6",
+  "provenance": "unavailable",
+  "schema_version": 1
+}

@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "backends": [
+    {
+      "backend_id": "mail-archiver",
+      "version": "2611.2",
+      "source_commit": "d236968bcc55818d483064c81d45acd2d91ebf50",
+      "source_path": "doc/assets/openapi-v1.json",
+      "source_digest": "sha256:3b72eadb562bda3aaa7c189b5bed160c209f045276ea77f27a20ec29b2450c4c",
+      "schema_prefix": "",
+      "response_fields": {
+        "accounts": [
+          "[].id",
+          "[].emailAddress"
+        ],
+        "folders": [
+          "[].name",
+          "[].fullPath",
+          "[].totalCount",
+          "[].children"
+        ],
+        "browse": [
+          "items[].id",
+          "page",
+          "totalPages",
+          "totalItems"
+        ],
+        "search": [
+          "items[].id",
+          "page",
+          "totalPages",
+          "totalItems"
+        ],
+        "message": [
+          "htmlBody",
+          "textBody",
+          "attachments"
+        ],
+        "attachment": [],
+        "stats": [
+          "emails",
+          "accounts",
+          "attachments"
+        ]
+      },
+      "source_reference": "https://github.com/s1t5/mail-archiver/blob/d236968bcc55818d483064c81d45acd2d91ebf50/doc/assets/openapi-v1.json"
+    },
+    {
+      "backend_id": "open-archiver",
+      "version": "0.6.2",
+      "source_commit": "1903f17ef46296d41265ea4769086e32b13d9af9",
+      "source_path": "docs/api/openapi.json",
+      "source_digest": "sha256:e225067b6ea059d8ba0fa7253950d7ee191a8d1d9ed32553d66cf76177d0a371",
+      "schema_prefix": "/api",
+      "response_fields": {
+        "accounts": [
+          "[].id",
+          "[].preserveOriginalFile"
+        ],
+        "browse": [
+          "items[].id",
+          "total",
+          "page",
+          "limit"
+        ],
+        "search": [
+          "hits[].id",
+          "hits[].timestamp",
+          "total",
+          "page",
+          "limit"
+        ],
+        "message": [
+          "raw.data",
+          "attachments",
+          "ingestionSourceId"
+        ],
+        "attachment": []
+      },
+      "source_reference": "https://github.com/LogicLabs-OU/OpenArchiver/blob/1903f17ef46296d41265ea4769086e32b13d9af9/docs/api/openapi.json"
+    },
+    {
+      "backend_id": "bichon",
+      "version": "2.4.2",
+      "source_commit": "9336676dfde8145e8d78a7a0afd5a95a9093541c",
+      "source_path": "crates/server/src/rest/api/mod.rs",
+      "source_digest": null,
+      "schema_prefix": "",
+      "response_fields": {
+        "accounts": [
+          "[].id"
+        ],
+        "folders": [
+          "status",
+          "mailboxes[].id",
+          "mailboxes[].account_id",
+          "mailboxes[].name",
+          "mailboxes[].exists"
+        ],
+        "browse": [
+          "items[].id",
+          "items[].account_id",
+          "total_items"
+        ],
+        "search": [
+          "items[].id",
+          "items[].account_id",
+          "total_items"
+        ],
+        "message": [
+          "id",
+          "account_id"
+        ],
+        "message_content": [
+          "html",
+          "text",
+          "attachments[].inline",
+          "attachments[].content_hash",
+          "attachments[].size"
+        ],
+        "attachment": []
+      },
+      "source_reference": "https://github.com/rustmailer/bichon/blob/9336676dfde8145e8d78a7a0afd5a95a9093541c/crates/server/src/rest/api/mod.rs"
+    }
+  ]
+}

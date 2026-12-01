@@ -20,6 +20,8 @@ The committed example is **unexecuted and untested**. Complete results construct
 
 ## Inventory fields
 
+See [offline API contract comparison](#offline-api-contract-comparison) for the separate structural projection/comparison tool. It does not resolve this inventory's live execution or complete-contract identity requirements.
+
 The structural contract is [backend-compatibility.schema.json](../../config/backend-compatibility.schema.json). Schema version 1 requires all three known backends once, their reviewed edition and discovery repository, a public release-matrix reference, release and adapter commits, platform scope and known limitations.
 
 Each backend also records:
@@ -269,3 +271,44 @@ An attention result leaves preview and the overall workflow failed even when iss
 python3 -m unittest discover -s tools -p 'test_backend_health_incidents.py'
 python3 tools/compatibility/workflow.py --check-policy
 ```
+
+## Offline API contract comparison
+
+[contracts.py](../../tools/compatibility/contracts.py) reads local OpenAPI 3.0/3.1 **JSON** and compares only the operations in the inventory. It uses Python's standard library and performs no network access, schema download, upstream code execution, server provisioning, issue/state write or workflow dispatch. YAML input is refused; convert only reviewed public schemas separately. Existing Python test discovery runs the synthetic comparator regressions; no workflow or schedule is added.
+
+[Profiles](../../config/backend-contract-profiles.json) pin reviewed release source commits, source paths/input SHA-256, explicit path mappings and consumed response-field names. The bundled projections contain structural facts and digests, without copying raw exports, upstream implementation, descriptions, examples, enum literals, defaults or pattern strings. Snapshot metadata binds the profile/inventory/input hashes and recomputes its own projection digest. These hashes identify reviewed inputs; they are not signatures or independent proof of provenance for edited metadata. Direct source review remains necessary.
+
+| Backend | Reviewed source | Bundled projection | Current schema coverage gaps |
+| --- | --- | --- | --- |
+| Mail-Archiver 2611.2 | [`doc/assets/openapi-v1.json` at `d236968`](https://github.com/s1t5/mail-archiver/blob/d236968bcc55818d483064c81d45acd2d91ebf50/doc/assets/openapi-v1.json) | [Mail-Archiver](../../config/backend-contracts/mail-archiver.json) | Recursive folders are bounded rather than expanded indefinitely; the attachment 200 response omits content/schema. The attachments statistics field is documented |
+| Open Archiver 0.6.2 | [`docs/api/openapi.json` at `1903f17`](https://github.com/LogicLabs-OU/OpenArchiver/blob/1903f17ef46296d41265ea4769086e32b13d9af9/docs/api/openapi.json) | [Open Archiver](../../config/backend-contracts/open-archiver.json) | Missing consumed preserve-original policy and raw message fields; generic search hits lack consumed field detail |
+| Bichon 2.4.2 Community | [Generated service declaration at `9336676`](https://github.com/rustmailer/bichon/blob/9336676dfde8145e8d78a7a0afd5a95a9093541c/crates/server/src/rest/api/mod.rs) | [Bichon](../../config/backend-contracts/bichon.json) | No committed schema export was found at this revision; all seven operation IDs remain explicitly unavailable. No synthetic schema is presented as upstream evidence |
+
+Open Archiver's reviewed schema uses `/v1/...`, while the app uses `/api/v1/...` through its [frontend proxy](https://github.com/LogicLabs-OU/OpenArchiver/blob/1903f17ef46296d41265ea4769086e32b13d9af9/packages/frontend/src/routes/api/%5B...slug%5D/%2Bserver.ts). Its profile explicitly adds `/api` for comparison. No schema-provided server URL is fetched or treated as a deployment instruction. Path placeholders are matched by position, so renaming `{id}` alone does not imply a changed URL.
+
+From the repository root:
+
+```sh
+# Reports all three bundled baselines; exit 1 is expected for the gaps above.
+python3 tools/compatibility/contracts.py baselines
+
+# Extract a bounded structural projection from a reviewed public local file.
+python3 tools/compatibility/contracts.py extract --backend mail-archiver --input /tmp/reviewed-schema.json
+
+# Compare a local candidate with its bundled baseline.
+python3 tools/compatibility/contracts.py compare --backend mail-archiver --input /tmp/candidate-schema.json
+
+# Or explicitly compare two local raw schemas, including synthetic fixtures.
+python3 tools/compatibility/contracts.py compare --backend bichon --baseline /tmp/baseline-schema.json --input /tmp/candidate-schema.json
+python3 -m unittest discover -s tools -p 'test_backend_contracts.py'
+```
+
+`extract` writes normalized JSON to stdout only; it does not overwrite a file. It includes structural field identifiers, so use reviewed public schema files, never customer exports. Candidate bytes matching a pinned source digest are labelled `reviewed_source`; different bytes are `local_unverified`, and missing bundled schemas are `unavailable`. These labels do not certify correctness, licensing/privacy review or an installed server's behavior.
+
+The comparator distinguishes request acceptance from response guarantees: newly required inputs, narrowed request types/enums/bounds, removed response fields/guarantees and widened response types/enums/bounds can be potential breaking signals. Changed auth alternatives/headers/scopes are flagged. Optional new query/header/cookie parameters are additive. New response fields, formats/patterns/defaults, documentation, serialization, error envelopes and headers require review rather than implying harmlessness. The tool hashes pattern strings without executing them. Classification is conservative and may require human interpretation; it is not a full JSON Schema inclusion solver.
+
+Every report contains `compatibility: untested` and `requires_live_tests: true`. Outcomes are `potential_breaking`, `review_required`, `additive` or `no_structural_change`; the last two describe observed structure only. Missing schema/operation/consumed fields, unsupported vocabulary, recursive references and unbounded objects keep review visible even when the two inputs are identical. Changes to unrelated admin routes or examples do not churn selected operations. Absence of a committed document or a documentation gap does not prove a server regression.
+
+Inputs are bounded to 1 MiB, depth 40 and 20,000 JSON nodes; duplicate members/nonfinite numbers and malformed roots are refused. Only same-document `#/components/...` references in the supported schema/parameter/body/response/security/header containers are permitted, with bounded dereferencing/expansion. No URL/file reference or external example is fetched. Schemas that cannot be fully expanded remain unknown; invalid/missing references are refused. Limits are 24 expansion levels, a 12,000-node expansion budget and 4,000 facts per operation, 128 findings per comparison and 512 KiB normalized output. Capacity exhaustion fails without silently dropping findings.
+
+Reports use fixed operation IDs/reason codes and hashed change locations, not raw upstream prose or values. CLI exit 0 means extraction or an additive/unchanged structural comparison; exit 1 means review/potential breaking signals; exit 2 means refused input. The baseline command intentionally exits 1 today for documented gaps. Nothing advances a release queue, advisory review, support matrix, execution identity or complete-contract digest. Source/fixture fallbacks, generated Bichon schema capture, role/isolation/semantic checks and actual Dart-adapter/live-server tests remain separate requirements.
