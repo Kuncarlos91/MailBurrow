@@ -94,7 +94,7 @@ Candidate identity is backend + reviewed edition + numeric release ID. One candi
 
 The live reader does not yet obtain image identities. Injected snapshots can exercise observed digest changes, but those inputs are labelled fixture data. A resolved digest alone does not establish safe execution or compatibility.
 
-Discovery and report delivery are separate. Every newly discovered candidate starts with no issue number and no reported fingerprint. Preparing a proposal never marks it delivered. If a later reviewed reporting integration supplies an issue number and acknowledged observation, unchanged polls need no new proposal; changed observations prepare an update to that same issue. This tool itself contains no remote issue writer or acknowledgement command. It never removes a candidate because a release disappears from a later poll.
+Discovery and report delivery are separate. Every newly discovered candidate starts with no issue number and no reported fingerprint. Preparing a proposal never marks it delivered. The separate owner-operated reporting workflow can supply a verified issue number and acknowledged observation; unchanged polls then need no new proposal, while changed observations prepare an update to that same issue. The discovery tool itself contains no remote issue writer or acknowledgement command. It never removes a candidate because a release disappears from a later poll.
 
 Successful polls advance a heartbeat even when no release is found. An incomplete/malformed page, authentication/rate-limit error or exhausted resource budget leaves that source's earlier queue and successful heartbeat unchanged and records a fixed failure code. Other successfully scanned sources can advance independently. The process exits with failure if any selected source failed, rather than reporting “no updates.” Existing pending proposals can still appear in a failed-poll report; inspect its per-source errors and timestamps.
 
@@ -102,7 +102,7 @@ Limits are 20 pages of at most 100 releases per source, 200 total HTTP requests,
 
 Local state writes use an exclusive cooperative lock, a comparison against the originally loaded content digest, a flushed temporary file and atomic replacement. A stale writer is rejected, not merged over newer work. This is a local filesystem protocol, not a remote branch transaction. A crashed writer may leave a `.lock`: inspect it and confirm no writer remains before removing it manually. Do not remove another active writer's lock. Review and commit accepted real state in repository history when appropriate; Actions caches are not durable queue storage.
 
-There is no scheduled workflow, image provisioning, issue publication, advisory watchdog or compatibility-matrix promotion in this implementation. Manual dry-run results do not prove recurring monitor operation or notification delivery.
+There is no scheduled workflow, image provisioning, advisory watchdog or compatibility-matrix promotion. Issue publication is confined to the separate manual, explicit opt-in reporting workflow below. Manual dry-run results do not prove recurring monitor operation or notification delivery.
 
 ## State-health checks
 
@@ -138,7 +138,7 @@ A bounded compressed/base64 proposal passes through GitHub job outputs and a fix
 
 New history is an orphan state-only commit, then a dedicated branch reference; subsequent commits parent the expected prior state head. A final head comparison plus a non-forced reference update rejects concurrent forward updates. Branch creation conflicts also fail. The code never force-updates or targets `main`, other branches, application files or workflows. GitHub supplies the automation commit identity. No application build, compatibility promotion or release is performed.
 
-Valid source failures can also be saved when explicitly requested: their previous queues/successful heartbeats remain intact with a new fixed error record. The reader still fails the overall workflow, and a successful writer does not turn that failed poll green. Preparing or saving history never marks a proposed issue delivered. There is still no issue publication or recurring schedule.
+Valid source failures can also be saved when explicitly requested: their previous queues/successful heartbeats remain intact with a new fixed error record. The reader still fails the overall workflow, and a successful writer does not turn that failed poll green. Preparing or saving history never marks a proposed issue delivered. Discovery performs no issue publication. A separate reporting workflow is described below; neither workflow has a recurring schedule.
 
 Mutation requests are not retried automatically. A failure can leave unreferenced Git objects, or an uncertain response after a reference update may mean the save completed. Inspect the state branch before starting a new reviewed dispatch; no token rotation, force update, history deletion or paid fallback is attempted. Local Git API tests simulate writes and concurrency; actual hosted read/save acceptance remains a separate owner-run check.
 
@@ -153,4 +153,36 @@ python3 tools/compatibility/workflow.py --check-policy
 python3 -m unittest discover -s tools -p 'test_backend_discovery_health.py'
 ```
 
-The workflow uses JSON syntax, which is valid YAML, so the dependency-free policy checker can validate its complete structure. Existing Linux checks enforce the reviewed workflow shape and reject extra compatibility workflows, paid/self-hosted runners, write permission outside the single opt-in state writer, mutable actions, extra commands/inputs, cache/artifact steps or automatic triggers. Policy changes still require source review; this check is not protection against an unreviewed change to the policy itself. Host tests simulate the workflow boundary and do not substitute for a hosted run of the current source and selected mode.
+Both compatibility workflows use JSON syntax, which is valid YAML, so the dependency-free policy checker can validate their complete structures. Existing Linux checks enforce both reviewed workflows and reject extra compatibility workflows, paid/self-hosted runners, permissions outside the explicitly gated writer stages, mutable actions, extra commands/inputs, cache/artifact steps or automatic triggers. Policy changes still require source review; this check is not protection against an unreviewed change to the policy itself. Host tests simulate the workflow boundary and do not substitute for a hosted run of the current source and selected mode.
+
+
+## One-candidate manual reporting
+
+[Backend compatibility report](../../.github/workflows/backend-compatibility-report.yml), implemented by [report_workflow.py](../../tools/compatibility/report_workflow.py) and [report.py](../../tools/compatibility/report.py), is separate from discovery. It supports Mail-Archiver, Open Archiver and Bichon, one selected backend and **one exact numeric upstream release ID** per dispatch. The ID comes from that backend's candidates in the [saved public state](https://github.com/Kuncarlos91/MailBurrow/blob/compatibility-state/backend-discovery-state.json); it is different from a version tag or issue number. It never drains the historical backlog in one run.
+
+From reviewed main, choose **Actions → Backend compatibility report → Run workflow → main**, select the backend, enter its saved release ID, and leave **Publish or recover this one managed issue and acknowledge verified delivery** off. This default preview reads saved state and renders the exact proposed public issue without posting or acknowledging anything. It requires a live-origin successful source poll less than 48 hours old, no source error, and the selected release seen in that latest poll. Refresh discovery first if this check fails. Fixture data, missing releases, stale/future polls and arbitrary URLs/identifiers are refused. The assistant does not dispatch or approve the workflow.
+
+After reviewing the preview, the owner may start a **new** first-attempt dispatch on reviewed main with the same backend/ID and explicitly enable publication. Reruns, other actors/branches/repos and private repositories are refused by the same ID/event/checkout guards as discovery. No input is interpolated into shell commands. Both workflows share one non-cancelling repository concurrency group.
+
+| Stage | Repository token permissions | Maximum time | Role |
+| --- | --- | --- | --- |
+| Preview | contents read | 2 minutes | Validate the saved candidate; render one issue and a bounded plan |
+| Report, explicit opt-in | contents read, issues write | 3 minutes | Create, update or recover one managed issue; read it back and produce a receipt |
+| Acknowledge, after a successful opted-in report | contents write, issues read | 2 minutes | Independently verify that issue and persist only the selected reporting binding plus state generation |
+
+These are repository-scoped grants. Reviewed route/payload checks restrict issue writes to this repository's issue title/body and state writes to the existing fixed data branch/path. No job combines issue-write and contents-write permission. Checkout never persists credentials; actions remain pinned, runners standard public Linux, and no secret, signing environment, cache, artifact upload, upstream execution or schedule is introduced.
+
+Issue identity is the backend/edition/release ID marker, with a fixed normalized title. The body includes validated tag/pin/digest fields, public upstream and run references, and an explicit **untested** status. Raw upstream titles, prose and response URLs never become issue content. The issue neither promotes support nor represents a mail API/Dart-adapter compatibility result. No assignee, comment, label, close or reopen operation is performed.
+
+Before any issue mutation, the reporter completely enumerates open and closed repository issues, including potential marker/title collisions. It allows at most 20 pages of 100 records and refuses incomplete, malformed or repeated pages. More than one match, a non-automation author, a PR, a wrong repository, a closed/locked issue, a missing previously bound issue, or an edited managed title/body stops visibly. It verifies the canonical body against known observation history before updating the same issue. Put human context in issue comments; the automation manages the title/body only.
+
+A successful report is read back before emitting a receipt. The separate acknowledgement job re-reads the issue with issues-read permission and checks identity, automation author, canonical body, selected observation and body digest. It binds the same run/attempt, source, inventory, selected candidate, original state head/content digest and 15-minute plan lifetime. Missing, tampered, stale or wrong-run output fails rather than claiming delivery. Public base64 plans/receipts are capped at 16 KiB each and can appear in GitHub environment logs; they contain no credentials, customer mail or private endpoints.
+
+Only after that proof can the acknowledgement advance the state generation and selected candidate's issue number/reported fingerprint. Candidate data, observations, other reporting entries and poll timestamps are preserved. It reuses the fixed one-file state tree and non-forced head/content comparison. The discovery job still cannot acknowledge reports. Repeating an unchanged, already acknowledged report is a no-op. If a prior publication succeeded but acknowledgement failed, a fresh owner dispatch can find and verify that issue before acknowledging it, without posting another one. Changed metadata updates the existing managed issue and acknowledges only the verified current observation.
+
+GitHub issue writes and Git state writes are separate API transactions. There is no atomic issue uniqueness or title/body compare-and-swap API: serialization, full scans and pre-write checks prevent duplicates from this normal workflow, but cannot guarantee uniqueness or preserve simultaneous external edits against other writers. Mutation requests are never retried automatically. On a timeout, cancellation, rejected response or acknowledgement failure, inspect the managed issue and state before another dispatch; an issue/reference update may already have completed. Do not blindly repeat a create, remove markers or force state. The unacknowledged queue stays visible until verified acknowledgement. Hosted creation, update, recovery and notification delivery remain owner-run acceptance checks; local simulated API tests do not establish them.
+
+```sh
+python3 -m unittest discover -s tools -p 'test_backend_release_reporting.py'
+python3 tools/compatibility/workflow.py --check-policy
+```

@@ -55,13 +55,19 @@ def expected_workflow():
 
 
 def check_policy(root=metadata.ROOT):
+    if __package__:
+        from . import report_workflow
+    else:
+        from compatibility import report_workflow
     directory = Path(root) / ".github/workflows"
     files = list(directory.glob("backend-compatibility-*"))
-    metadata.require({path.name for path in files} == {WORKFLOW_NAME}, "Unreviewed compatibility workflow")
-    actual = metadata.load_json(directory / WORKFLOW_NAME)
-    # Canonical comparison also refuses type coercions, extra fields, different
-    # shell commands, caching, publishing, secrets, schedules and larger runners.
-    metadata.require(discover.digest(actual) == discover.digest(expected_workflow()), "Compatibility workflow policy changed")
+    expected = {WORKFLOW_NAME: expected_workflow(), report_workflow.WORKFLOW_NAME: report_workflow.expected_workflow()}
+    metadata.require({path.name for path in files} == set(expected), "Unreviewed compatibility workflow")
+    # Canonical comparison refuses type coercions, extra fields and unreviewed
+    # commands, permissions, storage, secrets, triggers or runner changes.
+    for name, policy in expected.items():
+        actual = metadata.load_json(directory / name)
+        metadata.require(discover.digest(actual) == discover.digest(policy), "Compatibility workflow policy changed")
 
 
 def authorize(environment, event):
