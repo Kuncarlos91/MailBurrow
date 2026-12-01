@@ -1,0 +1,4039 @@
+{
+  "generation": 1,
+  "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+  "schema_version": 1,
+  "sources": [
+    {
+      "backend_id": "mail-archiver",
+      "candidates": [
+        {
+          "current_fingerprint": "sha256:7ba3370a7939eb9b223267f7792ac4a9ae74ea274648df56a19679386e7c24b0",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:232420355",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:7ba3370a7939eb9b223267f7792ac4a9ae74ea274648df56a19679386e7c24b0",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:1f0b4a09aeb2239c424b84013c6619934b0dae4b2d90a17edaea6839ebda11ac",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "8f0f06498770cc0ab8c566bb06ee3013a5855057"
+              },
+              "tag": "2507.1"
+            }
+          ],
+          "release_id": 232420355,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:bd68559108de5d102303018de3f136b0c5ef15ba24b6a6c29b547466e3ac41bd",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:232421325",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:bd68559108de5d102303018de3f136b0c5ef15ba24b6a6c29b547466e3ac41bd",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:2ee97ca83e02fa144099fea99ebecbdacad9abf2b7f57a123c472e8139b908b3",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "08053f27f4a07b5383498a5781127af2f53fa0cd"
+              },
+              "tag": "2507.2"
+            }
+          ],
+          "release_id": 232421325,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:b08b608d81d574a1562cc3e405afe77ecab8f2c9957a274aa2f3a80aeda53b73",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:232464665",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:b08b608d81d574a1562cc3e405afe77ecab8f2c9957a274aa2f3a80aeda53b73",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:7ae2f058448a710d82d9f1d54ab7a7613fd0010869e75230c5b7201bf1ff5715",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "0bc1387200b59292a41a635416b812ff553c76cd"
+              },
+              "tag": "2507.3"
+            }
+          ],
+          "release_id": 232464665,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:b649c2f0433cb9d59d6b9769daebe0e8ace7d42c6d8d584cae48c526400cfc49",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:233500707",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:b649c2f0433cb9d59d6b9769daebe0e8ace7d42c6d8d584cae48c526400cfc49",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:e73b55b267aa7596402b469dd0ab1c83df4f607d2965b4e1949464b2a8e26d33",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "1e63151fb7e9e84b796e8027a3b0aff0559077d7"
+              },
+              "tag": "2507.4"
+            }
+          ],
+          "release_id": 233500707,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:5f3670dde0fb94218319d698420b9ba87f0ee3c0492c2f165e8feb3f99c7b379",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:234585504",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:5f3670dde0fb94218319d698420b9ba87f0ee3c0492c2f165e8feb3f99c7b379",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:c513929b7e9ccfb735a782a36a6c5816e32ec2eacd4e8fe8d95bd3b692cbb154",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "3ba9423f7e56debc9ca14eca3a4a2f28643069df"
+              },
+              "tag": "2507.5"
+            }
+          ],
+          "release_id": 234585504,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:5437df9cc069ce59cc1e73b950b4c700028e48d5ccec7ffd731d701924ce1c6d",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:238283040",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:5437df9cc069ce59cc1e73b950b4c700028e48d5ccec7ffd731d701924ce1c6d",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:0c9f33656d20daf48d907cf4ac53b31b18f626b05a41b7daa2e1792cc146b886",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "b0ce139def973e0fec26708b4c96911c5de044fa"
+              },
+              "tag": "2508.1"
+            }
+          ],
+          "release_id": 238283040,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:efdf56b531df4cca264e933f41e98f81ed0ba2ae08183395468577fe6f2edc2b",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:238766582",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:efdf56b531df4cca264e933f41e98f81ed0ba2ae08183395468577fe6f2edc2b",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:988fbbd2ec3d0b3266a61c2599c61310341516831a52ead22ef75c7803ea8e63",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "94b000f2ff0b8a0c10773f836b368248c75b4dee"
+              },
+              "tag": "2508.2"
+            }
+          ],
+          "release_id": 238766582,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:a494679c9c9355eb01dc6aac38ae9ba9bfebcbc94b43f9a546207fed7e465ace",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:239357767",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:a494679c9c9355eb01dc6aac38ae9ba9bfebcbc94b43f9a546207fed7e465ace",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:67c79c6d2c22dd109f3781e8d65f1f6ad1e271e0ba0fb15435cf743e39499dce",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "590f63c01731ae08f062d4114adac81a8c66c74e"
+              },
+              "tag": "2508.3"
+            }
+          ],
+          "release_id": 239357767,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:5e98378c8445c669362bba71117eb9b7f9c1d446a386b37b95a5b0d07751ab75",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:240895616",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:5e98378c8445c669362bba71117eb9b7f9c1d446a386b37b95a5b0d07751ab75",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:6fed819b8248aeb6612f6f802c3d291f098e8e0ce9745621b70e62a78df353be",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "31869f432cb1e6e80316d774e96b204217b44a85"
+              },
+              "tag": "2508.4"
+            }
+          ],
+          "release_id": 240895616,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:a78e12d8f7eb6af9b1ee8d30cc7e66573db35e296525a0c56f96d47e773227de",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:241113692",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:a78e12d8f7eb6af9b1ee8d30cc7e66573db35e296525a0c56f96d47e773227de",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:ca6f56502759ae37a3cc2cb791658dd83759fce7cb0f85c70574d4abd1109124",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "56bd2340c927daf944183cdcc031c4b31b6e59a9"
+              },
+              "tag": "2508.5"
+            }
+          ],
+          "release_id": 241113692,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:04b96746fbcfe20c2898c9ae2ffebf2d54f6b0e2b4ac0995248ce321ca5d56c0",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:241794921",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:04b96746fbcfe20c2898c9ae2ffebf2d54f6b0e2b4ac0995248ce321ca5d56c0",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:39f6bf3d0423bfada06446c86f5cee23730a3c7c6c56635adda4a082baaecfe9",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "09f4c0d62aa6b10e0e9cf87d716352290f554a0f"
+              },
+              "tag": "2508.6"
+            }
+          ],
+          "release_id": 241794921,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:6831c9dd8e48f1a4218de95891d1edc6a6ed5440a5093a80e9cc496b8d1880b0",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:242584305",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:6831c9dd8e48f1a4218de95891d1edc6a6ed5440a5093a80e9cc496b8d1880b0",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:554de9e94bedfad0d838822a6965a086a0ec941aa1928e5cd9b39e357d963681",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "08c7122e03776b527d4dfe82d4eac1641831b219"
+              },
+              "tag": "2508.7"
+            }
+          ],
+          "release_id": 242584305,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:44f734d46dfd0519036307a078e869f8833b5863571c7b78508c5ff2d7255c6d",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:243148379",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:44f734d46dfd0519036307a078e869f8833b5863571c7b78508c5ff2d7255c6d",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:afb92749b786dbf6dfa548c438d799ce886b1c88992046724a84dc5b740f015f",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "de200646b02cecc0f833e81cb356382e3dad7c61"
+              },
+              "tag": "2508.8"
+            }
+          ],
+          "release_id": 243148379,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:1dc4286eeb55784994bdddc0352a5348f98ec8a3a7d63ebb67e0be1154752b75",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:243714338",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:1dc4286eeb55784994bdddc0352a5348f98ec8a3a7d63ebb67e0be1154752b75",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:dcff898ad73bdde52a95c61aa9b6551a35c77010d4238cb90f3b153b2d151aa0",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "1d7dc79d0dda58053acbcd4f31725572e8251639"
+              },
+              "tag": "2508.9"
+            }
+          ],
+          "release_id": 243714338,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:8a09d4dbdc5f3628a69977ac6ee7178e06e8d0e26757e7bbc543270977d4dcf2",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:243720357",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:8a09d4dbdc5f3628a69977ac6ee7178e06e8d0e26757e7bbc543270977d4dcf2",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:5cf24102054dab5a1d7c340c0892073c6ec8de0f1552af03addf5c94ec19b164",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "b823da83df4a08f9dc2855879e5dfa8f46085e59"
+              },
+              "tag": "2508.10"
+            }
+          ],
+          "release_id": 243720357,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:c9b9643ac3e69553beb67edd69e9f664f860c7e6d452532e01da577e8552750f",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:244045070",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:c9b9643ac3e69553beb67edd69e9f664f860c7e6d452532e01da577e8552750f",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:d960f4e2184aafc2318e8df8c779185be369f56442e8ec9278a15d69348dcd11",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "0f90c855f924592b0b1cd8ae101c6e38caec8058"
+              },
+              "tag": "2509.1"
+            }
+          ],
+          "release_id": 244045070,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:12b3f59b8f3f09a6315b6fcb63a6ab090b149cff57418a01e864ce4ba19774f5",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:244982968",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:12b3f59b8f3f09a6315b6fcb63a6ab090b149cff57418a01e864ce4ba19774f5",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:12b4868d13eff073f45ecfb8263ea785457b8ea09893d2d004854ee1ff90213b",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "f30cdbda6e1b9e2a8040b051f156b19f302167c6"
+              },
+              "tag": "2509.2"
+            }
+          ],
+          "release_id": 244982968,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:311d25b68a03f77d79ea05403c33e276c567fa98dd98ca62d134ac21551daa15",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:245014475",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:311d25b68a03f77d79ea05403c33e276c567fa98dd98ca62d134ac21551daa15",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:03af117114312e7ae3c13c70b8642ac19b250a2cb960bfae6d4c6397c44d584d",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "b088793f5c867984c076b460c9a8148aa6b9d060"
+              },
+              "tag": "2509.3"
+            }
+          ],
+          "release_id": 245014475,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:785aa7af00a6eb13bfcea7d2f30b0c9a7c0d3b29dbbe825ce98fcccc7e8ad2ac",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:245420011",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:785aa7af00a6eb13bfcea7d2f30b0c9a7c0d3b29dbbe825ce98fcccc7e8ad2ac",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:713c94a3890f45c67fce31e14aa37951774748e9696048ce26ca12fd91436bc0",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "c6307b1b4ebca6939fe997127d154cefb8d7b475"
+              },
+              "tag": "2509.4"
+            }
+          ],
+          "release_id": 245420011,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:09498e02435fffcc0ff0258927637bf77df9fd39eeefb169ed780d3f382212ae",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:247263245",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:09498e02435fffcc0ff0258927637bf77df9fd39eeefb169ed780d3f382212ae",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:f61de4bf41550a44669a1ccb24aaade5689ccabb6fec0d3e3d584b0df0328c14",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "5fda177c2e09feea76ebc9300abd81e95c21295f"
+              },
+              "tag": "2509.5"
+            }
+          ],
+          "release_id": 247263245,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:8f7c879ad3107290b37d8d7367d2add7808df0f384a6a21bec07a710a658a788",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:247530494",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:8f7c879ad3107290b37d8d7367d2add7808df0f384a6a21bec07a710a658a788",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:9f780ae365cf6694de795ed50752b8d4a61ccc8157d9235e8f1f4298549c7e5f",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "26fb220e0e27f06b7f8a063fafb99a69951f3640"
+              },
+              "tag": "2509.6"
+            }
+          ],
+          "release_id": 247530494,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:d596df6fb2e2d88bcbb5ec85a9125aeeb8071cbad02bffafef82d340cda05ac7",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:250264082",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:d596df6fb2e2d88bcbb5ec85a9125aeeb8071cbad02bffafef82d340cda05ac7",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:eea1879ec06a2a4e084da812f35a09ec2db11a42854b80d051918aa016083ad3",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "a0bc400c0140b82ff785af620e3a8de1d671fac8"
+              },
+              "tag": "2509.7"
+            }
+          ],
+          "release_id": 250264082,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:72cf0a7d66247a07419cce84bca1fa73e75b16679da380ad5977702f5d8c4813",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:251145744",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:72cf0a7d66247a07419cce84bca1fa73e75b16679da380ad5977702f5d8c4813",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:efb47cd26215eb4a4309165eee834acd991249fd176b1966f6fc4d92a4da090c",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "eaeb03526d1562c3ec6d759f75959d2d9dad9127"
+              },
+              "tag": "2509.8"
+            }
+          ],
+          "release_id": 251145744,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:55053695c81932455d817c3fa5d56730f8f7044905698918d2ab74e888a61ae7",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:251833357",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:55053695c81932455d817c3fa5d56730f8f7044905698918d2ab74e888a61ae7",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:d0d6cbe08672511801a1056983e9910e606bde2aa68f5537ba230336156dc5c6",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "04deb7e5b9e9f2356e3b85879b478cee7253f846"
+              },
+              "tag": "2510.1"
+            }
+          ],
+          "release_id": 251833357,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:2b5bebdeb0a9846cff14cf680952081525a4a16632dd28e40c27bdd047bdbb71",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:252267970",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:2b5bebdeb0a9846cff14cf680952081525a4a16632dd28e40c27bdd047bdbb71",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:cd941ba578a4e34bb17e12cd5cf3975b1d5021f85740c265dbe5f9b6aaaf6f9b",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "18136af346d355ff1491a742f1acd4ff05addce5"
+              },
+              "tag": "2510.2"
+            }
+          ],
+          "release_id": 252267970,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:095f6e1498844ed057581ea6b8a0bf60fa9dd604dc9dfc3203f7b979567e1f63",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:255000837",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:095f6e1498844ed057581ea6b8a0bf60fa9dd604dc9dfc3203f7b979567e1f63",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:e081daf17d5a4a5282c3324d89015d77ebb335efa1a5c362af56633b3cc6122f",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "43dbf740172e05703aef4e38c86413cbb6323e32"
+              },
+              "tag": "2510.3"
+            }
+          ],
+          "release_id": 255000837,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:78fb928cd5be9086b2860d7c3888d4b2aa478c26b022f6a39205e87ae2ddf407",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:255914405",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:78fb928cd5be9086b2860d7c3888d4b2aa478c26b022f6a39205e87ae2ddf407",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:d6afa988e230524dee3040fa88a2eb39c6b6b0ded245ea1a93589aa205ea0411",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "43219d41dd99e5ba516737ce7989117b8b7d122d"
+              },
+              "tag": "2510.4"
+            }
+          ],
+          "release_id": 255914405,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:9f5d3f054934a04d15b2a22371965625d2a4bb8249da35522ad7a17f9efacf16",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:258078880",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:9f5d3f054934a04d15b2a22371965625d2a4bb8249da35522ad7a17f9efacf16",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:3bd73c53dbf78decc6f128f3686a6246c00ab9b562c2b867b0ad67567e5d891e",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "3862fe10df34d2b28f88529c947261e73bd86364"
+              },
+              "tag": "2510.5"
+            }
+          ],
+          "release_id": 258078880,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:1f0dc1fd4c3057d39796db5ce150dc834f4238d352f3993ecd40d7a1a50660d8",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:261889091",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:1f0dc1fd4c3057d39796db5ce150dc834f4238d352f3993ecd40d7a1a50660d8",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:c5b5ba79fa0f5f25deafe808059d0f047fc43fc3592908309160d036de791703",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "22487ac974b2f2af755a8a01fc6fee32e85a6b27"
+              },
+              "tag": "2511.1"
+            }
+          ],
+          "release_id": 261889091,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:0eadbd43fe9a87fba80bcdab436b33f0764ebb78da9e0b47d513dc671091ceff",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:262516834",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:0eadbd43fe9a87fba80bcdab436b33f0764ebb78da9e0b47d513dc671091ceff",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:db774aab6eadc550a64225e4aa3c18af215ead3b965e869adb7f092293402581",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "529770f99bfb1585440350c090c177a028a2951a"
+              },
+              "tag": "2511.2"
+            }
+          ],
+          "release_id": 262516834,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:f9e5639db3c20b37a5466b212697b5b9536f039d0d58ae4553732f8ddbfb2859",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:266157106",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:f9e5639db3c20b37a5466b212697b5b9536f039d0d58ae4553732f8ddbfb2859",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:414f3728052b7cec53d6d077543e3902b11f2def14f911dbe9e6c2e448f71127",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "d098f4cec49d70f6c23c86fb5e2812d668a3c83c"
+              },
+              "tag": "2511.3"
+            }
+          ],
+          "release_id": 266157106,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:fe271d29c2c95372b8c3760564f68d24603d11151cabf9bf1f59c00aeb87a148",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:268238729",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:fe271d29c2c95372b8c3760564f68d24603d11151cabf9bf1f59c00aeb87a148",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:b19a1e9f326272e95eeee5cd9e2dfb333db2655282a79a8349a7e80aed00defd",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "d53cacd4ae59a423d3cb26fff65df95b24ead525"
+              },
+              "tag": "2512.1"
+            }
+          ],
+          "release_id": 268238729,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:3c7a30c122fa1527a2f72833e489953e2ddc6463986c67ce7c7f2706ad5073df",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:272057657",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:3c7a30c122fa1527a2f72833e489953e2ddc6463986c67ce7c7f2706ad5073df",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:f7e3996b90c6ba7392e8b1faa5a0b6769707f0a23f814cc566e6ce0611abb8ed",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "389cdb83dd4b4f08b75d6cbba849fced5715408c"
+              },
+              "tag": "2512.2"
+            }
+          ],
+          "release_id": 272057657,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:48cc207f8ebda38c3764d146244aab0e4a834c796dfeb301b786e355ee5eeb44",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:278514899",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:48cc207f8ebda38c3764d146244aab0e4a834c796dfeb301b786e355ee5eeb44",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:614e04c5296c19197f2311e1817c0ce2323e41374b256ba76f45fbf4459adb81",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "6fb4e46f69adf16cd466836b528520418fe71dae"
+              },
+              "tag": "2601.1"
+            }
+          ],
+          "release_id": 278514899,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:0e3cecb685d5905c6d495b693dc6c7a3d14dd9c0b062130c459dd03688136650",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:279034607",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:0e3cecb685d5905c6d495b693dc6c7a3d14dd9c0b062130c459dd03688136650",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:f7defd76051e74303af09f3f9c033363c80330d55d0ae792dda1a726c7e43996",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "c19e4f8dadd2fe88107982a85ab26c3b3609b514"
+              },
+              "tag": "2601.2"
+            }
+          ],
+          "release_id": 279034607,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:b532850eae3b6ac219e7cd95021dd7c92e25592a329e567b7dec08a7d34a50ed",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:279730842",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:b532850eae3b6ac219e7cd95021dd7c92e25592a329e567b7dec08a7d34a50ed",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:e53ed47a0ca86beafbce404b4753a0dafcda79e650d6899c28dfd5ed6ff2dece",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "a5c81a0d58dca5f732b7642d6a2abca32e6cc922"
+              },
+              "tag": "2601.3"
+            }
+          ],
+          "release_id": 279730842,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:751dbcf798f28668bcd8bc442f41f06f83c6d4fec4f59eab50c3cb05b6aa3f4c",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:285111022",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:751dbcf798f28668bcd8bc442f41f06f83c6d4fec4f59eab50c3cb05b6aa3f4c",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:6902ecc2ff1f40c67b728d7499d9222930a90f39eb59cf50a95ea78ed7659be6",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "70dffe6abee7e5b8833a757382d58d4396a23870"
+              },
+              "tag": "2602.1"
+            }
+          ],
+          "release_id": 285111022,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:3f03f879572f719e4c08e646e27183e38d7435eb96520bbb8fde4e0d6272495a",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:287162086",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:3f03f879572f719e4c08e646e27183e38d7435eb96520bbb8fde4e0d6272495a",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:82704563822225e2058f30e39b36977cee7c0dfecb5fa033bbbf0698314d488a",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "7e34dd0b7c7dcee37bc0a3381521698d77a4b186"
+              },
+              "tag": "2602.2"
+            }
+          ],
+          "release_id": 287162086,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:da17ebc00c6228b21a727212273c7c870de12fc37c037fe75e0c513be3a3f8e0",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:289188435",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:da17ebc00c6228b21a727212273c7c870de12fc37c037fe75e0c513be3a3f8e0",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:4e464067d55c3e11ef48217412a0e2952ec2f2591e6895706eb124aaaa3ab62d",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "98d8fc2a5374b0ce0911fad6f1bf7565f15ed468"
+              },
+              "tag": "2602.3"
+            }
+          ],
+          "release_id": 289188435,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:fa36d392390f27a8afad210601aebaba1e07d0a2a2eb44f7be1eae0e9acc4dc9",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:290795072",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:fa36d392390f27a8afad210601aebaba1e07d0a2a2eb44f7be1eae0e9acc4dc9",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:4565995d78e5a0b1af121d762bdacf70fa1894f52a0411a20dfe73a9a2bacb77",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "ba9ade0bba89e74c59f4732bc872096051b3e645"
+              },
+              "tag": "2602.4"
+            }
+          ],
+          "release_id": 290795072,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:f30d601354e530d505e83856c1b1985632f4e5f798a6523c664ee5bc8587fe9e",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:295126571",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:f30d601354e530d505e83856c1b1985632f4e5f798a6523c664ee5bc8587fe9e",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:5f8b1cf7204901e27fc0dc49094294995705a7d21ce6660f577c7e033b7d1c4a",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "27a97b5ed49a7d3431b1f047f8bfff57aef236b4"
+              },
+              "tag": "2603.1"
+            }
+          ],
+          "release_id": 295126571,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:16b91be6d6d5c84a7a4fa10f84a44043dab5cbbcf9df9674b8300d26587e4a93",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:299949809",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:16b91be6d6d5c84a7a4fa10f84a44043dab5cbbcf9df9674b8300d26587e4a93",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:11f05175b74239c56c030d7fa158861f6602cbf18981858b44b5cef2c9d5778f",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "c0b03f1207f323c868f7ea1dc1ec8722a72cab52"
+              },
+              "tag": "2603.2"
+            }
+          ],
+          "release_id": 299949809,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:ae3b59e665841cb97e33808757e0fd02c73d3b72f3212f1f69ae2e278a57bc10",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:303628770",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:ae3b59e665841cb97e33808757e0fd02c73d3b72f3212f1f69ae2e278a57bc10",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:90d47af32fb478842ac026a346fd2724a2f7f4c938c7d7ac3bc11b4bf39fff7e",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "8fb698733da46a09eff2f7fce52081d695df63e2"
+              },
+              "tag": "2603.3"
+            }
+          ],
+          "release_id": 303628770,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:cd3fc224675dae30a5ee05b08dbe162e2a66f5753378d4d95842dccd44b885a0",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:308659487",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:cd3fc224675dae30a5ee05b08dbe162e2a66f5753378d4d95842dccd44b885a0",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:5452c09f7db628de7c37c148eb1cec0bc950bac1ff0600450c71487313dc0eaf",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "3bf3ea3ed284179272ae7504462a660f596c0a18"
+              },
+              "tag": "2604.1"
+            }
+          ],
+          "release_id": 308659487,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:706cfb5eea2a78660a47ce4ad4de4b47f43626c05f33d27b9330b0476d34048f",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:314528192",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:706cfb5eea2a78660a47ce4ad4de4b47f43626c05f33d27b9330b0476d34048f",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:5631bb1f414025c9c49557092355b8126ebdccf429598ad3afc9b1d7473cf690",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "15e186f2265806e03e6d2a21e6e4babdebf7527d"
+              },
+              "tag": "2604.2"
+            }
+          ],
+          "release_id": 314528192,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:c7b5181405d17cae479eccf3d255f2a163c8f7ed2507d78f7e56cef316b93bcc",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:324211971",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:c7b5181405d17cae479eccf3d255f2a163c8f7ed2507d78f7e56cef316b93bcc",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:e6994a17d259871b82bc71bf52b132442d94fdfc80c50a901b464b712949bd28",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "9a50a4dd49153bc75091f4fe72c85e12cfda8614"
+              },
+              "tag": "2605.1"
+            }
+          ],
+          "release_id": 324211971,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:f94a9cab10c955d4336a6c0bee3331b4dfe6224545291d8ec2b608a30334349d",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:330919684",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:f94a9cab10c955d4336a6c0bee3331b4dfe6224545291d8ec2b608a30334349d",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:3c2749d6cf4445252990f405f8bad2ee8791e061e0b304687c0cae36603773d0",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "c3793c7917c03b34a7a9ef24975b5ed88c7d5413"
+              },
+              "tag": "2605.2"
+            }
+          ],
+          "release_id": 330919684,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:f25e3aa3245f76e2cb2589ed44a24bc9ed27d3d6d78d8b359f3f3733b839d631",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:336113246",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:f25e3aa3245f76e2cb2589ed44a24bc9ed27d3d6d78d8b359f3f3733b839d631",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:ec32617735b8b9ad704cc20ae6e2d2f32da915976a58334f2a76941e1c006319",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "b935a61b47190dcb8c8fab3a46f93c9651b14239"
+              },
+              "tag": "2606.1"
+            }
+          ],
+          "release_id": 336113246,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:e1bc04916bfa3382adc5d9c1dbdc42f273cb5044605ce0451d9e92aa105aad57",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:340184452",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:e1bc04916bfa3382adc5d9c1dbdc42f273cb5044605ce0451d9e92aa105aad57",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:f3d22b0d9d39ef65b913b2f33f974e98d3d55f5c6a199a324677596fe1d44167",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "a17ec7d9ed3f5ab98a10f0686f2b66d96343900f"
+              },
+              "tag": "2606.2"
+            }
+          ],
+          "release_id": 340184452,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:7c3072a9c1b05395970604a872bdf89f16341a5e840d48016e4504a8d124344c",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:342100011",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:7c3072a9c1b05395970604a872bdf89f16341a5e840d48016e4504a8d124344c",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:9a6998d882f0f27ff04fbe3215fcc51b0af5a31dc2c0d61a77cdd50926d5db71",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "46c786dc1479f0c4ac3ee263eabbe9f581ce2a8c"
+              },
+              "tag": "2606.3"
+            }
+          ],
+          "release_id": 342100011,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:a1e4e181022e522d4d625bff00b8bfade2b80a96af4e3d5a660c2c297e05c1d6",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:343941119",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:a1e4e181022e522d4d625bff00b8bfade2b80a96af4e3d5a660c2c297e05c1d6",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:7b11529a3e49a9f3943fb9b0f1322dc1b059336e2ab927225dc01ffa87a07e5f",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "e0732e72f525aca58b057d0e52c2fe8260d7c772"
+              },
+              "tag": "2606.4"
+            }
+          ],
+          "release_id": 343941119,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:659c0d3e523d6576f26635e63cd3845f0a9f7558e2abea5ae88638edd38486e1",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:346981606",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:659c0d3e523d6576f26635e63cd3845f0a9f7558e2abea5ae88638edd38486e1",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:dfce9ac059ae4830949b9faa1ceb665957411baaa2e0010b2d1f95ca598fe487",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "0d426e2b0f3b2c12518f5613e8639c93708b9312"
+              },
+              "tag": "2606.5"
+            }
+          ],
+          "release_id": 346981606,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:077d7f3f1802753ba3905812714c61ca95869477b914b3d3d9f930dde0f9c148",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:349353491",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:077d7f3f1802753ba3905812714c61ca95869477b914b3d3d9f930dde0f9c148",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:f6b8a08ca1131edb5f7c0d3e9afb43bd9a90a03a582cf06398af4be6e787f566",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "e47c5f34b0edb18f7f9b2d7a9e8aa19039caec1f"
+              },
+              "tag": "2607.1"
+            }
+          ],
+          "release_id": 349353491,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:6dee7e21a9ca4a2485ded160eb5977fedfe510901f40f557f81a09919caf39fd",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:351570227",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:6dee7e21a9ca4a2485ded160eb5977fedfe510901f40f557f81a09919caf39fd",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:66f8fbc20a5b589270b0953a8936bb531a6ba2607b32429cdb9268d68c63fc0a",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "11c3ebcd8890b9be2d3a907a14071a43d0ef1d54"
+              },
+              "tag": "2607.2"
+            }
+          ],
+          "release_id": 351570227,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:5e44941890845ec94e9067aad71cd6cc909b64cf17c00a7b2890bca43886e74e",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:354551703",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:5e44941890845ec94e9067aad71cd6cc909b64cf17c00a7b2890bca43886e74e",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:49414632cf65df8b3a359239aa05919bcd1111e04824bca61dc39c29e6bda28a",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "ba1ef33f9cc85631c4f8aa2c504b4ee9eb2adf6a"
+              },
+              "tag": "2607.3"
+            }
+          ],
+          "release_id": 354551703,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:4b17550a9cacba69a757db7bace543eec35fdd716646c0e2d35190502f2c00dc",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:359963191",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:4b17550a9cacba69a757db7bace543eec35fdd716646c0e2d35190502f2c00dc",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:4f9e2ac8b3ff4568553726a6ae5b722e9f5d4e6dc883ed217a354bd345e199e0",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "722fa0270c1d934fb5b14b5654ecfa3a014be986"
+              },
+              "tag": "2607.4"
+            }
+          ],
+          "release_id": 359963191,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:cb66de6a645a209bf5a0f6d03fc705f27921c0c4a7f9d304522e889a1402c358",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:364159494",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:cb66de6a645a209bf5a0f6d03fc705f27921c0c4a7f9d304522e889a1402c358",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:1db8fe1e1e36fb5f6c3288d2ff919c791130e8d11162da675d76318f4411bf68",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "9834d2d56efccf1d419276a13b87324816765fbe"
+              },
+              "tag": "2607.5"
+            }
+          ],
+          "release_id": 364159494,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:3d8d81f30e9721c250005786e59d5e020334bf6e97e67ea1e787267f50dfe210",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:379996323",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:3d8d81f30e9721c250005786e59d5e020334bf6e97e67ea1e787267f50dfe210",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:3ba004a72f18e059a437a48733e44270ae199fb1dcddcf28bcc4a4cc2aa20163",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "782aeaabebfa7b8208c5a0fb5a761ca9fb9c97ef"
+              },
+              "tag": "2608.1"
+            }
+          ],
+          "release_id": 379996323,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:8ef36cb2c63617576b7cd52d2ccddc2761ec3eb87f15968712d6a976c2358acf",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:393783604",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:8ef36cb2c63617576b7cd52d2ccddc2761ec3eb87f15968712d6a976c2358acf",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:31af11086c6598ad2edd6aa9e65213be807ce1dae8081206c232601d4c7f2c4d",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "9ff0433be9d0a54169596bce6993a8a8ea26c471"
+              },
+              "tag": "2609.1"
+            }
+          ],
+          "release_id": 393783604,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:322e7efa3d0d91deb9a18b493cf5634d23d22268250e3d055357e6af9b03f833",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:409596082",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:322e7efa3d0d91deb9a18b493cf5634d23d22268250e3d055357e6af9b03f833",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:c2c0871aa00b3cae359d57c753b6e6f61ba2ad70df16e0d21dd624b0904ffc20",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "0b3016deffca5a49d5a1afbafbd122d10c7a81b2"
+              },
+              "tag": "2610.1"
+            }
+          ],
+          "release_id": 409596082,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:5af5b067fbafb4a8aaa099a4b6f266f78296876fd0faa344ee60eef290e79973",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:436208986",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:5af5b067fbafb4a8aaa099a4b6f266f78296876fd0faa344ee60eef290e79973",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:d8b23cf3b526086b580a6209222d104dcc16b5d11577bbf233207d590e07a2ed",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "9cae912b5a503b49c1e9135f90c361715a7c104c"
+              },
+              "tag": "2611.1"
+            }
+          ],
+          "release_id": 436208986,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:49b02b34b2c42412d853af973c9849bdab3d20d62912754c6008f6da24bcd268",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:437544531",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:49b02b34b2c42412d853af973c9849bdab3d20d62912754c6008f6da24bcd268",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:0772b4747a41083564a170609db0a1cf47671f39a271de893c9e28dcf413793a",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "d236968bcc55818d483064c81d45acd2d91ebf50"
+              },
+              "tag": "2611.2"
+            }
+          ],
+          "release_id": 437544531,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:90fff42640cace7096161ee3edbefb84dacdec4a24b5b521d8b15050bbfc1a66",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "mail-archiver:open-source:459216810",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:90fff42640cace7096161ee3edbefb84dacdec4a24b5b521d8b15050bbfc1a66",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:55a17e32f01cf3f9a3b77ecafad9437d79298c73f521270bebdbf622a355ccb4",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "c9c3a9604810949f587472316476a2f38d9da5ee"
+              },
+              "tag": "2611.3"
+            }
+          ],
+          "release_id": 459216810,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        }
+      ],
+      "last_error": null,
+      "last_success": {
+        "at": "2026-12-01T01:00:37Z",
+        "origin": "github"
+      }
+    },
+    {
+      "backend_id": "open-archiver",
+      "candidates": [
+        {
+          "current_fingerprint": "sha256:e1a3b6ffdbe66f562cf70a0197ef17b5f3825350c20c5fd5a208a94ddf54cf7a",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:238933777",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:e1a3b6ffdbe66f562cf70a0197ef17b5f3825350c20c5fd5a208a94ddf54cf7a",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:4d20bb0bfaf06aec464427565e9310000daa66788bc24fee70b40ee71ade06ee",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "4cbbb6cec3bb934e8bbbc94ceb766f276fda1a67"
+              },
+              "tag": "v0.2.0"
+            }
+          ],
+          "release_id": 238933777,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:93d8b5d1afe929f47e9b3f4778ebc4a2a30593d4373f479665bb57ccfd97eb65",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:240914563",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:93d8b5d1afe929f47e9b3f4778ebc4a2a30593d4373f479665bb57ccfd97eb65",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:b4fdbc09672b0cbf8f74e705c63173bda3f2efb01a76d6afd0b50271915f5d66",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "2b325f346125fc8fe7f193d517a57aed1ef965ce"
+              },
+              "tag": "v0.2.1"
+            }
+          ],
+          "release_id": 240914563,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:89640a46f096f399ba6b48f82fadbd9a2d99a8f5717361bd12897c09bf8b0047",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:243832026",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:89640a46f096f399ba6b48f82fadbd9a2d99a8f5717361bd12897c09bf8b0047",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:3c2c7040bdda27a0d19401805a7bca06f7e9d6162839c4633a6324607f634818",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "94021eab690d44f28c12cfd148e070e90c79c348"
+              },
+              "tag": "v0.3.0"
+            }
+          ],
+          "release_id": 243832026,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:3617aa9c9b65ae905615b5615166d3c9956fb41ca943999b0c23bf02f7edd7d9",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:244794558",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:3617aa9c9b65ae905615b5615166d3c9956fb41ca943999b0c23bf02f7edd7d9",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:83e54832bcdc202b48374a206b456b3c9e414ff81a4288ed68ee04b0c77909e8",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "4048f477774774d54016bb1884331b73dfd204ce"
+              },
+              "tag": "v0.3.1"
+            }
+          ],
+          "release_id": 244794558,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:1fda95643fc694b6e65fad88ae48a2130dff98b7531cb5e018357398766d85c6",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:246143713",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:1fda95643fc694b6e65fad88ae48a2130dff98b7531cb5e018357398766d85c6",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:92110275f6f1140f8824795629f0f02b0820aab8306160384d6239da5c12ecd4",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "6be0774bc4d0de6048e737d6323449822f263ffc"
+              },
+              "tag": "v0.3.2"
+            }
+          ],
+          "release_id": 246143713,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:04bdcac7dc74542572d3b462d394429776c8a30a29f487db0bf2e4a098b1f22f",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:247725291",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:04bdcac7dc74542572d3b462d394429776c8a30a29f487db0bf2e4a098b1f22f",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:3dfc24840e923648d548d05f9f94b1a8081b797444945c2621056c7db86993a0",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "e9a65f967248193c7c474e4e387203cca6657178"
+              },
+              "tag": "v0.3.3"
+            }
+          ],
+          "release_id": 247725291,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:b4b00fc3c5d863335884f054e19c898ac306b484bf010ebe5633adbbb0193113",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:250335866",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:b4b00fc3c5d863335884f054e19c898ac306b484bf010ebe5633adbbb0193113",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:c2f37ad916dd562b4144a3e8e35a5fd460d866a784bd25f82d731166e367ab6d",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "b71dd55e2582df462e0a578028a175e18d527ba3"
+              },
+              "tag": "v0.3.4"
+            }
+          ],
+          "release_id": 250335866,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:38ac9e56f2e010f37a635afd926db891fc65ef71a21b96615d90ab1538873196",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:258548088",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:38ac9e56f2e010f37a635afd926db891fc65ef71a21b96615d90ab1538873196",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:abcfb09b53ce846d53218d82fe00c62f948ce6301539647d19770044df81ddbb",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "c2006dfa94db350a4b0e6f8c9c403f99cec6e3c0"
+              },
+              "tag": "v0.4.0"
+            }
+          ],
+          "release_id": 258548088,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:1cfed559ec9c4677b80e1d38117a1d7ff81c2f54a0636d1116c59fa5d93963f2",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:277614287",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:1cfed559ec9c4677b80e1d38117a1d7ff81c2f54a0636d1116c59fa5d93963f2",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:9537d9eb7dc160bbb7b40195186933e9937d4c87003536716c9c95926d26ebdc",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "2df5c9240d346b920697b84a0fe7a18e30b6d5c0"
+              },
+              "tag": "v0.4.1"
+            }
+          ],
+          "release_id": 277614287,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:51a7e2586b452bcfc17ca9ac1a171fedbab0c0fc511987859f33db1c52a57890",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:290054164",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:51a7e2586b452bcfc17ca9ac1a171fedbab0c0fc511987859f33db1c52a57890",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:44d9608aecec580e3d6cd62a43ebdddedc3dd1a1303be04dca9c5a3e8eb08a5c",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "3434e8d6ef4065b9d927b70605f087d453e189ad"
+              },
+              "tag": "v0.4.2"
+            }
+          ],
+          "release_id": 290054164,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:0b77e4456c56cc5d50b37a4a19007ea76da1e1c308641a20fb6f08801c74d9bc",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:299414567",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:0b77e4456c56cc5d50b37a4a19007ea76da1e1c308641a20fb6f08801c74d9bc",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:599ad6d3fb91bd449e81c3348f848358b66576efd6e39ecebd724fdf2fcd00a8",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "e5e119528fe3cd29562e81967b3c71a2bed6b817"
+              },
+              "tag": "v0.5.0"
+            }
+          ],
+          "release_id": 299414567,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:e11b763b8dac86c5c2103cfbe1c8dbb75e1ac2a6da5b3bdaa8cce8154c6226bb",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:351991599",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:e11b763b8dac86c5c2103cfbe1c8dbb75e1ac2a6da5b3bdaa8cce8154c6226bb",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:5b70887c2e0fad5e5856b0f59f7f3636fc829f8e98f03e299ab9f585e699adb4",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "25e321f122df09429000d2abaa59b2a0a38b671b"
+              },
+              "tag": "v0.5.1"
+            }
+          ],
+          "release_id": 351991599,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:997ee63a2957761faa288ecb2067cd5d72372ffb72db24b8de29ca23066a9798",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:360414113",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:997ee63a2957761faa288ecb2067cd5d72372ffb72db24b8de29ca23066a9798",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:06308fc28f3c2876263e7fab6f6b9a8bb735939916f0ea686e5aff3dfaf18e1e",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "a560b8c724418da15919dd2e94d754cceb57b39a"
+              },
+              "tag": "v0.5.2"
+            }
+          ],
+          "release_id": 360414113,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:59a000f2a7781074221323319ccd50c7b36e8fa31726b23212009b064e618856",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:375615219",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:59a000f2a7781074221323319ccd50c7b36e8fa31726b23212009b064e618856",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:9dc96d7761c58b973d486c3d90edbc66796dba650b874bb5d26ef02eed769503",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "704a586ff9c1b99dc00d96c11b4219297a96d664"
+              },
+              "tag": "v0.6.0"
+            }
+          ],
+          "release_id": 375615219,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:aa43873d9f3471cc424b76b395d6282be3924bfcb6a284d86cafe3acf82e58fa",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:418441526",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:aa43873d9f3471cc424b76b395d6282be3924bfcb6a284d86cafe3acf82e58fa",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:d6c7855df6da3702a0c11c9b49ab79d35ed10e88a0125ba2923564641e4dc5d9",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "597c9c8b8f09984072e2bc5f72d017f9d37e6ef4"
+              },
+              "tag": "v0.6.1"
+            }
+          ],
+          "release_id": 418441526,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:442e655379f72625bc3ccbb5a8e350db7a64bdc349bebdff6ff376e9373f581e",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "open-archiver:open-source:422806507",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:442e655379f72625bc3ccbb5a8e350db7a64bdc349bebdff6ff376e9373f581e",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:8dca0cbf93fb2f18abb56ccbbab879e6e76a296dbc4c6b54d18fc61de962f842",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "1903f17ef46296d41265ea4769086e32b13d9af9"
+              },
+              "tag": "v0.6.2"
+            }
+          ],
+          "release_id": 422806507,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        }
+      ],
+      "last_error": null,
+      "last_success": {
+        "at": "2026-12-01T01:00:37Z",
+        "origin": "github"
+      }
+    },
+    {
+      "backend_id": "bichon",
+      "candidates": [
+        {
+          "current_fingerprint": "sha256:3bcb197d70c3cbf3e946d47ce036703148b09c9edfa72b7226ba5225132deeaf",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:263399704",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:3bcb197d70c3cbf3e946d47ce036703148b09c9edfa72b7226ba5225132deeaf",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:a7042473fa0c6bf65867812da18f4126556372e401db61d26493341d9c7ee108",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "81b2dd372cbd9e9bee9192147c8a6f6b5f119f09"
+              },
+              "tag": "0.0.1"
+            }
+          ],
+          "release_id": 263399704,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:04170f721814d849c720bbfb128b345849eba74cb4bfe09e02328901d502a0ec",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:263690010",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:04170f721814d849c720bbfb128b345849eba74cb4bfe09e02328901d502a0ec",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:c4c749c4bf8680063cb4cadf008ca98b02f7ec7d3ce21926202fe236df579579",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "1f77ed91a74592a575898958a45345c491ea7746"
+              },
+              "tag": "0.0.2"
+            }
+          ],
+          "release_id": 263690010,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:4e90fdb771d69dd1a9cc9e58d84e194ead16f8468abe592d7c0d60a9cf50863c",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:264421203",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:4e90fdb771d69dd1a9cc9e58d84e194ead16f8468abe592d7c0d60a9cf50863c",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:778bef720d889160c0669cb5dd19383eab82cb8452edbdaede9ef51fec412327",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "6a5706e846b2ca0efbe7cb04cfc1793037716853"
+              },
+              "tag": "0.0.3"
+            }
+          ],
+          "release_id": 264421203,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:f919ee562c1bdd3fb581233f3651cef17e3e3cb3a7affa2f0386420bedc006a8",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:264821846",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:f919ee562c1bdd3fb581233f3651cef17e3e3cb3a7affa2f0386420bedc006a8",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:50ddaea15be611104951f3d5817658ec5d937b9f0eefcfcf836b4dc3ea9998fc",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "c6ee92aa3d91662b2467b28314d2fec1c351a837"
+              },
+              "tag": "0.0.4"
+            }
+          ],
+          "release_id": 264821846,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:aae4000620ad942affca0f616d55f7d9c199a82568ef12a1fc61cfb0f42e1c2e",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:265545473",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:aae4000620ad942affca0f616d55f7d9c199a82568ef12a1fc61cfb0f42e1c2e",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:f10fd9a69251ff70506b573cd0bb7b72d6eee72205e8207816aa973181ad39df",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "855c9a1ffcc9c46838868412682ac19cccac271f"
+              },
+              "tag": "0.1.0"
+            }
+          ],
+          "release_id": 265545473,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:a38e892ac96029e8b664dbb96bff7c7d2e32aa055f4a8c429eefd1e9289de41f",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:266162634",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:a38e892ac96029e8b664dbb96bff7c7d2e32aa055f4a8c429eefd1e9289de41f",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:042743fbb8029c09a0f5510ba8c224d38671cf8615d51afd4d8140043d5a715e",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "34ec3a7d5b9cbf8e49e45ee9c0daa01b76d3eeb7"
+              },
+              "tag": "0.1.1"
+            }
+          ],
+          "release_id": 266162634,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:3dbe458dcaf518b4ae96bb202ed96aa7593cb3186149eff3a22839e1fa68d326",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:266864393",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:3dbe458dcaf518b4ae96bb202ed96aa7593cb3186149eff3a22839e1fa68d326",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:f60d69e4ad943fb4dea6f4c0d0a5f5014a64996e8a91b989891395861046ac83",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "454950374f0c6fd4258923131c0f8ce52f028e6a"
+              },
+              "tag": "0.1.2"
+            }
+          ],
+          "release_id": 266864393,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:11cc8150fb7808b4703e70e282ecd4cc5a7811800295491cec8e7057a65bcad4",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:266930292",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:11cc8150fb7808b4703e70e282ecd4cc5a7811800295491cec8e7057a65bcad4",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:fb01af2bb328e5b51bd1401f39c87b208711216717e5c9d3bf2d212a16148243",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "0015192b4d5f3720adcf13563a96dd1f04f145e0"
+              },
+              "tag": "0.1.3"
+            }
+          ],
+          "release_id": 266930292,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:50ae9b7ea2f4a512b9f687c417911a322d2dd3480e8550dca72c8be33d7faee7",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:268011859",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:50ae9b7ea2f4a512b9f687c417911a322d2dd3480e8550dca72c8be33d7faee7",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:cb00db15d5f34e4400a74096e67c77cec7a778517fcc4b7a9912acc11c410d2a",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "a1453f3cda01f05d2328242be224266923e80ab3"
+              },
+              "tag": "0.1.4"
+            }
+          ],
+          "release_id": 268011859,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:18611ee21334cf0781e51b566e1d919a9de0b92befceb2659f7d23b322773428",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:268141772",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:18611ee21334cf0781e51b566e1d919a9de0b92befceb2659f7d23b322773428",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:c817ff29c6b31e2934aa39af71137d300606bf0a465e5d3b4550a5a254817694",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "000d144e70555c4082432f5029c721c8e3015b3f"
+              },
+              "tag": "0.1.5"
+            }
+          ],
+          "release_id": 268141772,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:30f82dd86bdd6dd8065b09d3131ca31f271b3a91dddfe68fae12388845df8ce6",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:273130173",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:30f82dd86bdd6dd8065b09d3131ca31f271b3a91dddfe68fae12388845df8ce6",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:f8261cc0d87df919025967f73316b7017138b12a3c653daeef598321c9ccab2c",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "c01872284e56d19047dbbf5dccc548e638a253f8"
+              },
+              "tag": "0.2.0"
+            }
+          ],
+          "release_id": 273130173,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:534d1ce3a50c995b01ea1c2d9eacf7eb2e97a7383ffa6b595009dde43510a2ab",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:273348031",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:534d1ce3a50c995b01ea1c2d9eacf7eb2e97a7383ffa6b595009dde43510a2ab",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:1547d1d102578d58aa166bbf6c38de306255a711325055ba250cc0a411529569",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "fb0be8c5d1c05995707bd4aa533cafb1ed75257b"
+              },
+              "tag": "0.2.1"
+            }
+          ],
+          "release_id": 273348031,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:e2f34c48f516dce5be08b0428cff3c0757403006014d2b8209ebfb693d316aa9",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:273606815",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:e2f34c48f516dce5be08b0428cff3c0757403006014d2b8209ebfb693d316aa9",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:ac01b5eda5dd96adefa4b09deb72f8e6a9d990e6b678d53ddb22206042015b98",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "44fc0e15de528955a7108944e7cb13112de72e0d"
+              },
+              "tag": "0.2.2"
+            }
+          ],
+          "release_id": 273606815,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:12dc2d7de7d13c4f44641cbba9a924a3d77a8a154a9c89b96662e2afa45b78dd",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:274231460",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:12dc2d7de7d13c4f44641cbba9a924a3d77a8a154a9c89b96662e2afa45b78dd",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:6bfa282b81461d495cc42564f2fcb46569327b12896e09dc81fa458b6dfb80ce",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "55e97510c4da5e7a700fc02969528ffd95009443"
+              },
+              "tag": "0.3.0"
+            }
+          ],
+          "release_id": 274231460,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:482cdc1c4b040249a5116a0af6fe768b54005a5e6d738fa8e59995c09b93a55b",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:276561177",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:482cdc1c4b040249a5116a0af6fe768b54005a5e6d738fa8e59995c09b93a55b",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:c519bc16a32c91bb28464c703553b66fd5ca230b7963ecadcbef9a98cad8a34b",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "f82b20e2fdb421050253264f52bada1b50e5d6d8"
+              },
+              "tag": "0.3.1"
+            }
+          ],
+          "release_id": 276561177,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:d3d47e3265a59c42d10859d33aa7609e83fff5883d0e136587fc016521528606",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:278012075",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:d3d47e3265a59c42d10859d33aa7609e83fff5883d0e136587fc016521528606",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:ef35fc63eed0f5748630b9991761eb3aeeb9d5b7de36391f6821e7f327e85169",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "7d150c29822387683e98de8c5c341fb9ca7fe9c3"
+              },
+              "tag": "0.3.2"
+            }
+          ],
+          "release_id": 278012075,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:11b9c363071057e1fd64e772e62c04edb3396cec74f6c094bc8bc90d9f758475",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:278349577",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:11b9c363071057e1fd64e772e62c04edb3396cec74f6c094bc8bc90d9f758475",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:eecc05c9f042189b8441dc7b4e366e7d935fb20e21dde6df639768c26b4d89fd",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "8e25b0da14cddb0f9b8b5d43ed29479c266e1cd0"
+              },
+              "tag": "0.3.3"
+            }
+          ],
+          "release_id": 278349577,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:cc82cb712c668f975c35bfe82eda4d76d79a71c9667318574f8295bf4ad7f5f9",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:278899668",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:cc82cb712c668f975c35bfe82eda4d76d79a71c9667318574f8295bf4ad7f5f9",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:0ec8f878aff2c2baf580beb0c741e11ed7e29d828ec6ea0a6d0d781dc80ab277",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "0bfe37931083f3f4c0a932041dfe8196356a435c"
+              },
+              "tag": "0.3.4"
+            }
+          ],
+          "release_id": 278899668,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:84e40fe3aadbf0be18c60bf86d7bea478681515f4353f310f7082c79b43a7f70",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:279631211",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:84e40fe3aadbf0be18c60bf86d7bea478681515f4353f310f7082c79b43a7f70",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:c27feb0b503232d6746d5809d13aa7bf65f6bd0a92cded3f0067eeedc9e27b25",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "1fde24b3db2160e1a9aa824d7a4a6c6bea748b35"
+              },
+              "tag": "0.3.6"
+            }
+          ],
+          "release_id": 279631211,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:199bbeaafa4196d1328323c08c61fa9eaeb0708f826a366aa64ced00dd8763f2",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:280692851",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:199bbeaafa4196d1328323c08c61fa9eaeb0708f826a366aa64ced00dd8763f2",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:50a9a23b4337d4cc39771bce588b12726942cf4455b58ff3c7a1661fc11d2f3b",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "579822762f0c655018b1230598de76fb12241cba"
+              },
+              "tag": "0.3.7"
+            }
+          ],
+          "release_id": 280692851,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:d24be240036a664adc26aa3979ec6524bb5221f0ed5c15a90a5951acd1ecd389",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:322982035",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:d24be240036a664adc26aa3979ec6524bb5221f0ed5c15a90a5951acd1ecd389",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:270a0cad0944473672ed32de89a2f38d69f11400edcf4081bf639f29fc6da5e9",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "7afb1e29aa243294ddd22a4d0531bddba789acb9"
+              },
+              "tag": "1.0.0"
+            }
+          ],
+          "release_id": 322982035,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:63c54b4a94901293357e5cdce0c7020928d0ed6f6f89880960a27bb7af3a96b5",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:323687967",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:63c54b4a94901293357e5cdce0c7020928d0ed6f6f89880960a27bb7af3a96b5",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:a5316db709f5d3e39454d879b915a2700a283302048ab2ba91f23260462244b5",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "9f9fc71d16a4f1a5fdb386a47e264eccb8fc86de"
+              },
+              "tag": "1.0.1"
+            }
+          ],
+          "release_id": 323687967,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:cbd8c6ab3483ccd6d8b804f2e6e04f4a991c9dc4d0ff67a553c2372f52d65ba0",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:323820579",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:cbd8c6ab3483ccd6d8b804f2e6e04f4a991c9dc4d0ff67a553c2372f52d65ba0",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:1355493484d785e0b60eece89e48142f3b3558dcbcb510516715c8adc13255d1",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "6e984f376ce39ce86041bc602915f1bbe8da12df"
+              },
+              "tag": "1.0.2"
+            }
+          ],
+          "release_id": 323820579,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:9af900e2b062c7b4a8ec07d54eab9421eb86306855e773d0064957c70cdccb73",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:324286106",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:9af900e2b062c7b4a8ec07d54eab9421eb86306855e773d0064957c70cdccb73",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:cf3d49026f4acfbb212032fb2eac36f7bf36c5470d342162336f04a42966f9d1",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "a4f8e674c3e2ccdb9d171511d1687ffff19c629f"
+              },
+              "tag": "1.1.0"
+            }
+          ],
+          "release_id": 324286106,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:4390c2ec1253f84f12c455bd1ac97b727db66ed38120d43679f827bd685d1570",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:324739590",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:4390c2ec1253f84f12c455bd1ac97b727db66ed38120d43679f827bd685d1570",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:25bf4571611287a6bac3ccd42dae10890d77ba5cdccd073831d80205093d113c",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "ba283692027fd7e91af0a32bdaf6121928e0588a"
+              },
+              "tag": "1.1.1"
+            }
+          ],
+          "release_id": 324739590,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:4be50cf008fef300a8f019b17425e9aaccc91c5192eb23e7a8e6888ecc4eaaaf",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:325806595",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:4be50cf008fef300a8f019b17425e9aaccc91c5192eb23e7a8e6888ecc4eaaaf",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:4f88f8c6d99226068d42453de102e1250245297cf199ddf92117963959d694a1",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "178b25d27ddd44b18119b066607c8db197517f33"
+              },
+              "tag": "1.1.2"
+            }
+          ],
+          "release_id": 325806595,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:b05dc621e2d8222728a23afe4d703403be4e02ec90051570cbc263268e45086f",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:326794727",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:b05dc621e2d8222728a23afe4d703403be4e02ec90051570cbc263268e45086f",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:6a1b38be5d02c1e462b2995f226dbd0d992da9fc54cfb8a5c022c32546d7597c",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "95147a7824d6302513cb9a7e9b139514c3362de7"
+              },
+              "tag": "1.1.3"
+            }
+          ],
+          "release_id": 326794727,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:4ef49a46b9ef8be266cd93b63e133c7602dce26ebd18fcadb6759e7278891a1f",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:328222566",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:4ef49a46b9ef8be266cd93b63e133c7602dce26ebd18fcadb6759e7278891a1f",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:478a2782defc0c7fc7909353280e3bdc250f07d2f6272acbe62eb5093b8790be",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "d8b78b80104919efd52b35f9b5e3cc0ae7317065"
+              },
+              "tag": "1.2.0"
+            }
+          ],
+          "release_id": 328222566,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:a2e4b10da147e7a49743d1c009a5d3047bf09765b509f38c48b279d4dd0731ec",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:328467870",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:a2e4b10da147e7a49743d1c009a5d3047bf09765b509f38c48b279d4dd0731ec",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:4f4df6fa6dccc4e990e2bb153a6b3a8bdd1e816abc2d6a0a44e3c91d0471c5aa",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "73115299088acca380efcc6f6f8244d2be521dff"
+              },
+              "tag": "1.3.0"
+            }
+          ],
+          "release_id": 328467870,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:6996c61f55335ccabe7272f77dcc37d196142031f8151da3dda06abb4c33267e",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:329573219",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:6996c61f55335ccabe7272f77dcc37d196142031f8151da3dda06abb4c33267e",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:d82671cb43da0a16c6f90aa2e21aa166e158b0daa754072fc347ce9042301e4a",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "86869ac8484c9cc935346798764a9db2fa9b0c8c"
+              },
+              "tag": "1.4.0"
+            }
+          ],
+          "release_id": 329573219,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:d794da7e0e41e6f902c31d8a299bbce5a5b53524655654a7af0e90999ac1e239",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:330763241",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:d794da7e0e41e6f902c31d8a299bbce5a5b53524655654a7af0e90999ac1e239",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:30f98d478a81224670da7b778b67b85996b0d7f277056fe2965bcb353953b2b1",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "4597df515a65e2b2b8b41636b86dbc0ec6340fc5"
+              },
+              "tag": "1.4.1"
+            }
+          ],
+          "release_id": 330763241,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:3417749d7c2cf209cd5c66e7af087e9c4e9a30616a369bd7068a948ecc21bcfe",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:331374167",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:3417749d7c2cf209cd5c66e7af087e9c4e9a30616a369bd7068a948ecc21bcfe",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:7a408c358063a51ed06d3f7feb193c8e7dfa07d696a00add975a62ec6cfa71e3",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "d40ba90b54ddbcf3b8e24079ea365f614dc6a608"
+              },
+              "tag": "1.4.2"
+            }
+          ],
+          "release_id": 331374167,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:d30284690c1abc23846809ca48bcb4ce49421107f68b220a1ae1758f4b0c2bbe",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:332017509",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:d30284690c1abc23846809ca48bcb4ce49421107f68b220a1ae1758f4b0c2bbe",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:970c0393730f4c37ac500fdb5e7855922834a49d800a3a1f3009013313a6773c",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "4d783d5301b512e268c781c84f44a76b869fecec"
+              },
+              "tag": "1.4.3"
+            }
+          ],
+          "release_id": 332017509,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:7208ef19758c1282bb583b96a3876d39822eca060b3a952e5da34ee63b4b2169",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:334440980",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:7208ef19758c1282bb583b96a3876d39822eca060b3a952e5da34ee63b4b2169",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:00a51fecf8ed262bc4f7ede29537ed35f2cfdf8f81695fcde7beb07e2b0f97b8",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "769630f9d7687cd9a35f19d976857e5e957a5c52"
+              },
+              "tag": "1.5.0"
+            }
+          ],
+          "release_id": 334440980,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:4f030d1c01be3531d8cf7b60644d4234975638ee78c32551e55b9e6561761276",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:335575956",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:4f030d1c01be3531d8cf7b60644d4234975638ee78c32551e55b9e6561761276",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:e19faf286f2b1b09c145966ca0e6fa99bf98c23f6c282c5481c27aa63c9c510e",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "3bfc080258bc66cc3bccb2928c94f158a09d993a"
+              },
+              "tag": "1.5.1"
+            }
+          ],
+          "release_id": 335575956,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:4bc1bd18a10e9a1d607970b01a4f450ea3b53d96a07c5343b1739083bde4f7b7",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:336130558",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:4bc1bd18a10e9a1d607970b01a4f450ea3b53d96a07c5343b1739083bde4f7b7",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:00f29e1660563874946ffda5cf4a32e970223f52291d5496021c46a7f697333f",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "6f572b15aebdf258add344437c59605702da9623"
+              },
+              "tag": "1.5.2"
+            }
+          ],
+          "release_id": 336130558,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:7171fb0c1e1872cb4102e67a06c075a827d2bd96a340c79dc38fe3f248369fa4",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:343394936",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:7171fb0c1e1872cb4102e67a06c075a827d2bd96a340c79dc38fe3f248369fa4",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:c9564acb630ed0c1f657ef43e42fadee57a6d9a29acb2bf0124c9a8f85c2fe82",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "6fcc9e0e8e062438152e85dce92db251631d6614"
+              },
+              "tag": "1.5.3"
+            }
+          ],
+          "release_id": 343394936,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:c4482e12d0f1a2869f1e4cca0c362e8bed5b8580a235c2f63e65371b14ae9516",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:345360997",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:c4482e12d0f1a2869f1e4cca0c362e8bed5b8580a235c2f63e65371b14ae9516",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:64116d048ae97c7da058f4d147a03cb8f6265982d52486b3ed585f06da6e1f82",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "f0d0f202bad3e53885c4b23f51a3aeadc4a0a15e"
+              },
+              "tag": "1.6.0"
+            }
+          ],
+          "release_id": 345360997,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:d05f27877907e7ad8a58aec67f0b020662fbd0b2b73a7abcfad7c2791ea6c316",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:345832072",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:d05f27877907e7ad8a58aec67f0b020662fbd0b2b73a7abcfad7c2791ea6c316",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:5e72d1add5ca094deb01f7e94f012b7feaa18855332cb8c0436bfe1acc6ef240",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "5fe45795b95a8774102ed62769414860aa9350f0"
+              },
+              "tag": "1.6.1"
+            }
+          ],
+          "release_id": 345832072,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:3ce37a161cd72d0de9b1f1bf83a44cd5d5d767cb05395ac3b0ee5fcb13684882",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:351041134",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:3ce37a161cd72d0de9b1f1bf83a44cd5d5d767cb05395ac3b0ee5fcb13684882",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:0f757fc99d5f66843ab03ff8a253f848ee867558dc2214c23977b71af537786b",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "7dee5a7874173a14a25a2e1f60548463a3a28298"
+              },
+              "tag": "1.6.2"
+            }
+          ],
+          "release_id": 351041134,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:9dc649871ea6c9a347c798ed728375cb825a3033d8b7a16ef89f3dcdf63a2693",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:361208995",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:9dc649871ea6c9a347c798ed728375cb825a3033d8b7a16ef89f3dcdf63a2693",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:9459134d762b2e70d9d918da88ae7e2427a46265bd27b3813522b32cb55c6b20",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "022813a17cd61e5be4747fe1d9dcbf51434ff046"
+              },
+              "tag": "2.0.0-alpha.1"
+            }
+          ],
+          "release_id": 361208995,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:3ef07bc274fd5a71c98ddf0b67ba105427fc3cfc8c0460dcf792f556472f1848",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:363149111",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:3ef07bc274fd5a71c98ddf0b67ba105427fc3cfc8c0460dcf792f556472f1848",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:c71b145d6c9697461532be91903f24cdbaad4144b910714f748a5535e02a9079",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "409370be4b13b49ee31c825103b197bcfdfbe237"
+              },
+              "tag": "2.0.1-alpha.1"
+            }
+          ],
+          "release_id": 363149111,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:8107fd2f2345ab81441db09d1d751c72cd69f89a4288f2c40313228521d509b6",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:365707505",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:8107fd2f2345ab81441db09d1d751c72cd69f89a4288f2c40313228521d509b6",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:bb1cde62a3cde9ed58b988c2703d476c13d512393dd818570321b0b10bdb8088",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "2d278f956c41aa58f86f053fabee89e8c772be52"
+              },
+              "tag": "2.0.0"
+            }
+          ],
+          "release_id": 365707505,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:3ba5dc2c364bd2c6355632b75d7f1a28caa2d608f6dffe5ab1ae5aea8a8f4ebf",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:367440940",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:3ba5dc2c364bd2c6355632b75d7f1a28caa2d608f6dffe5ab1ae5aea8a8f4ebf",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:9c77317503ee66deaf93314b285b814cd61e2cb5943150d55f6f1224e4c5ea58",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "9e0755c9ed4fed4bee1a523bc79124b0a5f26af1"
+              },
+              "tag": "2.0.1"
+            }
+          ],
+          "release_id": 367440940,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:ca825f6e9cae219418be371ab638567b979096763fb5410b25c2ecdd93987934",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:372937800",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:ca825f6e9cae219418be371ab638567b979096763fb5410b25c2ecdd93987934",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:dead6403fb4519969d471c57a4cf4ac4b6a12541cf92be2bee18d952758c2606",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "c4a1e36c61e29ab878915c1b62eb9df39c87e779"
+              },
+              "tag": "2.0.2"
+            }
+          ],
+          "release_id": 372937800,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:401b962585d132966bd0972a125ae7a8a0d7a95d3fb68f33cd15564a39097e55",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:383344209",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:401b962585d132966bd0972a125ae7a8a0d7a95d3fb68f33cd15564a39097e55",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:269abc9e1bccb2c0c9d6c14a17755756e4deee3efa51e847bc5d8e212d47bb7d",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "af7fc566782138c3fbdb9580506469b621eb7b27"
+              },
+              "tag": "2.0.3"
+            }
+          ],
+          "release_id": 383344209,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:4d18bb2608cc8db1e4de5949e9c95e2d57645206c3eb8ef20f348bf23fbda30d",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:402369664",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:4d18bb2608cc8db1e4de5949e9c95e2d57645206c3eb8ef20f348bf23fbda30d",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:64ea0b59641c81e1939f09f85f1150db28847834b4ba57dde165f9f2453a7b49",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "7b14b55a74711989d08a43c65bcd696849f4432b"
+              },
+              "tag": "2.1.0"
+            }
+          ],
+          "release_id": 402369664,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:40eb7c78bc99a0ab9e406b6425a2a1ca23d5ebd0fd760b9cffac164a86c2fc14",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:405571316",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:40eb7c78bc99a0ab9e406b6425a2a1ca23d5ebd0fd760b9cffac164a86c2fc14",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:510b096e3deba7aaad0f52790d262936dfbcc221cc585de1c87043e33465b601",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "a5d0cfb4d2fae7da41c00b049414f4ba0dc82480"
+              },
+              "tag": "2.1.1"
+            }
+          ],
+          "release_id": 405571316,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:0cb71b677eac9560d6d558368d7264ad79c3c4282c5674874b9c057b3b4debbb",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:418264024",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:0cb71b677eac9560d6d558368d7264ad79c3c4282c5674874b9c057b3b4debbb",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:be72a4b9178897ea5e7f859908ea434f17577039f40e192685f4729612bb756e",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "763d68221f1fa332910ab6a168f38ffa6cddbad5"
+              },
+              "tag": "2.2.0"
+            }
+          ],
+          "release_id": 418264024,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:5451b60535028d7b728efda81b922b7ee242315bbab19962f07a05fe2f9a811b",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:430236006",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:5451b60535028d7b728efda81b922b7ee242315bbab19962f07a05fe2f9a811b",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:0c0bb67337c0db5daec54eaa2ab6361842880de8b83061e8d0383c1d0b47759c",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "0ed5cfa3ae69113a0a9a41cf23db11ae61dbff0d"
+              },
+              "tag": "2.3.0"
+            }
+          ],
+          "release_id": 430236006,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:09a4a1675ac4934674ebdb503ed37dbc17ef813883a114629e67436cbaac7081",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:436486609",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:09a4a1675ac4934674ebdb503ed37dbc17ef813883a114629e67436cbaac7081",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:0895fb7f75b217e74113f4e31a1b66185522c62d83354189fdda58753fb293c7",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "9c790a266201527f618018cf80dce6c5dde693e6"
+              },
+              "tag": "2.3.1"
+            }
+          ],
+          "release_id": 436486609,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:3b69a0c2ff0fdd81dba316cde3d8ec40ce3e39f8e7d90aa512cc939c662b0f56",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:437584269",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:3b69a0c2ff0fdd81dba316cde3d8ec40ce3e39f8e7d90aa512cc939c662b0f56",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:8aff557dad3ada8feb68d572ad922b0ae74ea8e71353cefa56dfa18eab7a7417",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "c35a2b4000a40c5d44defa7529044e91e52f88f7"
+              },
+              "tag": "2.3.2"
+            }
+          ],
+          "release_id": 437584269,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:13dd5f5d767b0da426708594bb45121d4ebeffbd49f40cf810ada718a20dd4ec",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:440279669",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:13dd5f5d767b0da426708594bb45121d4ebeffbd49f40cf810ada718a20dd4ec",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:4fcb126dcc04e68fbb7a4b21079e23e4c4c3e14bc9f0a03e032fa28a58c64b25",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "2535d7d7d22210af0606944533b9564ced22e18c"
+              },
+              "tag": "2.4.0"
+            }
+          ],
+          "release_id": 440279669,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:79a6b2b18e4229867a3e657bf34976e1968cf9bf41f26226092eb90a87c7ff85",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:443063449",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:79a6b2b18e4229867a3e657bf34976e1968cf9bf41f26226092eb90a87c7ff85",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:011edfecd1f2128c6e5628077c73b569bf40aeda1f8b7ce01626ae9ff5fa01b1",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "80dfce1ae063e90555a872da019d2572603aca8e"
+              },
+              "tag": "2.4.1"
+            }
+          ],
+          "release_id": 443063449,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:19594e9e7bc9f2324947ce71704d2ef6c0ca3e6de250deda908cd422f33eb051",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:446099284",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:19594e9e7bc9f2324947ce71704d2ef6c0ca3e6de250deda908cd422f33eb051",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:02a91f2b6ba5a40c6640d560c6dbb69698b051106e0574937ee28919ea2c3280",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "9336676dfde8145e8d78a7a0afd5a95a9093541c"
+              },
+              "tag": "2.4.2"
+            }
+          ],
+          "release_id": 446099284,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:d56d37541dfcf5a11271858f9ca8b18c7df40317ab18b8bece283404b129f10a",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:449688532",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:d56d37541dfcf5a11271858f9ca8b18c7df40317ab18b8bece283404b129f10a",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:5ecf25da1ff716c2d78916fc290589402e3f2ac6d95b3e63121b95922299d8fd",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "cf16dcd83f6a7804a0d9cf97d235d3929f398f57"
+              },
+              "tag": "2.4.3"
+            }
+          ],
+          "release_id": 449688532,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:8d0abc460c28c38ee28d5814a972ef446c608d41a6fcd53104fcbff0f6c3ebc3",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:455326278",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:8d0abc460c28c38ee28d5814a972ef446c608d41a6fcd53104fcbff0f6c3ebc3",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:550d9524a3247764e80c83bade9841190c6a9dac4c620df7ea2e3ec260652ae3",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "aba2192bc9512d7add418163a165af576d8f2cf8"
+              },
+              "tag": "2.4.4"
+            }
+          ],
+          "release_id": 455326278,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:b6ca931fa8d0f5865104179ae499509c0fc972c9e5d2e07a7de92fef429a468e",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:463268220",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:b6ca931fa8d0f5865104179ae499509c0fc972c9e5d2e07a7de92fef429a468e",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:8afba001e5aa6feea9cbee5f43fb2159957508a1863df879fd0ff894eac59fe2",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "7281923f978de43632bd032dfcf6a1a71e64f887"
+              },
+              "tag": "2.4.5"
+            }
+          ],
+          "release_id": 463268220,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        },
+        {
+          "current_fingerprint": "sha256:4584ec30c08f39db6e8aa56c4b84857decc54ada7f1da3289d94c244a37c5359",
+          "first_seen": "2026-12-01T01:00:37Z",
+          "issue_key": "bichon:community:463445748",
+          "last_seen": "2026-12-01T01:00:37Z",
+          "observations": [
+            {
+              "fingerprint": "sha256:4584ec30c08f39db6e8aa56c4b84857decc54ada7f1da3289d94c244a37c5359",
+              "image_digest": {
+                "reason": "image_unresolved",
+                "state": "unresolved"
+              },
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata_digest": "sha256:7cb1fed16787bbaf2b2778be5facf21d515b5c7bcf9485ff7f2cadd435cf61de",
+              "origin": "github",
+              "prerelease": false,
+              "source_commit": {
+                "state": "recorded",
+                "value": "98b3af6b5730cbf816e5e265deb0c97db048e4af"
+              },
+              "tag": "2.4.6"
+            }
+          ],
+          "release_id": 463445748,
+          "reporting": {
+            "issue_number": null,
+            "reported_fingerprint": null
+          }
+        }
+      ],
+      "last_error": null,
+      "last_success": {
+        "at": "2026-12-01T01:00:37Z",
+        "origin": "github"
+      }
+    }
+  ]
+}
