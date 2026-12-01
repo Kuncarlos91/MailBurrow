@@ -39,9 +39,10 @@ TIME_PATTERN = r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"
 
 
 class DiscoveryError(ValueError):
-    def __init__(self, code):
+    def __init__(self, code, http_status=None):
         metadata.require(code in ERRORS, "Unknown discovery error code")
         self.code = code
+        self.http_status = http_status
         super().__init__(code)
 
 
@@ -215,11 +216,20 @@ class GitHubSource:
         # Neither release text nor URLs supplied by an API response choose a host.
         if backend["id"] not in metadata.BACKENDS or backend["repository"] != metadata.BACKENDS[backend["id"]][0]:
             raise DiscoveryError("source_unavailable")
+        return self._request("GET", "/repos/" + backend["repository"] + suffix)
+
+    def _request(self, method, path, payload=None):
+        """Shared bounded transport; callers enforce their own closed route policy."""
+        data = None if payload is None else json.dumps(payload).encode("utf-8")
+        if data is not None and len(data) > metadata.MAX_BYTES:
+            raise DiscoveryError("malformed_response")
         for attempt in range(2):
             if self.requests >= MAX_REQUESTS or time.monotonic() >= self.deadline:
                 raise DiscoveryError("request_budget_exhausted")
             self.requests += 1
-            request = Request("https://api.github.com/repos/" + backend["repository"] + suffix, headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "MailBurrow-compatibility-discovery"}, method="GET")
+            request = Request("https://api.github.com" + path, data=data, headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "MailBurrow-compatibility-discovery"}, method=method)
+            if data is not None:
+                request.add_header("Content-Type", "application/json")
             if self.token:
                 request.add_header("Authorization", "Bearer " + self.token)
             try:
@@ -241,13 +251,13 @@ class GitHubSource:
                 delay = error.headers.get("Retry-After", "")
                 limited = error.code == 429 or (error.code == 403 and (delay or error.headers.get("X-RateLimit-Remaining") == "0"))
                 error.close()
-                if limited and attempt == 0 and delay in {"0", "1", "2"} and time.monotonic() + int(delay) < self.deadline:
+                if method == "GET" and limited and attempt == 0 and delay in {"0", "1", "2"} and time.monotonic() + int(delay) < self.deadline:
                     time.sleep(int(delay))
                     continue
                 if limited:
-                    raise DiscoveryError("rate_limited") from None
+                    raise DiscoveryError("rate_limited", error.code) from None
                 code = "authentication_failed" if error.code in {401, 403} else "source_unavailable" if error.code == 404 else "upstream_unavailable"
-                raise DiscoveryError(code) from None
+                raise DiscoveryError(code, error.code) from None
             except (URLError, OSError, HTTPException):
                 raise DiscoveryError("upstream_unavailable") from None
             except metadata.ValidationError:

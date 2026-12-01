@@ -30,7 +30,7 @@ The same job validates local documentation links with `python tools/check_docs.p
 
 ## Backend compatibility metadata
 
-The same Linux job validates the offline [backend compatibility inventory, example result, fictional release-discovery dry run and manual-workflow policy](../testing/backend-compatibility.md). The commands use Python's standard library and do not contact GitHub or archive servers, persist discovery state or run monitoring jobs. The separate owner-only manual discovery workflow uses contents-read permission on standard public Linux; it prepares a sanitized summary without saving state or posting issues. See [manual discovery](../testing/backend-compatibility.md#owner-only-manual-workflow).
+The same Linux job validates the offline [backend compatibility inventory, example result, fictional discovery/state tests and manual-workflow policy](../testing/backend-compatibility.md). These commands use Python's standard library without network or remote state writes. The separate owner-only manual workflow defaults to discovering releases for all three backends with a contents-read job; an explicit save choice enables a separately guarded contents-write job for the dedicated data branch. It posts no issues and has no schedule, artifact/cache upload or signing access. See [manual discovery](../testing/backend-compatibility.md#owner-only-manual-workflow) and [durable history](../testing/backend-compatibility.md#durable-public-discovery-history).
 
 ## Public PR text
 
