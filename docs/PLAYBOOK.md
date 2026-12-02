@@ -189,6 +189,8 @@ The [offline contract comparator](testing/backend-compatibility.md#offline-api-c
 
 The separate [typed consumer expectations](testing/backend-compatibility.md#typed-consumer-expectations-and-fictional-samples) cover all 19 inventoried operation IDs with manually reviewed definitions, pinned Dart/upstream source identities and fictional positive/negative pairs. Dart source drift refuses execution until reviewed. Checks include count/date/folder limits, account/mailbox context, Open Archiver's safe-read policy and Buffer shape, Bichon's conditional attachment fields, and synthetic transfer-size metadata. A response-schema audit preserves documentary gaps and Bichon's unavailable export. Fixture acceptance is a Python model result, not actual Dart/server/permission/transport evidence; no execution identity or compatibility claim advances. No app, setup or customer-archive behavior changes.
 
+The [disposable Bichon recipe](testing/backend-compatibility.md#disposable-bichon-adapter-checks) runs the real development adapter against two fresh copies of one pinned Bichon 2.4.2 Community image, with fictional mail and a scoped reader. Containers have no network, host mounts or published ports; an allowlisted loopback HTTPS bridge reaches the server through Docker exec. A native test receipt gates success, and cleanup verifies the owned container identity. This baseline/identical-image control is separate from new-version compatibility, native server transport and complete isolation/fault coverage. Normal CI skips the live test without an explicitly generated disposable context. No hosted workflow or schedule is added.
+
 ## Design decision log
 
 | Date | Decision | Reason/evidence |

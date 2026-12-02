@@ -6,6 +6,8 @@ Load the app's fictional demo mail into a throwaway archive server, to develop a
 
 The separate [compatibility metadata validator](../testing/backend-compatibility.md) records release baselines and checks result structure. It does not provision these servers or run the lab checks below.
 
+For an automatically created, isolated Bichon server with actual Dart-adapter checks, use the [disposable baseline/control recipe](../testing/backend-compatibility.md#disposable-bichon-adapter-checks). It accepts no existing server or credentials and is separate from these interactive lab procedures.
+
 ## Export the demo mail
 
 ```

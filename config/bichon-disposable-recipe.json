@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "backend_id": "bichon",
+  "edition": "community",
+  "version": "2.4.2",
+  "source_commit": "9336676dfde8145e8d78a7a0afd5a95a9093541c",
+  "platform": "linux/amd64",
+  "image": "rustmailer/bichon@sha256:599ed8b5cf67188c0ac33cb10f4280cc1aa2fd3dd4e2fef3ed2ba94ebb5ba2be",
+  "scope": "baseline_and_identical_image_control",
+  "readiness_seconds": 120,
+  "adapter_seconds": 180
+}
