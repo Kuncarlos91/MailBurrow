@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "backend_id": "bichon",
   "edition": "community",
   "version": "2.4.2",
@@ -7,6 +7,16 @@
   "platform": "linux/amd64",
   "image": "rustmailer/bichon@sha256:599ed8b5cf67188c0ac33cb10f4280cc1aa2fd3dd4e2fef3ed2ba94ebb5ba2be",
   "scope": "baseline_and_identical_image_control",
+  "password_setup": "session",
   "readiness_seconds": 120,
-  "adapter_seconds": 180
+  "adapter_seconds": 180,
+  "candidates": {
+    "2.4.6": {
+      "version": "2.4.6",
+      "release_id": 463445748,
+      "password_setup": "ticket",
+      "source_commit": "98b3af6b5730cbf816e5e265deb0c97db048e4af",
+      "image": "rustmailer/bichon@sha256:72d2d3b3927bc014492467d8afbb4d357215371e99ba07b2db8c452b81b84ec9"
+    }
+  }
 }

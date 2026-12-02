@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** the isolated Bichon recipe can compare the pinned 2.4.2 baseline with reviewed 2.4.6 using the same fixtures and development adapter. It refuses changed test inputs and distinguishes baseline, candidate-execution and infrastructure failures. Sampled checks do not promote supported versions or verify in-place migrations.
+
 - **Development tools:** a disposable Bichon 2.4.2 baseline/control recipe imports fictional mail, creates a scoped reader and exercises the actual Dart adapter through a loopback HTTPS bridge. Containers have no network or host mounts; receipts and owned-resource cleanup gate success. Different-version compatibility and full transport/fault coverage remain unverified; no hosted workflow or schedule is added.
 
 - **Development tools:** typed consumer expectations and fictional accepted/refused samples cover all 19 inventoried backend operations. Pinned Dart source checks require review after adapter changes; source references and a response-schema audit keep incomplete upstream documentation visible. These offline checks do not execute Dart or servers, change app behavior, or establish live compatibility.

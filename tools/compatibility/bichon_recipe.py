@@ -1,6 +1,6 @@
-"""Disposable fictional Bichon baseline and identical-image adapter control.
+"""Disposable fictional Bichon baseline, control and reviewed candidate checks.
 
-No customer endpoint or candidate image is accepted. Only --run starts Docker.
+No customer endpoint or arbitrary image is accepted. Only --run starts Docker.
 """
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ import export_demo_eml
 ROOT = metadata.ROOT
 CONFIG = ROOT / 'config/bichon-disposable-recipe.json'
 IMAGE = 'rustmailer/bichon@sha256:599ed8b5cf67188c0ac33cb10f4280cc1aa2fd3dd4e2fef3ed2ba94ebb5ba2be'
+CANDIDATES = {'2.4.6': {'version': '2.4.6', 'release_id': 463445748, 'password_setup': 'ticket', 'source_commit': '98b3af6b5730cbf816e5e265deb0c97db048e4af', 'image': 'rustmailer/bichon@sha256:72d2d3b3927bc014492467d8afbb4d357215371e99ba07b2db8c452b81b84ec9'}}
 LABEL = 'org.mailburrow.disposable-recipe'
 MAX_RESPONSE = 1024 * 1024
 CHECKS = ['accounts', 'folders', 'paging', 'search', 'message', 'attachment', 'authentication', 'account_isolation', 'tls_verification']
@@ -43,13 +44,20 @@ class RecipeError(Exception):
     def __init__(self, code): self.code = code
 
 
+class RunFailure(RecipeError):
+    def __init__(self, code, phase_name, stage, baseline_passed):
+        super().__init__(code)
+        self.phase_name, self.stage, self.baseline_passed = phase_name, stage, baseline_passed
+        self.status = 'review_required' if phase_name == 'candidate' and stage == 'execution' and code not in ('interrupted', 'cleanup_failed', 'child_cleanup_failed') else 'infrastructure_failed'
+
+
 def require(condition, code):
     if not condition: raise RecipeError(code)
 
 
 def config():
     value = metadata.load_json(CONFIG)
-    expected = {'schema_version': 1, 'backend_id': 'bichon', 'edition': 'community', 'version': '2.4.2', 'source_commit': '9336676dfde8145e8d78a7a0afd5a95a9093541c', 'platform': 'linux/amd64', 'image': IMAGE, 'scope': 'baseline_and_identical_image_control', 'readiness_seconds': 120, 'adapter_seconds': 180}
+    expected = {'schema_version': 2, 'backend_id': 'bichon', 'edition': 'community', 'version': '2.4.2', 'source_commit': '9336676dfde8145e8d78a7a0afd5a95a9093541c', 'platform': 'linux/amd64', 'image': IMAGE, 'scope': 'baseline_and_identical_image_control', 'password_setup': 'session', 'readiness_seconds': 120, 'adapter_seconds': 180, 'candidates': CANDIDATES}
     require(contracts.digest(value) == contracts.digest(expected), 'recipe_identity_refused')
     profiles, _ = contracts.profiles()
     require(profiles['backends'][2]['source_commit'] == value['source_commit'], 'recipe_source_drift')
@@ -93,8 +101,10 @@ class Docker:
 
 
 class Sandbox:
-    def __init__(self, docker):
+    def __init__(self, docker, image=IMAGE):
+        require(image in {IMAGE, *(row['image'] for row in CANDIDATES.values())}, 'unreviewed_image_refused')
         self.docker = docker
+        self.image = image
         self.nonce = uuid.uuid4().hex
         self.container = 'mailburrow-bichon-' + self.nonce
         self.container_started = False
@@ -110,7 +120,7 @@ class Sandbox:
                          '--tmpfs', '/data:rw,uid=1000,gid=1000,mode=0700,size=2147483648',
                          '--tmpfs', '/tmp:rw,uid=1000,gid=1000,mode=0700,size=67108864',
                          '--env', 'BICHON_ROOT_DIR=/data', '--env', 'BICHON_ENCRYPT_PASSWORD=' + secrets.token_urlsafe(32),
-                         '--env', 'BICHON_LOG_LEVEL=error', IMAGE)
+                         '--env', 'BICHON_LOG_LEVEL=error', self.image)
         self.docker.call('container', 'start', self.container)
         details = self.docker.inspect('container', self.container)
         require(details['HostConfig']['NetworkMode'] == 'none' and not details['HostConfig']['PortBindings'], 'network_isolation_refused')
@@ -210,14 +220,29 @@ def allowed_read(method, target, operations):
     return False
 
 
-def bootstrap(api, seconds):
+def session_token(value):
+    require(isinstance(value, dict) and value.get('success') is True and isinstance(value.get('access_token'), str) and bool(value['access_token']) and value.get('mfa_required', False) is False and value.get('must_change_password', False) is False, 'bootstrap_login_refused')
+    return value['access_token']
+
+
+def establish_admin(api, seconds, password_setup):
+    require(password_setup in ('session', 'ticket'), 'bootstrap_policy_refused')
     login = wait_for(lambda: api.request('POST', '/api/login', {'username': 'admin', 'password': 'admin@bichon'}), seconds)
-    require(login.get('success') is True and isinstance(login.get('access_token'), str), 'bootstrap_login_refused')
-    admin = login['access_token']
-    current = api.request('GET', '/api/v1/current-user', token=admin)
     password = secrets.token_urlsafe(32)
-    api.request('POST', '/api/v1/users/' + str(current['id']), {'password': password}, admin)
-    admin = api.request('POST', '/api/login', {'username': 'admin', 'password': password})['access_token']
+    if password_setup == 'ticket':
+        require(isinstance(login, dict) and login.get('success') is True and login.get('must_change_password') is True and login.get('mfa_required', False) is False and login.get('access_token') is None and isinstance(login.get('change_ticket'), str) and 0 < len(login['change_ticket']) <= 1024, 'bootstrap_password_change_refused')
+        # Only the owned fresh server's one-time ticket can authorize this.
+        completed = api.request('POST', '/api/auth/password/change', {'ticket': login['change_ticket'], 'new_password': password})
+        session_token(completed)
+    else:
+        admin = session_token(login)
+        current = api.request('GET', '/api/v1/current-user', token=admin)
+        api.request('POST', '/api/v1/users/' + str(current['id']), {'password': password}, admin)
+    return session_token(api.request('POST', '/api/login', {'username': 'admin', 'password': password}))
+
+
+def bootstrap(api, seconds, password_setup='session'):
+    admin = establish_admin(api, seconds, password_setup)
     accounts = []
     for email, groups in fixtures():
         created = api.request('POST', '/api/v1/account', {'email': email, 'enabled': True, 'account_type': 'NoSync', 'use_dangerous': False}, admin)
@@ -286,12 +311,14 @@ def tls_proxy(api, directory):
     finally: server.shutdown(); server.server_close(); thread.join(timeout=5)
 
 
-def phase(docker, flutter, settings):
-    sandbox = Sandbox(docker)
+def phase(docker, flutter, settings, image=IMAGE, password_setup='session'):
+    expected_setup = 'session' if image == IMAGE else next((row['password_setup'] for row in CANDIDATES.values() if row['image'] == image), None)
+    require(expected_setup == password_setup, 'bootstrap_policy_refused')
+    sandbox = Sandbox(docker, image)
     try:
         sandbox.start()
         api = Api(sandbox)
-        context = bootstrap(api, settings['readiness_seconds'])
+        context = bootstrap(api, settings['readiness_seconds'], password_setup=password_setup)
         with tempfile.TemporaryDirectory(prefix='mailburrow-disposable-') as tmp:
             directory = Path(tmp)
             with tls_proxy(api, directory) as (url, cert):
@@ -307,36 +334,64 @@ def phase(docker, flutter, settings):
     finally: sandbox.cleanup()
 
 
-def run(flutter, settings):
+def execution_inputs(settings):
     source, _ = consumer.load_contracts()
+    return {'adapter_track': 'development', 'adapter_sources_digest': contracts.digest(source['adapter_sources']), 'fixture_digest': contracts.digest(fixtures()), 'recipe_digest': contracts.digest({'config': settings, 'code': contracts.byte_digest(Path(__file__).read_bytes())}), 'harness_digest': contracts.byte_digest((ROOT / 'test/integration/backends/bichon_live_test.dart').read_bytes())}
+
+
+def run(flutter, settings, candidate=None):
+    require(candidate is None or candidate in CANDIDATES, 'unreviewed_candidate_refused')
+    inputs = execution_inputs(settings)
     docker = Docker()
     docker.call('info', '--format', '{{.ServerVersion}}')
-    docker.call('pull', '--platform', settings['platform'], IMAGE, timeout=180)
-    image = docker.inspect('image', IMAGE)
-    require(image['Os'] == 'linux' and image['Architecture'] == 'amd64' and image['Config']['Labels'].get('version') == settings['version'], 'image_identity_refused')
-    results = [phase(docker, flutter, settings), phase(docker, flutter, settings)]
-    inputs = {'adapter_track': 'development', 'adapter_sources_digest': contracts.digest(source['adapter_sources']), 'fixture_digest': contracts.digest(fixtures()), 'recipe_digest': contracts.digest({'config': settings, 'code': contracts.byte_digest(Path(__file__).read_bytes())}), 'harness_digest': contracts.byte_digest((ROOT / 'test/integration/backends/bichon_live_test.dart').read_bytes()), 'image_config_digest': image['Id'], 'upstream_source_reference': settings['source_commit']}
-    return {'schema_version': 1, 'scope': settings['scope'], 'backend_id': 'bichon', 'version': settings['version'], 'image': IMAGE, 'inputs': inputs, 'compatibility': 'untested', 'candidate_version_tested': False, 'cleanup': 'completed', 'phases': dict(zip(('baseline', 'identical_image_control'), results))}
+    baseline = {key: settings[key] for key in ('version', 'source_commit', 'image', 'password_setup')}
+    identities = [('baseline', baseline), ('candidate', settings['candidates'][candidate])] if candidate else [('baseline', baseline), ('identical_image_control', baseline)]
+    results = {}
+    baseline_image = None
+    for name, identity in identities:
+        stage = 'inputs'
+        try:
+            require(execution_inputs(settings) == inputs, 'execution_inputs_changed')
+            stage = 'image'
+            docker.call('pull', '--platform', settings['platform'], identity['image'], timeout=180)
+            image = docker.inspect('image', identity['image'])
+            require(image['Os'] == 'linux' and image['Architecture'] == 'amd64' and image['Config']['Labels'].get('version') == identity['version'] and re.fullmatch('sha256:[0-9a-f]{64}', image['Id']) is not None, 'image_identity_refused')
+            if name == 'baseline': baseline_image = image
+            stage = 'execution'
+            result = phase(docker, flutter, settings, image=identity['image'], password_setup=identity['password_setup'])
+            stage = 'inputs'
+            require(execution_inputs(settings) == inputs, 'execution_inputs_changed')
+            results[name] = {**result, **identity, 'image_config_digest': image['Id']}
+        except (RecipeError, ValueError, KeyError, TypeError, StopIteration, OSError, http.client.HTTPException) as error:
+            code = error.code if isinstance(error, RecipeError) else 'recipe_input_or_server_refused'
+            raise RunFailure(code, name, stage, 'baseline' in results) from None
+    inputs = {**inputs, 'image_config_digest': baseline_image['Id'], 'upstream_source_reference': settings['source_commit']}
+    scope = 'baseline_and_reviewed_candidate' if candidate else settings['scope']
+    return {'schema_version': 1, 'scope': scope, 'backend_id': 'bichon', 'version': settings['version'], 'image': IMAGE, 'inputs': inputs, 'compatibility': 'untested', 'candidate_version_tested': candidate is not None, 'cleanup': 'completed', 'phases': results}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', action='store_true')
     parser.add_argument('--flutter', default='flutter')
+    parser.add_argument('--candidate', choices=list(CANDIDATES))
     args = parser.parse_args(argv)
     previous = {}
     try:
         settings = config()
         if not args.run:
-            print(json.dumps({'schema_version': 1, 'scope': settings['scope'], 'status': 'not_executed', 'compatibility': 'untested', 'image': IMAGE}, sort_keys=True)); return 0
+            scope = 'baseline_and_reviewed_candidate' if args.candidate else settings['scope']
+            print(json.dumps({'schema_version': 1, 'scope': scope, 'status': 'not_executed', 'compatibility': 'untested', 'image': IMAGE, 'candidate': settings['candidates'].get(args.candidate)}, sort_keys=True)); return 0
         flutter = shutil.which(args.flutter)
         require(flutter is not None, 'flutter_unavailable')
         def interrupted(signum, frame): raise RecipeError('interrupted')
         for signum in (signal.SIGTERM, signal.SIGINT): previous[signum] = signal.signal(signum, interrupted)
-        print(json.dumps(run(flutter, settings), sort_keys=True)); return 0
+        print(json.dumps(run(flutter, settings, candidate=args.candidate), sort_keys=True)); return 0
     except (RecipeError, ValueError, KeyError, TypeError, StopIteration, OSError, http.client.HTTPException) as error:
         code = error.code if isinstance(error, RecipeError) else 'recipe_input_or_server_refused'
-        print(json.dumps({'schema_version': 1, 'status': 'infrastructure_failed', 'compatibility': 'untested', 'error': code}, sort_keys=True)); return 1
+        details = {'phase': error.phase_name, 'stage': error.stage, 'baseline_passed': error.baseline_passed} if isinstance(error, RunFailure) else {}
+        status = error.status if isinstance(error, RunFailure) else 'infrastructure_failed'
+        print(json.dumps({'schema_version': 1, 'status': status, 'compatibility': 'untested', 'error': code, **details}, sort_keys=True)); return 1
     finally:
         for signum, handler in previous.items(): signal.signal(signum, handler)
 
