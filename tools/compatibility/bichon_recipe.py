@@ -1,0 +1,342 @@
+"""Disposable fictional Bichon baseline and identical-image adapter control.
+
+No customer endpoint or candidate image is accepted. Only --run starts Docker.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import contextlib
+import http.client
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import signal
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from urllib.parse import parse_qsl, urlsplit
+import uuid
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from compatibility import consumer, contracts, validate as metadata
+from bounded_command import _signal_group
+import export_demo_eml
+
+ROOT = metadata.ROOT
+CONFIG = ROOT / 'config/bichon-disposable-recipe.json'
+IMAGE = 'rustmailer/bichon@sha256:599ed8b5cf67188c0ac33cb10f4280cc1aa2fd3dd4e2fef3ed2ba94ebb5ba2be'
+LABEL = 'org.mailburrow.disposable-recipe'
+MAX_RESPONSE = 1024 * 1024
+CHECKS = ['accounts', 'folders', 'paging', 'search', 'message', 'attachment', 'authentication', 'account_isolation', 'tls_verification']
+
+
+class RecipeError(Exception):
+    def __init__(self, code): self.code = code
+
+
+def require(condition, code):
+    if not condition: raise RecipeError(code)
+
+
+def config():
+    value = metadata.load_json(CONFIG)
+    expected = {'schema_version': 1, 'backend_id': 'bichon', 'edition': 'community', 'version': '2.4.2', 'source_commit': '9336676dfde8145e8d78a7a0afd5a95a9093541c', 'platform': 'linux/amd64', 'image': IMAGE, 'scope': 'baseline_and_identical_image_control', 'readiness_seconds': 120, 'adapter_seconds': 180}
+    require(contracts.digest(value) == contracts.digest(expected), 'recipe_identity_refused')
+    profiles, _ = contracts.profiles()
+    require(profiles['backends'][2]['source_commit'] == value['source_commit'], 'recipe_source_drift')
+    return value
+
+
+def execute(args, *, timeout=30, env=None, cwd=None, data=None):
+    # Private temporary output avoids retaining raw responses/logs in memory or Git.
+    with tempfile.TemporaryFile() as output:
+        try:
+            process = subprocess.Popen(args, stdin=subprocess.PIPE if data is not None else subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL, start_new_session=True, env=env, cwd=cwd)
+        except OSError: raise RecipeError('command_unavailable_or_timed_out') from None
+        try:
+            process.communicate(input=data, timeout=timeout)
+        except BaseException as error:
+            try:
+                _signal_group(process, signal.SIGTERM)
+                time.sleep(0.1)
+                _signal_group(process, signal.SIGKILL)
+                process.wait(timeout=5)
+            except (OSError, subprocess.TimeoutExpired): raise RecipeError('child_cleanup_failed') from None
+            if isinstance(error, subprocess.TimeoutExpired): raise RecipeError('command_unavailable_or_timed_out') from None
+            raise
+        require(process.returncode == 0, 'command_failed')
+        output.seek(0); raw = output.read(4 * MAX_RESPONSE + 1)
+        require(len(raw) <= 4 * MAX_RESPONSE, 'command_output_limit')
+        return raw
+
+
+class Docker:
+    def __init__(self):
+        self.env = dict(os.environ)
+        for name in ('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_TLS', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH'):
+            self.env.pop(name, None)
+
+    def call(self, *args, timeout=30, data=None):
+        return execute(['docker', '--host=unix:///var/run/docker.sock', *args], timeout=timeout, env=self.env, data=data)
+
+    def inspect(self, kind, name):
+        return json.loads(self.call(kind, 'inspect', name))[0]
+
+
+class Sandbox:
+    def __init__(self, docker):
+        self.docker = docker
+        self.nonce = uuid.uuid4().hex
+        self.container = 'mailburrow-bichon-' + self.nonce
+        self.container_started = False
+
+    def start(self):
+        # Set ownership markers before creating resources, including ambiguous failures.
+        self.container_started = True
+        self.docker.call('container', 'create', '--name', self.container, '--label', LABEL + '=' + self.nonce,
+                         '--platform', 'linux/amd64', '--pull', 'never', '--network', 'none',
+                         '--user', '1000:1000', '--read-only',
+                         '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--no-healthcheck',
+                         '--memory', '1536m', '--cpus', '2', '--pids-limit', '256', '--log-driver', 'none',
+                         '--tmpfs', '/data:rw,uid=1000,gid=1000,mode=0700,size=2147483648',
+                         '--tmpfs', '/tmp:rw,uid=1000,gid=1000,mode=0700,size=67108864',
+                         '--env', 'BICHON_ROOT_DIR=/data', '--env', 'BICHON_ENCRYPT_PASSWORD=' + secrets.token_urlsafe(32),
+                         '--env', 'BICHON_LOG_LEVEL=error', IMAGE)
+        self.docker.call('container', 'start', self.container)
+        details = self.docker.inspect('container', self.container)
+        require(details['HostConfig']['NetworkMode'] == 'none' and not details['HostConfig']['PortBindings'], 'network_isolation_refused')
+
+    def cleanup(self):
+        failed = False
+        for kind, name, started in [('container', self.container, self.container_started)]:
+            if not started: continue
+            try:
+                present = self.docker.call(kind, 'ls', '-aq', '--filter', 'name=^/' + name + '$').strip()
+                if not present: continue
+                details = self.docker.inspect(kind, name)
+                labels = details['Config']['Labels'] if kind == 'container' else details['Labels']
+                require(labels.get(LABEL) == self.nonce, 'cleanup_ownership_refused')
+                identity = details['Id']
+                require(re.fullmatch('[0-9a-f]{64}', identity) is not None, 'cleanup_identity_refused')
+                self.docker.call(kind, 'rm', *(['--force', '--volumes'] if kind == 'container' else []), identity)
+                require(not self.docker.call(kind, 'ls', '-aq', '--filter', 'name=^/' + name + '$').strip(), 'cleanup_failed')
+            except (RecipeError, ValueError, KeyError, TypeError): failed = True
+        require(not failed, 'cleanup_failed')
+
+
+class Api:
+    def __init__(self, sandbox): self.sandbox = sandbox
+
+    def raw(self, method, path, body=None, token=None):
+        require(method in ('GET', 'POST') and path.startswith('/api/') and len(path) <= 2048 and '\r' not in path and '\n' not in path, 'bootstrap_path_refused')
+        args = ['exec', '-i', self.sandbox.container, 'curl', '--disable', '--silent', '--show-error', '--noproxy', '*', '--max-time', '10', '--max-filesize', str(MAX_RESPONSE), '--request', method, '--header', 'Content-Type: application/json']
+        if token:
+            require(isinstance(token, str) and '\r' not in token and '\n' not in token, 'token_shape_refused')
+            args += ['--header', 'Authorization: Bearer ' + token]
+        if body is not None: args += ['--data-binary', '@-']
+        args += ['--write-out', '\n%{http_code}', 'http://127.0.0.1:15630' + path]
+        try: raw = self.sandbox.docker.call(*args, data=body)
+        except RecipeError:
+            require(self.sandbox.docker.inspect('container', self.sandbox.container)['State']['Running'], 'container_stopped')
+            raise
+        require(len(raw) >= 4 and raw[-4:-3] == b'\n' and raw[-3:].isdigit(), 'bootstrap_transport_refused')
+        return int(raw[-3:]), raw[:-4]
+
+    def request(self, method, path, body=None, token=None):
+        require(path.startswith('/api/') and '\r' not in path and '\n' not in path, 'bootstrap_path_refused')
+        status, data = self.raw(method, path, None if body is None else json.dumps(body).encode(), token)
+        require(len(data) <= MAX_RESPONSE, 'bootstrap_response_limit')
+        require(status == 200, 'bootstrap_http_' + str(status) if status in (400, 401, 403, 404, 409, 429, 500, 503) else 'bootstrap_http_failed')
+        try: return json.loads(data)
+        except ValueError: return data.decode()
+
+
+def wait_for(check, seconds):
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            result = check()
+            if result is not None and result is not False: return result
+        except (OSError, http.client.HTTPException): pass
+        except RecipeError as error:
+            if error.code not in ('command_failed', 'bootstrap_http_503', 'bootstrap_http_500'): raise
+        require(time.monotonic() < deadline, 'readiness_timed_out')
+        time.sleep(0.5)
+
+
+def fixtures():
+    archive = json.loads((export_demo_eml.DEMO / 'archive.json').read_text())
+    batches = []
+    for account in archive['accounts'][:2]:
+        groups = {}
+        for message in sorted(archive['messages'], key=lambda row: row['id']):
+            if message['accountId'] != account['id']: continue
+            groups.setdefault(message['folderName'], []).append(base64.b64encode(export_demo_eml.build_eml(message, archive['attachmentFiles'])).decode())
+        batches.append((account['emailAddress'], groups))
+    return batches
+
+
+def adapter_environment():
+    # No GitHub/signing/archive credentials are inherited by the adapter child.
+    allowed = {'PATH', 'HOME', 'USERPROFILE', 'SYSTEMROOT', 'TMPDIR', 'TMP', 'TEMP', 'LANG', 'LC_ALL', 'PUB_CACHE', 'FLUTTER_ROOT', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'ANALYZER_STATE_LOCATION_OVERRIDE', 'LD_LIBRARY_PATH'}
+    return {**{key: value for key, value in os.environ.items() if key in allowed}, 'CI': 'true', 'FLUTTER_SUPPRESS_ANALYTICS': 'true'}
+
+
+def allowed_read(method, target, operations):
+    if len(target) > 2048 or any(ord(char) < 32 for char in target): return False
+    parsed = urlsplit(target)
+    if parsed.scheme or parsed.netloc or parsed.fragment: return False
+    try: query = parse_qsl(parsed.query, keep_blank_values=True, strict_parsing=True)
+    except ValueError: return False
+    for operation in operations:
+        if method != operation['method']: continue
+        pattern = re.escape(operation['path'])
+        for name in contracts.route(operation['path'])[1]:
+            value = r'[1-9][0-9]{0,18}' if name == 'account_id' else r'[A-Za-z0-9-]{1,64}'
+            pattern = pattern.replace(re.escape('{' + name + '}'), value)
+        if re.fullmatch(pattern, parsed.path) is None: continue
+        if operation['id'] == 'message_content': return query == [('block_remote_content', 'true')]
+        if operation['id'] == 'attachment': return len(query) == 1 and query[0][0] == 'content_hash' and re.fullmatch('[A-Za-z0-9]{1,128}', query[0][1]) is not None
+        return not query
+    return False
+
+
+def bootstrap(api, seconds):
+    login = wait_for(lambda: api.request('POST', '/api/login', {'username': 'admin', 'password': 'admin@bichon'}), seconds)
+    require(login.get('success') is True and isinstance(login.get('access_token'), str), 'bootstrap_login_refused')
+    admin = login['access_token']
+    current = api.request('GET', '/api/v1/current-user', token=admin)
+    password = secrets.token_urlsafe(32)
+    api.request('POST', '/api/v1/users/' + str(current['id']), {'password': password}, admin)
+    admin = api.request('POST', '/api/login', {'username': 'admin', 'password': password})['access_token']
+    accounts = []
+    for email, groups in fixtures():
+        created = api.request('POST', '/api/v1/account', {'email': email, 'enabled': True, 'account_type': 'NoSync', 'use_dangerous': False}, admin)
+        account_id = created['id']; accounts.append(account_id)
+        for folder, emls in groups.items():
+            result = api.request('POST', '/api/v1/import', {'account_id': account_id, 'mail_folder': folder, 'emls': emls}, admin)
+            require(result['total'] == len(emls) and result['success'] == len(emls) and result['failed'] == 0, 'fixture_import_failed')
+    roles = api.request('GET', '/api/v1/list-roles', token=admin)
+    member_role = next(row for row in roles if row['name'] == 'member')
+    viewer_role = next(row for row in roles if row['name'] == 'account_viewer')
+    require(set(member_role['permissions']) == {'system:access'} and set(viewer_role['permissions']) == {'data:read', 'account:read_details'}, 'reader_role_drift')
+    member, viewer = member_role['id'], viewer_role['id']
+    user = api.request('POST', '/api/v1/users', {'username': 'fixture-reader', 'email': 'reader@fixtures.example', 'password': secrets.token_urlsafe(32), 'global_roles': [member], 'account_access_map': {str(accounts[0]): viewer}}, admin)
+    reader = api.request('POST', '/api/v1/access-token', {'name': 'disposable-reader', 'expire_in': 1, 'user_id': user['id']}, admin)
+    forbidden = None
+    for account, total in zip(accounts, (40, 20)):
+        def indexed():
+            result = api.request('POST', '/api/v1/search-messages', {'filter': {'account_ids': [account]}, 'page': 1, 'page_size': 25, 'sort_by': 'DATE', 'desc': True}, admin)
+            return result if result['total_items'] == total and len(result['items']) == min(total, 25) else None
+        result = wait_for(indexed, seconds)
+        if account == accounts[1]: forbidden = result['items'][0]['id']
+    return {'reader_token': reader, 'own_account': str(accounts[0]), 'other_account': str(accounts[1]), 'other_message': str(accounts[1]) + ':' + forbidden}
+
+
+@contextlib.contextmanager
+def tls_proxy(api, directory):
+    cert, key = directory / 'ca.pem', directory / 'tls-key.pem'
+    openssl_config = directory / 'openssl.cnf'
+    openssl_config.write_text('[req]\ndistinguished_name=dn\nx509_extensions=v3\nprompt=no\n[dn]\nCN=localhost\n[v3]\nsubjectAltName=IP:127.0.0.1,DNS:localhost\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,digitalSignature,keyEncipherment,keyCertSign,cRLSign\n')
+    execute(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-config', str(openssl_config), '-keyout', str(key), '-out', str(cert)])
+    key.chmod(0o600)
+    operations = contracts.profiles()[1]['backends'][2]['contract']['operations']
+    class Server(ThreadingHTTPServer):
+        def handle_error(self, request, client_address): pass
+    class Proxy(BaseHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'
+        def log_message(self, *args): pass
+        def setup(self):
+            super().setup(); self.connection.settimeout(15)
+        def forward(self):
+            try:
+                length = int(self.headers.get('Content-Length', '0'))
+                if length < 0 or length > MAX_RESPONSE or not self.path.startswith('/api/v1/'):
+                    self.send_error(400); return
+                body = self.rfile.read(length) if length else None
+                path = urlsplit(self.path).path
+                if not allowed_read(self.command, self.path, operations): self.send_error(403); return
+                authorization = self.headers.get('Authorization', '')
+                token = authorization.removeprefix('Bearer ') if authorization.startswith('Bearer ') else None
+                status, data = api.raw(self.command, self.path, body, token)
+                require(len(data) <= 8 * MAX_RESPONSE, 'proxy_response_limit')
+                self.send_response(status)
+                self.send_header('Content-Length', str(len(data)))
+                self.send_header('Content-Type', 'application/octet-stream' if 'download-attachment/' in path else 'application/json')
+                self.end_headers(); self.wfile.write(data)
+            except (OSError, http.client.HTTPException, RecipeError, ValueError):
+                self.close_connection = True
+        do_GET = do_POST = forward
+    server = Server(('127.0.0.1', 0), Proxy)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); context.load_cert_chain(cert, key)
+    server.socket = context.wrap_socket(server.socket, server_side=True)
+    thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
+    try: yield 'https://127.0.0.1:' + str(server.server_port), cert
+    finally: server.shutdown(); server.server_close(); thread.join(timeout=5)
+
+
+def phase(docker, flutter, settings):
+    sandbox = Sandbox(docker)
+    try:
+        sandbox.start()
+        api = Api(sandbox)
+        context = bootstrap(api, settings['readiness_seconds'])
+        with tempfile.TemporaryDirectory(prefix='mailburrow-disposable-') as tmp:
+            directory = Path(tmp)
+            with tls_proxy(api, directory) as (url, cert):
+                context.update(server=url, ca_file=str(cert), receipt=str(directory / 'receipt.json'))
+                context_file = directory / 'context.json'
+                context_file.write_text(json.dumps(context)); context_file.chmod(0o600)
+                environment = adapter_environment()
+                environment['MAILBURROW_DISPOSABLE_CONTEXT'] = str(context_file)
+                execute([flutter, 'test', '--no-pub', 'test/integration/backends/bichon_live_test.dart'], timeout=settings['adapter_seconds'], env=environment, cwd=ROOT)
+                receipt = metadata.load_json(directory / 'receipt.json')
+                require(contracts.digest(receipt) == contracts.digest({'schema_version': 1, 'checks': CHECKS}), 'adapter_receipt_missing_or_invalid')
+        return {'checks': CHECKS, 'status': 'adapter_checks_passed'}
+    finally: sandbox.cleanup()
+
+
+def run(flutter, settings):
+    source, _ = consumer.load_contracts()
+    docker = Docker()
+    docker.call('info', '--format', '{{.ServerVersion}}')
+    docker.call('pull', '--platform', settings['platform'], IMAGE, timeout=180)
+    image = docker.inspect('image', IMAGE)
+    require(image['Os'] == 'linux' and image['Architecture'] == 'amd64' and image['Config']['Labels'].get('version') == settings['version'], 'image_identity_refused')
+    results = [phase(docker, flutter, settings), phase(docker, flutter, settings)]
+    inputs = {'adapter_track': 'development', 'adapter_sources_digest': contracts.digest(source['adapter_sources']), 'fixture_digest': contracts.digest(fixtures()), 'recipe_digest': contracts.digest({'config': settings, 'code': contracts.byte_digest(Path(__file__).read_bytes())}), 'harness_digest': contracts.byte_digest((ROOT / 'test/integration/backends/bichon_live_test.dart').read_bytes()), 'image_config_digest': image['Id'], 'upstream_source_reference': settings['source_commit']}
+    return {'schema_version': 1, 'scope': settings['scope'], 'backend_id': 'bichon', 'version': settings['version'], 'image': IMAGE, 'inputs': inputs, 'compatibility': 'untested', 'candidate_version_tested': False, 'cleanup': 'completed', 'phases': dict(zip(('baseline', 'identical_image_control'), results))}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--run', action='store_true')
+    parser.add_argument('--flutter', default='flutter')
+    args = parser.parse_args(argv)
+    previous = {}
+    try:
+        settings = config()
+        if not args.run:
+            print(json.dumps({'schema_version': 1, 'scope': settings['scope'], 'status': 'not_executed', 'compatibility': 'untested', 'image': IMAGE}, sort_keys=True)); return 0
+        flutter = shutil.which(args.flutter)
+        require(flutter is not None, 'flutter_unavailable')
+        def interrupted(signum, frame): raise RecipeError('interrupted')
+        for signum in (signal.SIGTERM, signal.SIGINT): previous[signum] = signal.signal(signum, interrupted)
+        print(json.dumps(run(flutter, settings), sort_keys=True)); return 0
+    except (RecipeError, ValueError, KeyError, TypeError, StopIteration, OSError, http.client.HTTPException) as error:
+        code = error.code if isinstance(error, RecipeError) else 'recipe_input_or_server_refused'
+        print(json.dumps({'schema_version': 1, 'status': 'infrastructure_failed', 'compatibility': 'untested', 'error': code}, sort_keys=True)); return 1
+    finally:
+        for signum, handler in previous.items(): signal.signal(signum, handler)
+
+
+if __name__ == '__main__': raise SystemExit(main())
