@@ -272,13 +272,13 @@ class RecipeTests(unittest.TestCase):
                     return {'success': True, 'access_token': None, 'must_change_password': True, 'mfa_required': False, 'change_ticket': 'fictional-ticket'}
                 if path == '/api/auth/password/change':
                     self.changed_password = body['new_password']
-                    return {'success': True, 'access_token': 'fictional-completed-session'}
+                    return {'success': True, 'access_token': 'fixture-completed-session'}
                 if path == '/api/login':
                     self.asserted_password = body['password']
-                    return {'success': True, 'access_token': 'fictional-fresh-session'}
+                    return {'success': True, 'access_token': 'fixture-fresh-session'}
                 raise AssertionError('unexpected privileged API call')
         api = Api()
-        self.assertEqual(recipe.establish_admin(api, 1, 'ticket'), 'fictional-fresh-session')
+        self.assertEqual(recipe.establish_admin(api, 1, 'ticket'), 'fixture-fresh-session')
         self.assertEqual([row[1] for row in api.calls], ['/api/login', '/api/auth/password/change', '/api/login'])
         self.assertEqual(api.calls[1][2]['ticket'], 'fictional-ticket')
         self.assertNotEqual(api.changed_password, 'admin@bichon')
@@ -287,7 +287,7 @@ class RecipeTests(unittest.TestCase):
 
     def test_ticket_flow_refuses_session_downgrade_missing_ticket_and_mfa(self):
         original = {'success': True, 'access_token': None, 'must_change_password': True, 'mfa_required': False, 'change_ticket': 'fictional-ticket'}
-        for altered in ({'change_ticket': None}, {'change_ticket': True}, {'must_change_password': False}, {'access_token': 'unexpected-session'}, {'mfa_required': True}):
+        for altered in ({'change_ticket': None}, {'change_ticket': True}, {'must_change_password': False}, {'access_token': 'fixture-unexpected-session'}, {'mfa_required': True}):
             api = unittest.mock.Mock()
             api.request.return_value = {**original, **altered}
             with self.assertRaises(recipe.RecipeError) as error: recipe.establish_admin(api, 1, 'ticket')
