@@ -187,6 +187,8 @@ The separate [all-backend incident workflow](testing/backend-compatibility.md#al
 
 The [offline contract comparator](testing/backend-compatibility.md#offline-api-contract-comparison) projects selected inventoried operations from bounded local OpenAPI JSON. Pinned normalized baselines retain structural facts and hashes, including explicit unavailable/incomplete coverage. Request restrictions and response widening/removals are potential breaking signals; optional request additions are separate from response additions requiring review. Only bounded local component references are resolved; external/file references are refused and recursive/unsupported shapes remain review-required. Every result remains `compatibility: untested` and requires live tests. This tool does not fetch schemas, run servers, advance execution identities, post issues or alter the support matrix.
 
+The separate [typed consumer expectations](testing/backend-compatibility.md#typed-consumer-expectations-and-fictional-samples) cover all 19 inventoried operation IDs with manually reviewed definitions, pinned Dart/upstream source identities and fictional positive/negative pairs. Dart source drift refuses execution until reviewed. Checks include count/date/folder limits, account/mailbox context, Open Archiver's safe-read policy and Buffer shape, Bichon's conditional attachment fields, and synthetic transfer-size metadata. A response-schema audit preserves documentary gaps and Bichon's unavailable export. Fixture acceptance is a Python model result, not actual Dart/server/permission/transport evidence; no execution identity or compatibility claim advances. No app, setup or customer-archive behavior changes.
+
 ## Design decision log
 
 | Date | Decision | Reason/evidence |
