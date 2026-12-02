@@ -33,7 +33,7 @@ class FakeDocker:
         return b''
 
     def inspect(self, kind, name):
-        if kind == 'image': return {'Id': 'sha256:' + 'a' * 64, 'Os': 'linux', 'Architecture': 'amd64', 'Config': {'Labels': {'version': '2.4.2'}}}
+        if kind == 'image': return {'Id': 'sha256:' + 'a' * 64, 'Os': 'linux', 'Architecture': 'amd64', 'Config': {'Labels': {'version': '2.4.6' if name == recipe.CANDIDATES['2.4.6']['image'] else '2.4.2'}}}
         return {'Id': 'f' * 64, 'Config': {'Labels': self.labels}, 'HostConfig': {'NetworkMode': self.network, 'PortBindings': None}, 'State': {'Running': self.exists}}
 
 
@@ -158,6 +158,158 @@ class RecipeTests(unittest.TestCase):
         self.assertEqual(value['compatibility'], 'untested')
         self.assertFalse(value['candidate_version_tested'])
         self.assertEqual(set(value['phases']), {'baseline', 'identical_image_control'})
+
+    def test_candidate_preview_selects_only_reviewed_pins_without_execution(self):
+        output = io.StringIO()
+        with patch.object(recipe, 'Docker', side_effect=AssertionError('must not execute')), contextlib.redirect_stdout(output):
+            self.assertEqual(recipe.main(['--candidate', '2.4.6']), 0)
+        value = json.loads(output.getvalue())
+        self.assertEqual(value['scope'], 'baseline_and_reviewed_candidate')
+        self.assertEqual(value['status'], 'not_executed')
+        self.assertEqual(value['candidate'], recipe.CANDIDATES['2.4.6'])
+        with self.assertRaises(recipe.RecipeError): recipe.run('flutter', recipe.config(), candidate='unreviewed')
+
+    def test_candidate_config_rejects_changed_image_source_and_release_identity(self):
+        for key, value in [('image', recipe.IMAGE), ('source_commit', '0' * 40), ('release_id', True), ('password_setup', 'session')]:
+            settings = recipe.config(); settings['candidates']['2.4.6'][key] = value
+            with patch.object(recipe.metadata, 'load_json', return_value=settings), self.assertRaises(recipe.RecipeError): recipe.config()
+
+    def test_sandbox_refuses_arbitrary_images_and_preserves_candidate_isolation(self):
+        docker = FakeDocker()
+        with self.assertRaises(recipe.RecipeError): recipe.Sandbox(docker, image='unreviewed/image:latest')
+        self.assertEqual(docker.calls, [])
+        sandbox = recipe.Sandbox(docker, image=recipe.CANDIDATES['2.4.6']['image']); sandbox.start()
+        create = docker.calls[0][0]
+        self.assertEqual(create[-1], recipe.CANDIDATES['2.4.6']['image'])
+        self.assertEqual(create[create.index('--network') + 1], 'none')
+        sandbox.cleanup(); self.assertFalse(docker.exists)
+
+    def test_candidate_pass_identifies_both_versions_but_cannot_promote_support(self):
+        with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', return_value={'checks': recipe.CHECKS, 'status': 'adapter_checks_passed'}) as phase:
+            value = recipe.run('flutter', recipe.config(), candidate='2.4.6')
+        self.assertEqual(value['phases']['baseline']['version'], '2.4.2')
+        self.assertEqual(value['phases']['candidate']['version'], '2.4.6')
+        self.assertNotEqual(value['phases']['baseline']['image'], value['phases']['candidate']['image'])
+        self.assertTrue(value['candidate_version_tested'])
+        self.assertEqual(value['compatibility'], 'untested')
+        self.assertEqual(value['scope'], 'baseline_and_reviewed_candidate')
+        self.assertEqual(phase.call_args_list[0].kwargs['image'], recipe.IMAGE)
+        self.assertEqual(phase.call_args_list[1].kwargs['image'], recipe.CANDIDATES['2.4.6']['image'])
+
+    def test_failed_baseline_never_runs_or_blames_candidate(self):
+        with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', side_effect=recipe.RecipeError('fixture_import_failed')) as phase, self.assertRaises(recipe.RunFailure) as error:
+            recipe.run('flutter', recipe.config(), candidate='2.4.6')
+        self.assertEqual(phase.call_count, 1)
+        self.assertFalse(error.exception.baseline_passed)
+        self.assertEqual(error.exception.phase_name, 'baseline')
+        self.assertEqual(error.exception.status, 'infrastructure_failed')
+
+    def test_candidate_execution_failure_requires_review_instead_of_infrastructure_blame(self):
+        for code in ('command_failed', 'readiness_timed_out', 'bootstrap_http_403', 'adapter_receipt_missing_or_invalid'):
+            with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', side_effect=[{'status': 'adapter_checks_passed'}, recipe.RecipeError(code)]), self.assertRaises(recipe.RunFailure) as error:
+                recipe.run('flutter', recipe.config(), candidate='2.4.6')
+            self.assertTrue(error.exception.baseline_passed)
+            self.assertEqual(error.exception.status, 'review_required')
+            self.assertEqual(error.exception.stage, 'execution')
+
+    def test_candidate_pull_failure_is_infrastructure_and_never_executes_it(self):
+        class PullFailure(FakeDocker):
+            def call(self, *args, **kwargs):
+                if args[:1] == ('pull',) and recipe.CANDIDATES['2.4.6']['image'] in args: raise recipe.RecipeError('command_failed')
+                return super().call(*args, **kwargs)
+        with patch.object(recipe, 'Docker', return_value=PullFailure()), patch.object(recipe, 'phase', return_value={'status': 'adapter_checks_passed'}) as phase, self.assertRaises(recipe.RunFailure) as error:
+            recipe.run('flutter', recipe.config(), candidate='2.4.6')
+        self.assertEqual(phase.call_count, 1)
+        self.assertEqual(error.exception.stage, 'image')
+        self.assertTrue(error.exception.baseline_passed)
+        self.assertEqual(error.exception.status, 'infrastructure_failed')
+
+    def test_candidate_image_label_mismatch_is_refused_before_execution(self):
+        class WrongLabel(FakeDocker):
+            def inspect(self, kind, name):
+                value = super().inspect(kind, name)
+                if kind == 'image': value['Config']['Labels']['version'] = '2.4.2'
+                return value
+        with patch.object(recipe, 'Docker', return_value=WrongLabel()), patch.object(recipe, 'phase', return_value={'status': 'adapter_checks_passed'}) as phase, self.assertRaises(recipe.RunFailure) as error:
+            recipe.run('flutter', recipe.config(), candidate='2.4.6')
+        self.assertEqual(phase.call_count, 1)
+        self.assertEqual(error.exception.code, 'image_identity_refused')
+        self.assertEqual(error.exception.stage, 'image')
+
+    def test_interruption_and_cleanup_failure_cannot_be_reported_as_candidate_regression(self):
+        for code in ('interrupted', 'cleanup_failed', 'child_cleanup_failed'):
+            with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', side_effect=[{'status': 'adapter_checks_passed'}, recipe.RecipeError(code)]), self.assertRaises(recipe.RunFailure) as error:
+                recipe.run('flutter', recipe.config(), candidate='2.4.6')
+            self.assertEqual(error.exception.status, 'infrastructure_failed')
+
+    def test_input_drift_between_phases_refuses_comparison(self):
+        original = {'fixture_digest': 'sha256:' + 'a' * 64}
+        changed = {'fixture_digest': 'sha256:' + 'b' * 64}
+        with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', return_value={'status': 'adapter_checks_passed'}) as phase, patch.object(recipe, 'execution_inputs', side_effect=[original, original, original, changed]), self.assertRaises(recipe.RunFailure) as error:
+            recipe.run('flutter', recipe.config(), candidate='2.4.6')
+        self.assertEqual(phase.call_count, 1)
+        self.assertEqual(error.exception.code, 'execution_inputs_changed')
+        self.assertEqual(error.exception.stage, 'inputs')
+        self.assertTrue(error.exception.baseline_passed)
+        self.assertEqual(error.exception.status, 'infrastructure_failed')
+
+    def test_cli_candidate_failure_has_fixed_scope_and_does_not_echo_server_values(self):
+        output = io.StringIO()
+        with patch.object(recipe.shutil, 'which', return_value='flutter'), patch.object(recipe, 'run', side_effect=recipe.RunFailure('recipe_input_or_server_refused', 'candidate', 'execution', True)), contextlib.redirect_stdout(output):
+            self.assertEqual(recipe.main(['--run', '--candidate', '2.4.6']), 1)
+        value = json.loads(output.getvalue())
+        self.assertEqual(value['status'], 'review_required')
+        self.assertEqual(value['phase'], 'candidate')
+        self.assertTrue(value['baseline_passed'])
+        self.assertEqual(value['compatibility'], 'untested')
+
+    def test_forced_password_change_uses_ticket_before_any_administrator_api(self):
+        class Api:
+            def __init__(self): self.calls = []
+            def request(self, method, path, body=None, token=None):
+                self.calls.append((method, path, body, token))
+                if path == '/api/login' and len(self.calls) == 1:
+                    return {'success': True, 'access_token': None, 'must_change_password': True, 'mfa_required': False, 'change_ticket': 'fictional-ticket'}
+                if path == '/api/auth/password/change':
+                    self.changed_password = body['new_password']
+                    return {'success': True, 'access_token': 'fictional-completed-session'}
+                if path == '/api/login':
+                    self.asserted_password = body['password']
+                    return {'success': True, 'access_token': 'fictional-fresh-session'}
+                raise AssertionError('unexpected privileged API call')
+        api = Api()
+        self.assertEqual(recipe.establish_admin(api, 1, 'ticket'), 'fictional-fresh-session')
+        self.assertEqual([row[1] for row in api.calls], ['/api/login', '/api/auth/password/change', '/api/login'])
+        self.assertEqual(api.calls[1][2]['ticket'], 'fictional-ticket')
+        self.assertNotEqual(api.changed_password, 'admin@bichon')
+        self.assertEqual(api.asserted_password, api.changed_password)
+        self.assertTrue(all(call[3] is None for call in api.calls))
+
+    def test_ticket_flow_refuses_session_downgrade_missing_ticket_and_mfa(self):
+        original = {'success': True, 'access_token': None, 'must_change_password': True, 'mfa_required': False, 'change_ticket': 'fictional-ticket'}
+        for altered in ({'change_ticket': None}, {'change_ticket': True}, {'must_change_password': False}, {'access_token': 'unexpected-session'}, {'mfa_required': True}):
+            api = unittest.mock.Mock()
+            api.request.return_value = {**original, **altered}
+            with self.assertRaises(recipe.RecipeError) as error: recipe.establish_admin(api, 1, 'ticket')
+            self.assertEqual(error.exception.code, 'bootstrap_password_change_refused')
+            self.assertEqual(api.request.call_count, 1)
+
+    def test_password_change_failure_does_not_become_an_authenticated_session(self):
+        api = unittest.mock.Mock()
+        api.request.side_effect = [
+            {'success': True, 'access_token': None, 'must_change_password': True, 'change_ticket': 'fictional-ticket'},
+            {'success': False, 'error_message': 'private-sentinel'},
+        ]
+        with self.assertRaises(recipe.RecipeError) as error: recipe.establish_admin(api, 1, 'ticket')
+        self.assertEqual(error.exception.code, 'bootstrap_login_refused')
+        self.assertEqual(api.request.call_count, 2)
+
+    def test_bootstrap_mode_must_match_reviewed_image_and_is_not_exposed_by_bridge(self):
+        docker = FakeDocker()
+        with self.assertRaises(recipe.RecipeError): recipe.phase(docker, 'flutter', recipe.config(), image=recipe.CANDIDATES['2.4.6']['image'], password_setup='session')
+        self.assertEqual(docker.calls, [])
+        operations = recipe.contracts.profiles()[1]['backends'][2]['contract']['operations']
+        self.assertFalse(recipe.allowed_read('POST', '/api/auth/password/change', operations))
 
     def test_skipped_adapter_or_invalid_receipt_cannot_pass_and_are_cleaned(self):
         settings = recipe.config()
