@@ -356,8 +356,8 @@ python3 tools/compatibility/bichon_recipe.py --run
 # Preview or explicitly execute the reviewed different-version comparison:
 python3 tools/compatibility/bichon_recipe.py --candidate 2.4.6
 python3 tools/compatibility/bichon_recipe.py --run --candidate 2.4.6
-# If Flutter is outside PATH:
-python3 tools/compatibility/bichon_recipe.py --run --flutter /path/to/flutter/bin/flutter
+# If Flutter is outside PATH, add --flutter to either run mode:
+python3 tools/compatibility/bichon_recipe.py --run --candidate 2.4.6 --flutter /path/to/flutter/bin/flutter
 python3 -m unittest discover -s tools -p 'test_bichon_disposable_recipe.py'
 ```
 
