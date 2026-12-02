@@ -1,0 +1,852 @@
+{
+  "schema_version": 1,
+  "scope": "fictional_consumer_samples",
+  "backends": [
+    {
+      "backend_id": "mail-archiver",
+      "cases": [
+        {
+          "id": "accounts_accept",
+          "operation_id": "accounts",
+          "request": {
+            "path": {},
+            "query": {}
+          },
+          "response": [
+            {
+              "id": 1
+            }
+          ],
+          "expected": "accept"
+        },
+        {
+          "id": "accounts_refuse",
+          "operation_id": "accounts",
+          "request": {
+            "path": {},
+            "query": {}
+          },
+          "response": [
+            {
+              "id": true
+            }
+          ],
+          "expected": "refuse"
+        },
+        {
+          "id": "folders_accept",
+          "operation_id": "folders",
+          "request": {
+            "path": {
+              "account_id": "1"
+            },
+            "query": {}
+          },
+          "response": [
+            {
+              "name": "INBOX",
+              "fullPath": "INBOX",
+              "totalCount": 1,
+              "children": []
+            }
+          ],
+          "expected": "accept"
+        },
+        {
+          "id": "folders_refuse",
+          "operation_id": "folders",
+          "request": {
+            "path": {
+              "account_id": "1"
+            },
+            "query": {}
+          },
+          "response": [
+            {
+              "name": "INBOX",
+              "fullPath": "INBOX",
+              "totalCount": -1,
+              "children": []
+            }
+          ],
+          "expected": "refuse"
+        },
+        {
+          "id": "browse_accept",
+          "operation_id": "browse",
+          "request": {
+            "path": {},
+            "query": {
+              "accountId": "1",
+              "q": "",
+              "page": "1",
+              "pageSize": "25",
+              "sortBy": "sentDate",
+              "sortOrder": "desc"
+            }
+          },
+          "response": {
+            "items": [
+              {
+                "id": 2
+              }
+            ],
+            "page": 1,
+            "totalPages": 1,
+            "totalItems": 1
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "browse_refuse",
+          "operation_id": "browse",
+          "request": {
+            "path": {},
+            "query": {
+              "accountId": "1",
+              "q": "",
+              "page": "1",
+              "pageSize": "25",
+              "sortBy": "sentDate",
+              "sortOrder": "desc"
+            }
+          },
+          "response": {
+            "items": [
+              {
+                "id": 2
+              }
+            ],
+            "page": 1,
+            "totalPages": true,
+            "totalItems": 1
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "search_accept",
+          "operation_id": "search",
+          "request": {
+            "path": {},
+            "query": {
+              "accountId": "1",
+              "q": "",
+              "page": "1",
+              "pageSize": "25",
+              "sortBy": "sentDate",
+              "sortOrder": "desc"
+            }
+          },
+          "response": {
+            "items": [
+              {
+                "id": 2
+              }
+            ],
+            "page": 1,
+            "totalPages": 1,
+            "totalItems": 1
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "search_refuse",
+          "operation_id": "search",
+          "request": {
+            "path": {},
+            "query": {
+              "accountId": "1",
+              "q": "",
+              "page": "1",
+              "pageSize": "25",
+              "sortBy": "sentDate",
+              "sortOrder": "desc"
+            }
+          },
+          "response": {
+            "items": [
+              {
+                "id": 2
+              }
+            ],
+            "page": 1,
+            "totalPages": true,
+            "totalItems": 1
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "message_accept",
+          "operation_id": "message",
+          "request": {
+            "path": {
+              "message_id": "2"
+            },
+            "query": {}
+          },
+          "response": {
+            "textBody": "Fictional sample",
+            "attachments": [
+              {
+                "id": 3,
+                "size": 3
+              }
+            ]
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "message_refuse",
+          "operation_id": "message",
+          "request": {
+            "path": {
+              "message_id": "2"
+            },
+            "query": {}
+          },
+          "response": {
+            "textBody": "Fictional sample",
+            "attachments": [
+              {
+                "size": 3
+              }
+            ]
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "attachment_accept",
+          "operation_id": "attachment",
+          "request": {
+            "path": {
+              "message_id": "2",
+              "attachment_id": "2"
+            },
+            "query": {}
+          },
+          "response": {
+            "status": 200,
+            "content_length": 3,
+            "received_bytes": 3
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "attachment_refuse",
+          "operation_id": "attachment",
+          "request": {
+            "path": {
+              "message_id": "2",
+              "attachment_id": "2"
+            },
+            "query": {}
+          },
+          "response": {
+            "status": 200,
+            "content_length": 3,
+            "received_bytes": -1
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "stats_accept",
+          "operation_id": "stats",
+          "request": {
+            "path": {},
+            "query": {}
+          },
+          "response": {
+            "emails": 1,
+            "accounts": 1,
+            "attachments": 1
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "stats_refuse",
+          "operation_id": "stats",
+          "request": {
+            "path": {},
+            "query": {}
+          },
+          "response": {
+            "emails": 1,
+            "accounts": 1,
+            "attachments": "1"
+          },
+          "expected": "refuse"
+        }
+      ]
+    },
+    {
+      "backend_id": "open-archiver",
+      "cases": [
+        {
+          "id": "accounts_accept",
+          "operation_id": "accounts",
+          "request": {
+            "path": {},
+            "query": {}
+          },
+          "response": [
+            {
+              "id": "fixture-source",
+              "preserveOriginalFile": false
+            }
+          ],
+          "expected": "accept"
+        },
+        {
+          "id": "accounts_refuse",
+          "operation_id": "accounts",
+          "request": {
+            "path": {},
+            "query": {}
+          },
+          "response": [
+            {
+              "id": "fixture-source",
+              "preserveOriginalFile": "false"
+            }
+          ],
+          "expected": "refuse"
+        },
+        {
+          "id": "browse_accept",
+          "operation_id": "browse",
+          "request": {
+            "path": {
+              "source_id": "fixture-source"
+            },
+            "query": {
+              "page": "1",
+              "limit": "25"
+            }
+          },
+          "response": {
+            "items": [
+              {
+                "id": "fixture-message"
+              }
+            ],
+            "total": 1,
+            "page": 1,
+            "limit": 25
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "browse_refuse",
+          "operation_id": "browse",
+          "request": {
+            "path": {
+              "source_id": "fixture-source"
+            },
+            "query": {
+              "page": "1",
+              "limit": "25"
+            }
+          },
+          "response": {
+            "items": [
+              {
+                "id": "fixture-message"
+              }
+            ],
+            "page": 1,
+            "limit": 25
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "search_accept",
+          "operation_id": "search",
+          "request": {
+            "path": {},
+            "query": {
+              "page": "1",
+              "limit": "25",
+              "keywords": "fixture",
+              "sources": "fixture-source",
+              "sort": "date_desc"
+            }
+          },
+          "response": {
+            "hits": [
+              {
+                "id": "fixture-message",
+                "timestamp": -1000
+              }
+            ],
+            "total": 1,
+            "page": 1,
+            "limit": 25
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "search_refuse",
+          "operation_id": "search",
+          "request": {
+            "path": {},
+            "query": {
+              "page": "1",
+              "limit": "25",
+              "keywords": "fixture",
+              "sources": "fixture-source",
+              "sort": "date_desc"
+            }
+          },
+          "response": {
+            "hits": [
+              {
+                "id": "fixture-message",
+                "timestamp": 1.5
+              }
+            ],
+            "total": 1,
+            "page": 1,
+            "limit": 25
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "message_accept",
+          "operation_id": "message",
+          "request": {
+            "path": {
+              "message_id": "fixture-message"
+            },
+            "query": {},
+            "context": {
+              "preserve_original_file": false,
+              "source_id": "fixture-source"
+            }
+          },
+          "response": {
+            "ingestionSourceId": "fixture-source",
+            "raw": {
+              "type": "Buffer",
+              "data": [
+                70,
+                105,
+                120
+              ]
+            },
+            "attachments": [
+              {
+                "id": "fixture-attachment",
+                "sizeBytes": 3,
+                "storagePath": "synthetic/fixture.bin"
+              }
+            ]
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "message_refuse",
+          "operation_id": "message",
+          "request": {
+            "path": {
+              "message_id": "fixture-message"
+            },
+            "query": {},
+            "context": {
+              "preserve_original_file": false,
+              "source_id": "fixture-source"
+            }
+          },
+          "response": {
+            "ingestionSourceId": "fixture-source",
+            "raw": {
+              "type": "Buffer",
+              "data": [
+                256
+              ]
+            },
+            "attachments": [
+              {
+                "id": "fixture-attachment",
+                "sizeBytes": 3,
+                "storagePath": "synthetic/fixture.bin"
+              }
+            ]
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "attachment_accept",
+          "operation_id": "attachment",
+          "request": {
+            "path": {},
+            "query": {
+              "path": "synthetic/fixture.bin"
+            },
+            "context": {
+              "expected_bytes": 3,
+              "storage_path": "synthetic/fixture.bin"
+            }
+          },
+          "response": {
+            "status": 200,
+            "content_length": 3,
+            "received_bytes": 3
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "attachment_refuse",
+          "operation_id": "attachment",
+          "request": {
+            "path": {},
+            "query": {
+              "path": "synthetic/fixture.bin"
+            },
+            "context": {
+              "expected_bytes": 3,
+              "storage_path": "synthetic/fixture.bin"
+            }
+          },
+          "response": {
+            "status": 200,
+            "content_length": 3,
+            "received_bytes": -1
+          },
+          "expected": "refuse"
+        }
+      ]
+    },
+    {
+      "backend_id": "bichon",
+      "cases": [
+        {
+          "id": "accounts_accept",
+          "operation_id": "accounts",
+          "request": {
+            "path": {},
+            "query": {}
+          },
+          "response": [
+            {
+              "id": 1
+            }
+          ],
+          "expected": "accept"
+        },
+        {
+          "id": "accounts_refuse",
+          "operation_id": "accounts",
+          "request": {
+            "path": {},
+            "query": {}
+          },
+          "response": [
+            {
+              "id": 0
+            }
+          ],
+          "expected": "refuse"
+        },
+        {
+          "id": "folders_accept",
+          "operation_id": "folders",
+          "request": {
+            "path": {
+              "account_id": "1"
+            },
+            "query": {}
+          },
+          "response": {
+            "status": "ready",
+            "mailboxes": [
+              {
+                "id": 1,
+                "account_id": 1,
+                "name": "INBOX",
+                "exists": 1,
+                "delimiter": "/"
+              }
+            ]
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "folders_refuse",
+          "operation_id": "folders",
+          "request": {
+            "path": {
+              "account_id": "1"
+            },
+            "query": {}
+          },
+          "response": {
+            "status": "fetching"
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "browse_accept",
+          "operation_id": "browse",
+          "request": {
+            "path": {},
+            "query": {},
+            "body": {
+              "filter": {
+                "account_ids": [
+                  1
+                ]
+              },
+              "page": 1,
+              "page_size": 25,
+              "sort_by": "DATE",
+              "desc": true
+            }
+          },
+          "response": {
+            "items": [
+              {
+                "id": "fixture-envelope",
+                "account_id": 1,
+                "attachment_count": 0,
+                "date": 0
+              }
+            ],
+            "total_items": 1,
+            "total_pages": 1
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "browse_refuse",
+          "operation_id": "browse",
+          "request": {
+            "path": {},
+            "query": {},
+            "body": {
+              "filter": {
+                "account_ids": [
+                  1
+                ]
+              },
+              "page": 1,
+              "page_size": 25,
+              "sort_by": "DATE",
+              "desc": true
+            }
+          },
+          "response": {
+            "items": [
+              {
+                "id": "fixture-envelope",
+                "account_id": 1,
+                "attachment_count": true,
+                "date": 0
+              }
+            ],
+            "total_items": 1,
+            "total_pages": 1
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "search_accept",
+          "operation_id": "search",
+          "request": {
+            "path": {},
+            "query": {},
+            "body": {
+              "filter": {
+                "account_ids": [
+                  1
+                ]
+              },
+              "page": 1,
+              "page_size": 25,
+              "sort_by": "DATE",
+              "desc": true
+            }
+          },
+          "response": {
+            "items": [
+              {
+                "id": "fixture-envelope",
+                "account_id": 1,
+                "attachment_count": 0,
+                "date": 0
+              }
+            ],
+            "total_items": 1,
+            "total_pages": 1
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "search_refuse",
+          "operation_id": "search",
+          "request": {
+            "path": {},
+            "query": {},
+            "body": {
+              "filter": {
+                "account_ids": [
+                  1
+                ]
+              },
+              "page": 1,
+              "page_size": 25,
+              "sort_by": "DATE",
+              "desc": true
+            }
+          },
+          "response": {
+            "items": [
+              {
+                "id": "fixture-envelope",
+                "account_id": 1,
+                "attachment_count": true,
+                "date": 0
+              }
+            ],
+            "total_items": 1,
+            "total_pages": 1
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "message_accept",
+          "operation_id": "message",
+          "request": {
+            "path": {
+              "account_id": "1",
+              "message_id": "fixture-envelope"
+            },
+            "query": {}
+          },
+          "response": {
+            "id": "fixture-envelope",
+            "account_id": 1,
+            "date": 0
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "message_refuse",
+          "operation_id": "message",
+          "request": {
+            "path": {
+              "account_id": "1",
+              "message_id": "fixture-envelope"
+            },
+            "query": {}
+          },
+          "response": {
+            "id": "fixture-envelope",
+            "account_id": 2,
+            "date": 0
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "message_content_accept",
+          "operation_id": "message_content",
+          "request": {
+            "path": {
+              "account_id": "1",
+              "message_id": "fixture-envelope"
+            },
+            "query": {
+              "block_remote_content": "true"
+            }
+          },
+          "response": {
+            "text": "Fictional sample",
+            "attachments": [
+              {
+                "inline": false,
+                "content_hash": "fixtureHash",
+                "size": 3
+              },
+              {
+                "inline": true
+              }
+            ]
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "message_content_refuse",
+          "operation_id": "message_content",
+          "request": {
+            "path": {
+              "account_id": "1",
+              "message_id": "fixture-envelope"
+            },
+            "query": {
+              "block_remote_content": "true"
+            }
+          },
+          "response": {
+            "text": "Fictional sample",
+            "attachments": [
+              {
+                "inline": false,
+                "content_hash": "fixtureHash",
+                "size": -1
+              },
+              {
+                "inline": true
+              }
+            ]
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "attachment_accept",
+          "operation_id": "attachment",
+          "request": {
+            "path": {
+              "account_id": "1",
+              "message_id": "fixture-envelope"
+            },
+            "query": {
+              "content_hash": "fixtureHash"
+            },
+            "context": {
+              "expected_bytes": 3,
+              "content_hash": "fixtureHash"
+            }
+          },
+          "response": {
+            "status": 200,
+            "content_length": 3,
+            "received_bytes": 3
+          },
+          "expected": "accept"
+        },
+        {
+          "id": "attachment_refuse",
+          "operation_id": "attachment",
+          "request": {
+            "path": {
+              "account_id": "1",
+              "message_id": "fixture-envelope"
+            },
+            "query": {
+              "content_hash": "fixtureHash"
+            },
+            "context": {
+              "expected_bytes": 3,
+              "content_hash": "fixtureHash"
+            }
+          },
+          "response": {
+            "status": 200,
+            "content_length": 3,
+            "received_bytes": -1
+          },
+          "expected": "refuse"
+        }
+      ]
+    }
+  ]
+}
