@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** offline API-contract projection/comparison detects potential request/response, route, authentication and schema changes for the inventoried operations. Reviewed source pins and normalized baselines cover Mail-Archiver and Open Archiver; Bichon's missing export and incomplete schema coverage remain review-required. No live compatibility verdict, server execution, workflow or schedule is added.
+
 - **Development tools:** a separate owner-only health-incident workflow previews all three backends and defaults to no publication. Explicit publication verifies one managed issue, suppresses unchanged updates, closes recovered health incidents and reopens the same issue for later attention. A separate job acknowledges delivery on an isolated data branch; advisory review attention is retained. Schedules remain disabled and notification arrival is not inferred.
 
 - **Development tools:** advisory checks compare against retained public history, preserve changed/withdrawn/missing/reappearing observations and keep failed polls visible. Saving defaults off; a separate guarded writer recomputes and persists only the fixed advisory data branch, with no incident publication or automatic resolution.
