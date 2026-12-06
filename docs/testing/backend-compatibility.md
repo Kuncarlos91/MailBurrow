@@ -362,7 +362,7 @@ Inputs use only the bounded bundled expectation vocabulary and named local refer
 
 ## Mail-Archiver isolated bootstrap preflight
 
-[mail_archiver_preflight.py](../../tools/compatibility/mail_archiver_preflight.py) verifies a fresh Mail-Archiver **2611.2** and PostgreSQL **17.12** deployment, then repeats it as an identical bootstrap control. Its scope is an **empty archive**, with zero mail fixtures and no Dart execution. It checks database readiness, completed migrations/initial administrator, unauthenticated API refusal, a non-administrator reader's empty account list/zero statistics, and refusal after its key's database record is revoked. This establishes the isolated bootstrap path; populated account isolation, mail/folder/search/paging/content/attachment semantics, actual adapter/TLS/transport, upgrades and supported-version acceptance remain separate.
+[mail_archiver_preflight.py](../../tools/compatibility/mail_archiver_preflight.py) verifies a fresh Mail-Archiver **2611.2** and PostgreSQL **17.12** deployment, then repeats it as an identical bootstrap control. Its scope is an **empty archive**, with zero mail fixtures and no Dart execution. It checks database readiness, completed migrations/initial administrator, unauthenticated API refusal, a non-administrator reader's empty account list/zero statistics, and refusal after its key's database record is revoked. This establishes the isolated bootstrap path. The [separate populated adapter recipe](#disposable-mail-archiver-adapter-checks) adds fictional mail and actual Dart reads; upgrades and supported-version acceptance remain separate.
 
 ```sh
 # Offline preview; no Docker contact or image pull.
@@ -388,6 +388,31 @@ Only generated database/admin/encryption/key material enters the owned container
 Every phase must return the exact six-check receipt. Input fingerprints bind configuration and the preflight/runner/validator/command-helper code across both phases. Baseline, drift, skipped/type-changed receipt, API or cleanup failures stop visibly; a failed baseline never runs the control. Owned labels, names, approved images and Docker IDs gate cleanup; no broad prune runs. A successful report contains counts, fixed reasons/digests, `mail_fixtures: 0`, `dart_executed: false`, cleanup completion and **`compatibility: untested`**. Errors expose fixed diagnostics without response bodies, tokens or exception prose.
 
 Exit 0 is preview or completed bootstrap evidence; exit 1 is infrastructure failure. This tool adds no hosted workflow, schedule, state writer or support promotion, and leaves the main execution inventory unresolved. Existing Python CI uses fictional Docker/HTTP objects; running those unit tests does not execute an upstream image. Application setup and customer archive behavior are unaffected.
+
+## Disposable Mail-Archiver adapter checks
+
+[mail_archiver_recipe.py](../../tools/compatibility/mail_archiver_recipe.py) runs the real development `ArchiveApi` against two fresh **2611.2** deployments: a baseline and an **identical-image control**. It reuses the reviewed app/PostgreSQL pins and isolation checks above, adds a [pinned curl transport container](../../config/mail-archiver-adapter-transport.json), and imports no customer data. This is a repeatability check for the same version; the result keeps `candidate_version_tested: false` and **`compatibility: untested`**.
+
+```sh
+# Offline preview; only --run starts containers.
+python3 tools/compatibility/mail_archiver_recipe.py
+python3 tools/compatibility/mail_archiver_recipe.py --run
+# Flutter 3.47.8 and locked dependencies must already be installed.
+python3 tools/compatibility/mail_archiver_recipe.py --run --flutter /path/to/flutter/bin/flutter
+python3 -m unittest discover -s tools -p 'test_mail_archiver_recipe.py'
+```
+
+The [SQL fixture builder](../../tools/compatibility/mail_archiver_fixtures.py) loads the existing demo's 40 Alex and 20 bakery messages, nine attachments and two disabled IMPORT accounts. It uses reviewed database fields and deduplicated attachment bytes; no IMAP server or mailbox credentials are supplied. A transaction refuses existing account/mail/attachment/key/membership data. JSON is transferred as bounded base64 data rather than SQL syntax, and the final counts must match exactly. The server model requires dates, so the demo's one absent date is explicitly normalized to the epoch in this fixture. This is database seeding, not MIME import, synchronization or user/key-management API coverage.
+
+Two active, passwordless, non-administrator readers each receive one account. A separate key for the first reader is positively tested and then its database record is revoked. The other reader positively reads its folders, all 20 message IDs, a message and its attachment before foreign-access refusals are interpreted. Only the first reader and its revoked probe reach the closed Dart context; the second reader's credential and bootstrap administrator/database credentials stay outside it. The active reader must continue working after revocation.
+
+The [live Dart test](../../test/integration/backends/mail_archiver_live_test.dart) requires eleven groups: accounts, folders, browse, paging, search, message, attachment, scoped statistics, authentication, account isolation and TLS verification. It checks both 25/15 pages and the exact 40-ID set, a positive keyword/body, folder/date/sort samples, attachment size **and exact bytes**, invalid/revoked-key 401s, foreign/unscoped search behavior and foreign folder/message/attachment refusal. Foreign attachment failure must leave no output file. A receipt is written only after every assertion; skip, failure, changed receipt or changed shared inputs cannot satisfy a phase. Ordinary Flutter CI skips the live test without the disposable context.
+
+All three containers share only the database's isolated loopback namespace, with no outside network, published ports, host/socket mounts or persistent data. The new recipe explicitly clears Docker proxy defaults for every container. The small nonroot curl helper has a read-only root, no mounts, dropped capabilities and bounded resources; its manifest/config/platform/source/version identities are checked. Fixed GETs use only owned loopback, refuse redirects and bound response bytes/time. Credentials enter curl as validated header data on stdin, never command arguments or shell source. Execution never resolves a mutable image tag.
+
+A temporary host-loopback HTTPS bridge exposes only the inventoried read routes, bounded query fields and the active/revoked/fixed-invalid test credentials. It forwards foreign IDs to the actual server for permission checks. Duplicate query keys, malformed escapes, unsafe URLs, raw EML/export routes, bodies and mutation methods are refused. Both `q=` and Dart's bare `q` form mean an empty search; unrelated bare/duplicate parameters remain refused. The bridge buffers bounded fictional responses and emits fixed headers, so it does not establish the backend's native streaming/TLS behavior or full transport-limit/cancellation coverage. The real adapter rejects the generated certificate without per-archive trust and accepts it with verification enabled.
+
+Contexts, keys, downloads and owned containers are removed on exit; cleanup failure cannot yield success. The curl resource is removed before app/database cleanup, with ownership/name/image/ID checks and no broad prune. The child receives filtered tool settings, not host GitHub/signing/archive credentials. Reports contain fixed checks/counts/digests only. Baseline failures stop the control; execution/input/receipt/cleanup failures remain infrastructure failures. Input hashes bind the fixture bytes, reviewed adapter sources, bootstrap/transport configuration, recipe code and Dart harness. Native/device, released-adapter, different-version, in-place migration and complete contract/fault claims remain separate. No hosted workflow, schedule, remote state writer, main inventory pin or supported-version promotion is added. App setup is unaffected.
 
 ## Disposable Bichon adapter checks
 

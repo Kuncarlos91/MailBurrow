@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** a populated Mail-Archiver baseline/control recipe now exercises the real Dart adapter with two restricted fictional accounts, 60 messages and nine attachments. Verified loopback HTTPS, byte-exact downloads, positive/foreign-access controls, input-bound receipts and owned cleanup retain `compatibility: untested`; different-version/native transport coverage remains separate.
+
 - **Development tools:** an explicit Mail-Archiver/PostgreSQL bootstrap preflight verifies two fresh isolated empty archives, restricted-reader API readiness, revoked key-record refusal and owned cleanup. Image/source pins, bounded scratch and exact receipts preserve `compatibility: untested`; populated mail and Dart checks remain separate.
 
 - **Development tools:** disposable Bichon runs now capture and verify both generated schemas, bind their structural comparison into exact receipts, and retain known authentication/composition review findings. Source drift, failed capture and missing schema receipts cannot fall back to bundled facts or promote compatibility.
