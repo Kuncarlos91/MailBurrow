@@ -29,7 +29,10 @@ void main() {
         'server',
         'ca_file',
         'receipt',
+        'server_version',
       });
+      final serverVersion = context['server_version'] as String;
+      expect(serverVersion, anyOf('2611.2', '2611.3'));
       final server = Uri.parse(context['server'] as String);
       expect(server.scheme, 'https');
       expect(server.host, '127.0.0.1');
@@ -221,7 +224,8 @@ void main() {
 
         await receipt.writeAsString(
           jsonEncode({
-            'schema_version': 1,
+            'schema_version': 2,
+            'server_version': serverVersion,
             'checks': [
               'accounts',
               'folders',

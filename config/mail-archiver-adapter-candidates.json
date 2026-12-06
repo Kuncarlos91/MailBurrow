@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "backend_id": "mail-archiver",
+  "candidates": {
+    "2611.3": {
+      "version": "2611.3",
+      "release_id": 459216810,
+      "prerelease": false,
+      "source_commit": "c9c3a9604810949f587472316476a2f38d9da5ee",
+      "image": "s1t5/mailarchiver@sha256:642fb37f25ef87778a3e69364993c0c8d639079c481560c4398df2fc04641211",
+      "image_config": "sha256:e108449f0c09443912ba1394e276e711157cc7cb98c41b16bc4f9e313064e505",
+      "uid": 1654
+    }
+  }
+}

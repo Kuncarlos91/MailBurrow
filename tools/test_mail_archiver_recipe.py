@@ -20,17 +20,17 @@ from test_mail_archiver_preflight import FakeDocker as BootstrapDocker
 
 
 def context():
-    return {'reader_token': 'fixture-active-reader', 'revoked_reader_token': 'fixture-revoked-reader',
+    return {'server_version': '2611.2', 'reader_token': 'fixture-active-reader', 'revoked_reader_token': 'fixture-revoked-reader',
             'own_account': '1', 'other_account': '2', 'own_message': '3', 'own_attachment': '1',
             'own_attachment_bytes': 'Zml4dHVyZQ==', 'other_message': '43', 'other_attachment': '7'}
 
 
 def phase_receipt():
-    return {'status': 'adapter_checks_passed', 'checks': recipe.CHECKS, 'fixture_accounts': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
+    return {'status': 'adapter_checks_passed', 'server_version': '2611.2', 'checks': recipe.CHECKS, 'fixture_accounts': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
 
 
 class Sandbox:
-    def __init__(self): self.cleaned = False; self.ids = {'database': 'd' * 64, 'transport': 'c' * 64}
+    def __init__(self): self.cleaned = False; self.settings = recipe.preflight.config(); self.ids = {'database': 'd' * 64, 'transport': 'c' * 64}
     def start(self): pass
     def cleanup(self): self.cleaned = True
 
@@ -41,6 +41,9 @@ class TransportDocker(BootstrapDocker):
         if kind == 'image' and name == recipe.TRANSPORT_IMAGE:
             value = recipe.transport_config()
             return {'Os': 'linux', 'Architecture': 'amd64', 'Id': value['image_config'], 'Config': {'Labels': {'version': value['version'], 'org.opencontainers.image.source': value['source']}}}
+        if kind == 'image' and name in {row['image'] for row in recipe.CANDIDATES.values()}:
+            row = next(row for row in recipe.CANDIDATES.values() if row['image'] == name)
+            return {'Os': 'linux', 'Architecture': 'amd64', 'Id': row['image_config'], 'Config': {'Labels': {'org.opencontainers.image.revision': row['source_commit'], 'org.opencontainers.image.source': 'https://github.com/s1t5/mail-archiver'}}}
         return super().inspect(kind, name)
     def call(self, *args, **kwargs):
         if args[:2] == ('container', 'create') and recipe.TRANSPORT_IMAGE in args:
@@ -57,6 +60,83 @@ class TransportDocker(BootstrapDocker):
 
 
 class RecipeTests(unittest.TestCase):
+    def test_candidate_snapshot_is_closed_and_excludes_prereleases(self):
+        original = recipe.candidates()
+        self.assertEqual(set(original['candidates']), {'2611.3'})
+        load = recipe.metadata.load_json
+        for field, value in (('prerelease', True), ('release_id', True), ('source_commit', 'a' * 40), ('image', 's1t5/mailarchiver:latest')):
+            changed = copy.deepcopy(original); changed['candidates']['2611.3'][field] = value
+            def modified(path):
+                return changed if path.name == 'mail-archiver-adapter-candidates.json' else load(path)
+            with patch.object(recipe.metadata, 'load_json', side_effect=modified), self.assertRaises(recipe.runtime.RecipeError): recipe.candidates()
+        for version in ('2611.3.1', 'latest', '', 'fixture-version'):
+            with self.assertRaises(recipe.runtime.RecipeError): recipe.version_settings(recipe.preflight.config(), version)
+
+    def test_candidate_profile_cannot_change_database_image_limits_or_scope(self):
+        original = recipe.version_settings(recipe.preflight.config(), '2611.3')
+        for field, value in (('version', '2611.3.1'), ('source_commit', 'a' * 40), ('readiness_seconds', 600), ('scope', 'fixture-scope')):
+            with self.assertRaises(recipe.runtime.RecipeError): recipe.AdapterSandbox(None, {**original, field: value})
+        for role in ('app', 'database'):
+            changed = copy.deepcopy(original); changed[role]['image'] = 'fixture/image:latest'
+            with self.assertRaises(recipe.runtime.RecipeError): recipe.AdapterSandbox(None, changed)
+        self.assertEqual(original['database'], recipe.preflight.config()['database'])
+
+    def test_candidate_image_metadata_drift_refuses_before_container_creation(self):
+        settings = recipe.version_settings(recipe.preflight.config(), '2611.3')
+        for field in ('Id', 'Architecture', 'revision', 'source'):
+            docker = TransportDocker(); inspect = docker.inspect
+            def modified(kind, name):
+                value = inspect(kind, name)
+                if kind == 'image' and name == settings['app']['image']:
+                    if field in ('Id', 'Architecture'): value[field] = 'fixture-drift'
+                    else: value['Config']['Labels']['org.opencontainers.image.' + field] = 'fixture-drift'
+                return value
+            with patch.object(docker, 'inspect', side_effect=modified), self.assertRaises(recipe.runtime.RecipeError): recipe.prepare_images(docker, settings)
+            self.assertFalse(docker.containers)
+
+    def test_candidate_boot_and_cleanup_keep_selected_image_and_disable_extra_services(self):
+        docker = TransportDocker(); settings = recipe.version_settings(recipe.preflight.config(), '2611.3'); docker.settings = settings
+        sandbox = recipe.AdapterSandbox(docker, settings); sandbox.start()
+        app = next(args for args, _ in docker.calls if args[:2] == ('container', 'create') and settings['app']['image'] in args)
+        for value in ('--no-healthcheck', 'Metrics__Enabled=false', 'RawMessages__FileSystem__OrphanCleanupEnabled=false', '1654:1654'):
+            self.assertIn(value, app)
+        self.assertFalse(any('MAILARCHIVER_HEALTH_API_KEY' in value for value in app))
+        sandbox.cleanup(); self.assertFalse(docker.containers)
+
+    def test_security_stamp_is_seeded_only_for_reviewed_schema(self):
+        value = recipe.fixtures.data()
+        keys = {'reader': 'fixture-active-reader', 'other': 'fixture-other-reader', 'revoked': 'fixture-revoked-reader'}
+        baseline = recipe.fixtures.seed_sql(value, keys, version='2611.2')
+        candidate = recipe.fixtures.seed_sql(value, keys, version='2611.3')
+        self.assertNotIn('SecurityStamp', baseline)
+        self.assertIn('"SecurityStamp"', candidate)
+        self.assertIn("replace(gen_random_uuid()::text,'-','')", candidate)
+        for version in ('2611.3.1', 'latest', ''):
+            with self.assertRaises(recipe.runtime.RecipeError): recipe.fixtures.seed_sql(value, keys, version=version)
+
+    def test_candidate_phases_require_their_own_version_bound_receipts(self):
+        settings = recipe.preflight.config()
+        def phase(docker, flutter, profile): return recipe.phase_receipt(profile)
+        with patch.object(recipe.runtime, 'Docker'), patch.object(recipe, 'prepare_images'), patch.object(recipe, 'phase', side_effect=phase) as execute:
+            result = recipe.run('fixture-flutter', settings, '2611.3')
+        self.assertEqual([call.args[2]['version'] for call in execute.call_args_list], ['2611.2', '2611.3'])
+        self.assertEqual(result['phases']['candidate']['server_version'], '2611.3')
+        self.assertIs(result['candidate_version_tested'], True)
+        self.assertEqual(result['compatibility'], 'untested')
+        self.assertNotEqual(result['inputs'], recipe.execution_inputs(settings))
+        with patch.object(recipe.runtime, 'Docker'), patch.object(recipe, 'prepare_images'), patch.object(recipe, 'phase', return_value=phase_receipt()), self.assertRaises(recipe.runtime.RunFailure) as error:
+            recipe.run('fixture-flutter', settings, '2611.3')
+        self.assertEqual(error.exception.phase_name, 'candidate'); self.assertTrue(error.exception.baseline_passed)
+
+    def test_candidate_preview_is_offline_and_cannot_claim_execution(self):
+        output = io.StringIO()
+        with patch.object(recipe.runtime, 'Docker', side_effect=AssertionError('must not execute')), contextlib.redirect_stdout(output):
+            self.assertEqual(recipe.main(['--candidate', '2611.3']), 0)
+        value = json.loads(output.getvalue())
+        self.assertEqual(value['scope'], recipe.CANDIDATE_SCOPE)
+        self.assertEqual(value['candidate_version'], '2611.3')
+        self.assertIs(value['candidate_version_tested'], False)
+
     def test_fixture_is_deterministic_and_scopes_two_accounts_sixty_messages_nine_attachments(self):
         value = recipe.fixtures.data()
         self.assertEqual(value, recipe.fixtures.data())
@@ -187,7 +267,7 @@ class RecipeTests(unittest.TestCase):
 
     def test_seed_requires_exact_inventory_before_any_api_control(self):
         from unittest.mock import Mock
-        sandbox = Mock(); sandbox.sql.return_value = b'{"accounts":2}'
+        sandbox = Mock(); sandbox.settings = recipe.preflight.config(); sandbox.sql.return_value = b'{"accounts":2}'
         with patch.object(recipe, 'Api', side_effect=AssertionError('must not accept incomplete fixtures')), self.assertRaises(recipe.runtime.RecipeError): recipe.seed(sandbox, recipe.fixtures.data())
 
     def test_other_reader_positive_controls_and_revocation_gate_context_creation(self):
@@ -261,18 +341,18 @@ class RecipeTests(unittest.TestCase):
             if 'directory' in captured: self.assertFalse(captured['directory'].exists())
 
     def test_success_context_is_closed_and_excludes_host_and_other_reader_secrets(self):
-        with patch.dict(os.environ, {'GITHUB_TOKEN': 'fixture-host-token', 'SIGNING_KEY': 'fixture-signing'}): result, captured = self.exercise_phase(recipe.RECEIPT)
+        with patch.dict(os.environ, {'GITHUB_TOKEN': 'fixture-host-token', 'SIGNING_KEY': 'fixture-signing'}): result, captured = self.exercise_phase(recipe.receipt('2611.2'))
         self.assertEqual(result, phase_receipt())
         self.assertEqual(set(captured['context']), recipe.CONTEXT)
         self.assertNotIn('GITHUB_TOKEN', captured['environment']); self.assertNotIn('SIGNING_KEY', captured['environment'])
         self.assertNotIn('fixture-control-reader', json.dumps(captured['context']))
 
     def test_missing_skipped_changed_receipts_or_interruption_cannot_pass_and_cleanup_runs(self):
-        for value in (None, {'schema_version': True, 'checks': recipe.CHECKS}, {'schema_version': 1, 'checks': recipe.CHECKS[:-1]}):
+        for value in (None, {'schema_version': True, 'server_version': '2611.2', 'checks': recipe.CHECKS}, {**recipe.receipt('2611.2'), 'checks': recipe.CHECKS[:-1]}, recipe.receipt('2611.3')):
             with self.assertRaises((OSError, recipe.runtime.RecipeError)): self.exercise_phase(value)
         for error in (recipe.runtime.RecipeError('command_failed'), KeyboardInterrupt()):
             with self.assertRaises(type(error)): self.exercise_phase(None, failure=error)
-        with self.assertRaises(recipe.runtime.RecipeError): self.exercise_phase(recipe.RECEIPT, extra_context=True)
+        with self.assertRaises(recipe.runtime.RecipeError): self.exercise_phase(recipe.receipt('2611.2'), extra_context=True)
 
     def test_bootstrap_or_fixture_failure_always_cleanup_before_adapter_starts(self):
         for failure in (recipe.runtime.RecipeError('fixture_source_refused'), KeyboardInterrupt()):
