@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** a populated Open Archiver recipe now checks the actual Dart adapter against two fresh pinned 0.6.2 stacks, with restricted fictional sources, 60 messages and nine attachments. Verified loopback HTTPS, positive foreign controls, exact receipts and owned cleanup preserve untested compatibility; ingestion, candidates and native/device evidence stay separate.
+
 - **Development tools:** an explicit Open Archiver empty-bootstrap preflight checks two fresh pinned five-container stacks, sampled release assets, runtime dependencies, 47 migrations, authentication refusal and owned cleanup. No mail, application reader or Dart execution is credited; compatibility remains untested.
 
 - **Development tools:** populated Mail-Archiver phases now require fourteen injected transport faults, including unknown-length attachment overflow and live cancellation/timeout disconnects. Scoped injection, partial-file cleanup, independent fault ledgers and schema-3 receipts prevent missing or fabricated fault coverage from passing.
