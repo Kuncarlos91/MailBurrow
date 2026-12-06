@@ -152,7 +152,7 @@ class RecipeTests(unittest.TestCase):
 
     def test_same_image_control_is_never_a_new_candidate_compatibility_result(self):
         docker = FakeDocker()
-        with patch.object(recipe, 'Docker', return_value=docker), patch.object(recipe, 'phase', return_value={'checks': recipe.CHECKS, 'fault_checks': recipe.bichon_faults.CHECKS, 'status': 'adapter_checks_passed'}) as phase:
+        with patch.object(recipe, 'Docker', return_value=docker), patch.object(recipe, 'phase', return_value={'checks': recipe.CHECKS, 'fault_checks': recipe.bichon_faults.CHECKS, 'authorization_checks': recipe.bichon_authorization.CHECKS, 'status': 'adapter_checks_passed'}) as phase:
             value = recipe.run('flutter', recipe.config())
         self.assertEqual(phase.call_count, 2)
         self.assertEqual(value['compatibility'], 'untested')
@@ -185,7 +185,7 @@ class RecipeTests(unittest.TestCase):
         sandbox.cleanup(); self.assertFalse(docker.exists)
 
     def test_candidate_pass_identifies_both_versions_but_cannot_promote_support(self):
-        with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', return_value={'checks': recipe.CHECKS, 'fault_checks': recipe.bichon_faults.CHECKS, 'status': 'adapter_checks_passed'}) as phase:
+        with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', return_value={'checks': recipe.CHECKS, 'fault_checks': recipe.bichon_faults.CHECKS, 'authorization_checks': recipe.bichon_authorization.CHECKS, 'status': 'adapter_checks_passed'}) as phase:
             value = recipe.run('flutter', recipe.config(), candidate='2.4.6')
         self.assertEqual(value['phases']['baseline']['version'], '2.4.2')
         self.assertEqual(value['phases']['candidate']['version'], '2.4.6')
@@ -317,7 +317,7 @@ class RecipeTests(unittest.TestCase):
         def proxy(api, directory, **kwargs): yield 'https://127.0.0.1:1', directory / 'ca.pem'
         for receipt in (None, {'schema_version': True, 'checks': recipe.CHECKS}, {'schema_version': 1, 'checks': recipe.CHECKS[:-1]}):
             docker = FakeDocker()
-            with patch.object(recipe, 'bootstrap', return_value={'reader_token': 'fictional-only'}), patch.object(recipe, 'tls_proxy', proxy), patch.object(recipe, 'execute', return_value=b''):
+            with patch.object(recipe, 'bootstrap', return_value={'reader_token': 'fixture-reader', 'revoked_reader_token': 'fixture-revoked', 'own_account': '1', 'other_account': '2', 'other_message': '2:fixture'}), patch.object(recipe, 'tls_proxy', proxy), patch.object(recipe, 'execute', return_value=b''):
                 if receipt is None:
                     with self.assertRaises(OSError): recipe.phase(docker, 'flutter', settings)
                 else:

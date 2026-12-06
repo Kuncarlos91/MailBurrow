@@ -183,11 +183,12 @@ class HostedTests(unittest.TestCase):
 
     def test_missing_skipped_extra_or_changed_receipts_fail_without_raw_output(self):
         correct = host.expected_result(recipe.config(), '2.4.6')
-        for change in ('extra', 'check', 'fault', 'digest', 'cleanup', 'phase', 'boolean'):
+        for change in ('extra', 'check', 'fault', 'authorization', 'digest', 'cleanup', 'phase', 'boolean'):
             value = copy.deepcopy(correct)
             if change == 'extra': value['fixture-secret'] = 'fixture-sensitive-value'
             elif change == 'check': value['phases']['candidate']['checks'].pop()
             elif change == 'fault': value['phases']['candidate']['fault_checks'].pop()
+            elif change == 'authorization': value['phases']['candidate']['authorization_checks'].pop()
             elif change == 'digest': value['inputs']['fixture_digest'] = 'sha256:' + '0' * 64
             elif change == 'cleanup': value['cleanup'] = 'failed'
             elif change == 'phase': del value['phases']['candidate']

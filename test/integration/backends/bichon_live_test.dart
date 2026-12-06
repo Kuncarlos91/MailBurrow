@@ -69,6 +69,25 @@ void main() {
       } finally {
         refused.close();
       }
+      final revoked = BichonApi(
+        server,
+        context['revoked_reader_token'] as String,
+        trust: trust,
+      );
+      try {
+        await expectLater(
+          revoked.accounts(),
+          throwsA(
+            isA<ArchiveFailure>().having(
+              (error) => error.status,
+              'status',
+              anyOf(401, 403),
+            ),
+          ),
+        );
+      } finally {
+        revoked.close();
+      }
       final api = BichonApi(server, token, trust: trust);
       final output = Directory('${directory.path}/downloads');
       await output.create();
@@ -170,7 +189,8 @@ void main() {
         // Written only after every assertion; skipped/failed tests have no receipt.
         await receipt.writeAsString(
           jsonEncode({
-            'schema_version': 2,
+            'schema_version': 3,
+            'revoked_reader_refused': true,
             'fault_checks': bichonFaultChecks,
             'checks': [
               'accounts',
