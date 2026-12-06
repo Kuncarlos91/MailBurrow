@@ -1,61 +1,1629 @@
 {
   "backend_id": "bichon",
-  "input_digest": null,
+  "input_digest": "sha256:fb4693cadf791318fa697e64be704980f3945397a9c1af8405c293fd83b38617",
   "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
   "kind": "openapi_structural_projection",
   "operations": [
     {
-      "facts": {},
+      "facts": {
+        "auth/alternatives": [],
+        "auth/app_available": false,
+        "operation/documentation": "sha256:cff3513d5729b3c877684dfd6397e4c8a19a138fe06a617b506b17326a1c3412",
+        "request/body/exists": false,
+        "request/query/only_nosync/exists": true,
+        "request/query/only_nosync/required": false,
+        "request/query/only_nosync/serialization": "sha256:e096d1dc128431001e322a9c715b036647bba3a3263dfd77bd08012f782e87dd",
+        "request/query/only_nosync/type": [
+          "boolean"
+        ],
+        "response/200/body/items/p:account_type/description": "sha256:78533a0d31b31a6e0e7afcc3678dd2b42bb3aa37b49f074c9eec53ba73f42d3d",
+        "response/200/body/items/p:account_type/exists": true,
+        "response/200/body/items/p:account_type/required": true,
+        "response/200/body/items/p:account_type/type": [],
+        "response/200/body/items/p:account_type/unsupported": "sha256:aad094f2704911b1fb477fcd026924407525c1dd8f65c9fca5fe5f464cbc9b84",
+        "response/200/body/items/p:auth_type/description": "sha256:5d9988523eaf21848bb6bac128dbf5c4a321c31cf6f9eb70c7e41c3fec828b51",
+        "response/200/body/items/p:auth_type/exists": true,
+        "response/200/body/items/p:auth_type/required": false,
+        "response/200/body/items/p:auth_type/type": [],
+        "response/200/body/items/p:auth_type/unsupported": "sha256:a64d6a6f8723afc9826a2827ddaeb320d77588a1157a025bce3acaed8d8076a1",
+        "response/200/body/items/p:email/exists": true,
+        "response/200/body/items/p:email/required": true,
+        "response/200/body/items/p:email/type": [
+          "string"
+        ],
+        "response/200/body/items/p:id/exists": true,
+        "response/200/body/items/p:id/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/items/p:id/required": true,
+        "response/200/body/items/p:id/type": [
+          "integer"
+        ],
+        "response/200/body/items/p:kind/description": "sha256:e9dce904b6a383e72fafb762a1fdd6cce757c045a9cf4a46d37fb543aac001ba",
+        "response/200/body/items/p:kind/exists": true,
+        "response/200/body/items/p:kind/required": false,
+        "response/200/body/items/p:kind/type": [],
+        "response/200/body/items/p:kind/unsupported": "sha256:68d9787b20bdb44177d6d860f51362c64132b74657bdee957c1b8c1e44085d97",
+        "response/200/body/items/p:name/exists": true,
+        "response/200/body/items/p:name/required": false,
+        "response/200/body/items/p:name/type": [
+          "string"
+        ],
+        "response/200/body/items/title": "sha256:f95a542e001d8235c7756630e92e18c6ee9263e405c530b2d14e50e2ef380530",
+        "response/200/body/items/type": [
+          "object"
+        ],
+        "response/200/body/type": [
+          "array"
+        ],
+        "response/200/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/default/body/p:code/exists": true,
+        "response/default/body/p:code/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/default/body/p:code/required": true,
+        "response/default/body/p:code/type": [
+          "integer"
+        ],
+        "response/default/body/p:message/exists": true,
+        "response/default/body/p:message/required": true,
+        "response/default/body/p:message/type": [
+          "string"
+        ],
+        "response/default/body/title": "sha256:7783793095ac4580a33cd83867ced10d5ef8c80b9a1ad036c44471ee5c6af724",
+        "response/default/body/type": [
+          "object"
+        ],
+        "response/default/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/status_codes": [
+          "200",
+          "default"
+        ]
+      },
       "id": "accounts",
       "unknown": [
-        "schema_unavailable"
+        "app_auth_undocumented",
+        "missing_type",
+        "unsupported_schema_keyword"
       ]
     },
     {
-      "facts": {},
+      "facts": {
+        "auth/alternatives": [],
+        "auth/app_available": false,
+        "operation/documentation": "sha256:27316e3f8ee76c0709b1b94a833f23d2f283ac7636585f585e5607cd89b3b744",
+        "request/body/exists": false,
+        "request/path/0/description": "sha256:3d9f5703d86c427540b1adb55305f274fb28ac58a90a1c734228ff2e95e82cd1",
+        "request/path/0/exists": true,
+        "request/path/0/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/path/0/required": true,
+        "request/path/0/serialization": "sha256:e096d1dc128431001e322a9c715b036647bba3a3263dfd77bd08012f782e87dd",
+        "request/path/0/type": [
+          "integer"
+        ],
+        "request/query/remote/exists": true,
+        "request/query/remote/required": false,
+        "request/query/remote/serialization": "sha256:e096d1dc128431001e322a9c715b036647bba3a3263dfd77bd08012f782e87dd",
+        "request/query/remote/type": [
+          "boolean"
+        ],
+        "response/200/body/p:error/exists": true,
+        "response/200/body/p:error/required": false,
+        "response/200/body/p:error/type": [
+          "string"
+        ],
+        "response/200/body/p:examined/exists": true,
+        "response/200/body/p:examined/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:examined/required": false,
+        "response/200/body/p:examined/type": [
+          "integer"
+        ],
+        "response/200/body/p:mailboxes/exists": true,
+        "response/200/body/p:mailboxes/items/p:account_id/description": "sha256:de3a27b13cfc18d36e71f6083d2ed57da8a64730b60d48f88ba88f9a887d4064",
+        "response/200/body/p:mailboxes/items/p:account_id/exists": true,
+        "response/200/body/p:mailboxes/items/p:account_id/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:mailboxes/items/p:account_id/required": true,
+        "response/200/body/p:mailboxes/items/p:account_id/type": [
+          "integer"
+        ],
+        "response/200/body/p:mailboxes/items/p:attributes/description": "sha256:46a5b0c1bb630bd856aad5eefde00b0a7ea15fcd3fe6edd199432dd013ca483b",
+        "response/200/body/p:mailboxes/items/p:attributes/exists": true,
+        "response/200/body/p:mailboxes/items/p:attributes/items/p:attr/enum": [
+          "sha256:134fc5bab128b92e01a6865df6cf93a42a889090ad5bcd5650448d8f754e5ee6",
+          "sha256:14c4849191d018fc8b00b02dc1e49d9f8b36a152066023b3b4c609b2f62ba328",
+          "sha256:2d96acda61f48c824727264e2838cfcef1fd0053e709f844f9c186ea60bd849d",
+          "sha256:3d6be93b3db5a138aae423a9860a216ef6b6befe01794d4f998043daf28b8f48",
+          "sha256:3e32acc15c7045275363379b70bb220573d11fadb581451602042dcb2de6923c",
+          "sha256:5183923a757424d69bc936ace0da156fbd6bff2a62f8b3b73d16c70fdff958c6",
+          "sha256:663175a9c461a96d6f0252fc22dbb8ed4951e7a6fc0e31546823bcc69d6021d1",
+          "sha256:9d42c16893e38d04739817614062892bdd0c896a2ee43ec6470aa0a8e8b8fa0e",
+          "sha256:a1f35ce15ba0536b5c75969a21ac2599bcd600f6b80197cc58b42e38e57f9679",
+          "sha256:a287357505b10bcc678605183b8a260719798057532020149b8673395478d36c",
+          "sha256:ae1df088910ae1d4d64c367bcf0bef2954818a7ad0a3e61a68a701d22f4b1838",
+          "sha256:b64bb44c74ac7c1d48172c493e980875309fcc65e7649c2268f3a6b452eb293c",
+          "sha256:c7d04c516feb30c783329efc17bba46044fd88e8bd6727668fb30eed99b90e3f"
+        ],
+        "response/200/body/p:mailboxes/items/p:attributes/items/p:attr/exists": true,
+        "response/200/body/p:mailboxes/items/p:attributes/items/p:attr/required": true,
+        "response/200/body/p:mailboxes/items/p:attributes/items/p:attr/type": [
+          "string"
+        ],
+        "response/200/body/p:mailboxes/items/p:attributes/items/p:extension/exists": true,
+        "response/200/body/p:mailboxes/items/p:attributes/items/p:extension/required": false,
+        "response/200/body/p:mailboxes/items/p:attributes/items/p:extension/type": [
+          "string"
+        ],
+        "response/200/body/p:mailboxes/items/p:attributes/items/title": "sha256:6c3323433f35e6dedab5d4ce2682e78d395cd3b27a6e3bf05f7764f47bf0d041",
+        "response/200/body/p:mailboxes/items/p:attributes/items/type": [
+          "object"
+        ],
+        "response/200/body/p:mailboxes/items/p:attributes/required": true,
+        "response/200/body/p:mailboxes/items/p:attributes/type": [
+          "array"
+        ],
+        "response/200/body/p:mailboxes/items/p:delimiter/description": "sha256:ad24ed6a25664a26ce161ea3eb5fe368714cca7d0cbd3b42a6822f3da6cc0fa7",
+        "response/200/body/p:mailboxes/items/p:delimiter/exists": true,
+        "response/200/body/p:mailboxes/items/p:delimiter/required": false,
+        "response/200/body/p:mailboxes/items/p:delimiter/type": [
+          "string"
+        ],
+        "response/200/body/p:mailboxes/items/p:exists/description": "sha256:c4684e3fba54a628789f6ef3826f5d092768321f73f2f551a2b224a094889499",
+        "response/200/body/p:mailboxes/items/p:exists/exists": true,
+        "response/200/body/p:mailboxes/items/p:exists/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:mailboxes/items/p:exists/required": true,
+        "response/200/body/p:mailboxes/items/p:exists/type": [
+          "integer"
+        ],
+        "response/200/body/p:mailboxes/items/p:highest_uid/description": "sha256:ce682235d1650e91bcb34dab278dc3c6d782cc159d826d25fb21efbf97cc4683",
+        "response/200/body/p:mailboxes/items/p:highest_uid/exists": true,
+        "response/200/body/p:mailboxes/items/p:highest_uid/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:mailboxes/items/p:highest_uid/required": false,
+        "response/200/body/p:mailboxes/items/p:highest_uid/type": [
+          "integer"
+        ],
+        "response/200/body/p:mailboxes/items/p:id/description": "sha256:dd4ad87f7041637e9de13fdec63b0366b9d1c7920bcd0e0e2304ba157a114b44",
+        "response/200/body/p:mailboxes/items/p:id/exists": true,
+        "response/200/body/p:mailboxes/items/p:id/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:mailboxes/items/p:id/required": true,
+        "response/200/body/p:mailboxes/items/p:id/type": [
+          "integer"
+        ],
+        "response/200/body/p:mailboxes/items/p:name/description": "sha256:26841af9b7ad45ed21b4d6a436a034571005991e225e6e274e6408e248100aa2",
+        "response/200/body/p:mailboxes/items/p:name/exists": true,
+        "response/200/body/p:mailboxes/items/p:name/required": true,
+        "response/200/body/p:mailboxes/items/p:name/type": [
+          "string"
+        ],
+        "response/200/body/p:mailboxes/items/p:uid_next/description": "sha256:37fa34aefc54caa89c0bae81785e11f7192535d98a5b1cf6107433ba474a4ec0",
+        "response/200/body/p:mailboxes/items/p:uid_next/exists": true,
+        "response/200/body/p:mailboxes/items/p:uid_next/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:mailboxes/items/p:uid_next/required": false,
+        "response/200/body/p:mailboxes/items/p:uid_next/type": [
+          "integer"
+        ],
+        "response/200/body/p:mailboxes/items/p:uid_validity/description": "sha256:7fc244307a1e8fadfa7a9b7acb8802a799679f787d9de5d4a4263a2d6d4c8c10",
+        "response/200/body/p:mailboxes/items/p:uid_validity/exists": true,
+        "response/200/body/p:mailboxes/items/p:uid_validity/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:mailboxes/items/p:uid_validity/required": false,
+        "response/200/body/p:mailboxes/items/p:uid_validity/type": [
+          "integer"
+        ],
+        "response/200/body/p:mailboxes/items/p:unseen/description": "sha256:b9c65923e3636245e3222caac92bfa84a0211a665b52c3eede9bb88b72cb4b3c",
+        "response/200/body/p:mailboxes/items/p:unseen/exists": true,
+        "response/200/body/p:mailboxes/items/p:unseen/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:mailboxes/items/p:unseen/required": false,
+        "response/200/body/p:mailboxes/items/p:unseen/type": [
+          "integer"
+        ],
+        "response/200/body/p:mailboxes/items/title": "sha256:b8a608eca919962a8fde4a5dea47cee4343ee216464b7597986078719e832276",
+        "response/200/body/p:mailboxes/items/type": [
+          "object"
+        ],
+        "response/200/body/p:mailboxes/required": true,
+        "response/200/body/p:mailboxes/type": [
+          "array"
+        ],
+        "response/200/body/p:status/description": "sha256:ae9d86eaa79e5e9195950d414db91f0318c8ff6edb9ad9c670ec8ff6c7c6ef37",
+        "response/200/body/p:status/exists": true,
+        "response/200/body/p:status/required": true,
+        "response/200/body/p:status/type": [
+          "string"
+        ],
+        "response/200/body/p:total/exists": true,
+        "response/200/body/p:total/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:total/required": false,
+        "response/200/body/p:total/type": [
+          "integer"
+        ],
+        "response/200/body/title": "sha256:b351c10d53ffdaaff60dd4e0756d6a959ff3990d4cd49441005347c5c79592b4",
+        "response/200/body/type": [
+          "object"
+        ],
+        "response/200/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/default/body/p:code/exists": true,
+        "response/default/body/p:code/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/default/body/p:code/required": true,
+        "response/default/body/p:code/type": [
+          "integer"
+        ],
+        "response/default/body/p:message/exists": true,
+        "response/default/body/p:message/required": true,
+        "response/default/body/p:message/type": [
+          "string"
+        ],
+        "response/default/body/title": "sha256:7783793095ac4580a33cd83867ced10d5ef8c80b9a1ad036c44471ee5c6af724",
+        "response/default/body/type": [
+          "object"
+        ],
+        "response/default/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/status_codes": [
+          "200",
+          "default"
+        ]
+      },
       "id": "folders",
       "unknown": [
-        "schema_unavailable"
+        "app_auth_undocumented"
       ]
     },
     {
-      "facts": {},
+      "facts": {
+        "auth/alternatives": [],
+        "auth/app_available": false,
+        "operation/documentation": "sha256:764cca0b2da6072bd8f1a4a58e2f43639a1520d45eed9724434b38ef20dc0ee2",
+        "request/body/body/p:desc/exists": true,
+        "request/body/body/p:desc/required": false,
+        "request/body/body/p:desc/type": [
+          "boolean"
+        ],
+        "request/body/body/p:filter/exists": true,
+        "request/body/body/p:filter/p:account_ids/exists": true,
+        "request/body/body/p:filter/p:account_ids/items/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/body/body/p:filter/p:account_ids/items/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:account_ids/required": false,
+        "request/body/body/p:filter/p:account_ids/type": [
+          "array"
+        ],
+        "request/body/body/p:filter/p:any_participant/description": "sha256:95a641bb310fbe14afef19849d3f9c004bb438fbdd70cae4a2e8890a0206c840",
+        "request/body/body/p:filter/p:any_participant/exists": true,
+        "request/body/body/p:filter/p:any_participant/required": false,
+        "request/body/body/p:filter/p:any_participant/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:any_recipient/description": "sha256:a2e10b138d7fdd7a8c82432b44de22a8c731aa5c6c3bced7faee0c070a4e5b0a",
+        "request/body/body/p:filter/p:any_recipient/exists": true,
+        "request/body/body/p:filter/p:any_recipient/required": false,
+        "request/body/body/p:filter/p:any_recipient/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:attachment_category/exists": true,
+        "request/body/body/p:filter/p:attachment_category/required": false,
+        "request/body/body/p:filter/p:attachment_category/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:attachment_content_type/exists": true,
+        "request/body/body/p:filter/p:attachment_content_type/required": false,
+        "request/body/body/p:filter/p:attachment_content_type/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:attachment_extension/exists": true,
+        "request/body/body/p:filter/p:attachment_extension/required": false,
+        "request/body/body/p:filter/p:attachment_extension/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:attachment_name/exists": true,
+        "request/body/body/p:filter/p:attachment_name/required": false,
+        "request/body/body/p:filter/p:attachment_name/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:bcc/exists": true,
+        "request/body/body/p:filter/p:bcc/required": false,
+        "request/body/body/p:filter/p:bcc/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:before/exists": true,
+        "request/body/body/p:filter/p:before/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "request/body/body/p:filter/p:before/required": false,
+        "request/body/body/p:filter/p:before/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:body/exists": true,
+        "request/body/body/p:filter/p:body/required": false,
+        "request/body/body/p:filter/p:body/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:cc/exists": true,
+        "request/body/body/p:filter/p:cc/required": false,
+        "request/body/body/p:filter/p:cc/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:from/exists": true,
+        "request/body/body/p:filter/p:from/required": false,
+        "request/body/body/p:filter/p:from/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:has_attachment/exists": true,
+        "request/body/body/p:filter/p:has_attachment/required": false,
+        "request/body/body/p:filter/p:has_attachment/type": [
+          "boolean"
+        ],
+        "request/body/body/p:filter/p:has_tags/description": "sha256:da58e1160425efe8dbd59197b80b65a590b30777c7f1613b7b22692885e235a3",
+        "request/body/body/p:filter/p:has_tags/exists": true,
+        "request/body/body/p:filter/p:has_tags/required": false,
+        "request/body/body/p:filter/p:has_tags/type": [
+          "boolean"
+        ],
+        "request/body/body/p:filter/p:id/exists": true,
+        "request/body/body/p:filter/p:id/required": false,
+        "request/body/body/p:filter/p:id/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:ingest_before/description": "sha256:8f2da9dd9658b57bb95f68de35ca8b48f65cda183db695b8ba60a5a392b06154",
+        "request/body/body/p:filter/p:ingest_before/exists": true,
+        "request/body/body/p:filter/p:ingest_before/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "request/body/body/p:filter/p:ingest_before/required": false,
+        "request/body/body/p:filter/p:ingest_before/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:ingest_since/description": "sha256:2d5584599579671f309aa78a19c8813cbe115fe2f4bf1d7148cb5ec521db897f",
+        "request/body/body/p:filter/p:ingest_since/exists": true,
+        "request/body/body/p:filter/p:ingest_since/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "request/body/body/p:filter/p:ingest_since/required": false,
+        "request/body/body/p:filter/p:ingest_since/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:internal_date_before/description": "sha256:ec43bbff489a968cb000767ef9e9dd9661c12747435f6ba7d10ec75d0ff49c5b",
+        "request/body/body/p:filter/p:internal_date_before/exists": true,
+        "request/body/body/p:filter/p:internal_date_before/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "request/body/body/p:filter/p:internal_date_before/required": false,
+        "request/body/body/p:filter/p:internal_date_before/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:internal_date_since/description": "sha256:355b9adb925a41a875aa73ae6bffd4203dbaad4a8c06df7bb3f02ad8ae32dd45",
+        "request/body/body/p:filter/p:internal_date_since/exists": true,
+        "request/body/body/p:filter/p:internal_date_since/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "request/body/body/p:filter/p:internal_date_since/required": false,
+        "request/body/body/p:filter/p:internal_date_since/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:mailbox_ids/exists": true,
+        "request/body/body/p:filter/p:mailbox_ids/items/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/body/body/p:filter/p:mailbox_ids/items/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:mailbox_ids/required": false,
+        "request/body/body/p:filter/p:mailbox_ids/type": [
+          "array"
+        ],
+        "request/body/body/p:filter/p:match_all/description": "sha256:9db3c890538023c1c8e1d91424c691543a9686f54ff4422455a26d4dab726364",
+        "request/body/body/p:filter/p:match_all/exists": true,
+        "request/body/body/p:filter/p:match_all/required": false,
+        "request/body/body/p:filter/p:match_all/type": [
+          "boolean"
+        ],
+        "request/body/body/p:filter/p:max_size/exists": true,
+        "request/body/body/p:filter/p:max_size/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/body/body/p:filter/p:max_size/required": false,
+        "request/body/body/p:filter/p:max_size/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:message_id/exists": true,
+        "request/body/body/p:filter/p:message_id/required": false,
+        "request/body/body/p:filter/p:message_id/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:min_size/exists": true,
+        "request/body/body/p:filter/p:min_size/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/body/body/p:filter/p:min_size/required": false,
+        "request/body/body/p:filter/p:min_size/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:since/exists": true,
+        "request/body/body/p:filter/p:since/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "request/body/body/p:filter/p:since/required": false,
+        "request/body/body/p:filter/p:since/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:subject/exists": true,
+        "request/body/body/p:filter/p:subject/required": false,
+        "request/body/body/p:filter/p:subject/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:tags/description": "sha256:fcb49a5c2c0b442186bf1a1bef15c9278b8649f4e9120cead70d397e1c59cf51",
+        "request/body/body/p:filter/p:tags/exists": true,
+        "request/body/body/p:filter/p:tags/items/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:tags/required": false,
+        "request/body/body/p:filter/p:tags/type": [
+          "array"
+        ],
+        "request/body/body/p:filter/p:text/exists": true,
+        "request/body/body/p:filter/p:text/required": false,
+        "request/body/body/p:filter/p:text/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:to/exists": true,
+        "request/body/body/p:filter/p:to/required": false,
+        "request/body/body/p:filter/p:to/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/required": true,
+        "request/body/body/p:filter/title": "sha256:80db1f61e49b920386f6137e52d3211bd4c1b5c6bcf2b4f12cc60f0da08ce680",
+        "request/body/body/p:filter/type": [
+          "object"
+        ],
+        "request/body/body/p:page/exists": true,
+        "request/body/body/p:page/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/body/body/p:page/required": true,
+        "request/body/body/p:page/type": [
+          "integer"
+        ],
+        "request/body/body/p:page_size/exists": true,
+        "request/body/body/p:page_size/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/body/body/p:page_size/required": true,
+        "request/body/body/p:page_size/type": [
+          "integer"
+        ],
+        "request/body/body/p:sort_by/enum": [
+          "sha256:31f692333c58b01d1b1e3e63ded54d6d171290d666f009b13e760ebffe97be85",
+          "sha256:69688f6b5c5b86b7ce2947ea45517ae1a7465bbb3984ca61e5aa9812b5fccc47",
+          "sha256:945e24664eb96485e9dc10299080cec1ab65ff1db69f0951ba549ece0d024985",
+          "sha256:d3036bfe0f222d05a0a4683df097cb519ef679ea683c12cbab75218ac4349fcc",
+          "sha256:e4574f60b660731d2d5ba11b0c82724065fe9aa13857d8b4ca274b0498113744"
+        ],
+        "request/body/body/p:sort_by/exists": true,
+        "request/body/body/p:sort_by/required": false,
+        "request/body/body/p:sort_by/type": [
+          "string"
+        ],
+        "request/body/body/title": "sha256:1ae89b65f749bd1e575d4103a7683de9203e38d19c7a9b79441c3003832552c7",
+        "request/body/body/type": [
+          "object"
+        ],
+        "request/body/exists": true,
+        "request/body/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "request/body/required": true,
+        "response/200/body/p:current_page/description": "sha256:975fc78e8ed0497e51dc416a25e34faf368f2652dd2dd7d541718192686f6052",
+        "response/200/body/p:current_page/exists": true,
+        "response/200/body/p:current_page/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:current_page/required": false,
+        "response/200/body/p:current_page/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/description": "sha256:69df016b548dc899f13717d77f7d440714dd2a0d52a971108a705a1abf8c734b",
+        "response/200/body/p:items/exists": true,
+        "response/200/body/p:items/items/p:account_email/exists": true,
+        "response/200/body/p:items/items/p:account_email/required": false,
+        "response/200/body/p:items/items/p:account_email/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:account_id/exists": true,
+        "response/200/body/p:items/items/p:account_id/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:items/items/p:account_id/required": true,
+        "response/200/body/p:items/items/p:account_id/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:account_name/exists": true,
+        "response/200/body/p:items/items/p:account_name/required": false,
+        "response/200/body/p:items/items/p:account_name/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:attachment_count/exists": true,
+        "response/200/body/p:items/items/p:attachment_count/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:items/items/p:attachment_count/required": true,
+        "response/200/body/p:items/items/p:attachment_count/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:bcc/exists": true,
+        "response/200/body/p:items/items/p:bcc/items/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:bcc/required": true,
+        "response/200/body/p:items/items/p:bcc/type": [
+          "array"
+        ],
+        "response/200/body/p:items/items/p:cc/exists": true,
+        "response/200/body/p:items/items/p:cc/items/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:cc/required": true,
+        "response/200/body/p:items/items/p:cc/type": [
+          "array"
+        ],
+        "response/200/body/p:items/items/p:cleanup_moved/description": "sha256:fb492c174bc4b8bc4f8b3b833a7076faabf797239d2274ba8ac967969705eb2c",
+        "response/200/body/p:items/items/p:cleanup_moved/exists": true,
+        "response/200/body/p:items/items/p:cleanup_moved/required": true,
+        "response/200/body/p:items/items/p:cleanup_moved/type": [
+          "boolean"
+        ],
+        "response/200/body/p:items/items/p:content_hash/exists": true,
+        "response/200/body/p:items/items/p:content_hash/required": true,
+        "response/200/body/p:items/items/p:content_hash/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:date/exists": true,
+        "response/200/body/p:items/items/p:date/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "response/200/body/p:items/items/p:date/required": true,
+        "response/200/body/p:items/items/p:date/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:from/exists": true,
+        "response/200/body/p:items/items/p:from/required": true,
+        "response/200/body/p:items/items/p:from/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:from_name/description": "sha256:f825e0ccddf8f2dbbbdbd8211e0161fd5ec511697eca8e99673009bf49f40ca9",
+        "response/200/body/p:items/items/p:from_name/exists": true,
+        "response/200/body/p:items/items/p:from_name/required": false,
+        "response/200/body/p:items/items/p:from_name/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:id/exists": true,
+        "response/200/body/p:items/items/p:id/required": true,
+        "response/200/body/p:items/items/p:id/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:imap_uid/description": "sha256:efe6f65b7e7a3363849e42c28520ace7b5aa3bbcf689382fbe59c71041f2c017",
+        "response/200/body/p:items/items/p:imap_uid/exists": true,
+        "response/200/body/p:items/items/p:imap_uid/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:items/items/p:imap_uid/required": true,
+        "response/200/body/p:items/items/p:imap_uid/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:ingest_at/exists": true,
+        "response/200/body/p:items/items/p:ingest_at/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "response/200/body/p:items/items/p:ingest_at/required": true,
+        "response/200/body/p:items/items/p:ingest_at/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:internal_date/exists": true,
+        "response/200/body/p:items/items/p:internal_date/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "response/200/body/p:items/items/p:internal_date/required": true,
+        "response/200/body/p:items/items/p:internal_date/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:mailbox_id/exists": true,
+        "response/200/body/p:items/items/p:mailbox_id/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:items/items/p:mailbox_id/required": true,
+        "response/200/body/p:items/items/p:mailbox_id/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:mailbox_name/exists": true,
+        "response/200/body/p:items/items/p:mailbox_name/required": false,
+        "response/200/body/p:items/items/p:mailbox_name/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:message_id/exists": true,
+        "response/200/body/p:items/items/p:message_id/required": true,
+        "response/200/body/p:items/items/p:message_id/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:preview/exists": true,
+        "response/200/body/p:items/items/p:preview/required": true,
+        "response/200/body/p:items/items/p:preview/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:regular_attachment_count/exists": true,
+        "response/200/body/p:items/items/p:regular_attachment_count/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:items/items/p:regular_attachment_count/required": true,
+        "response/200/body/p:items/items/p:regular_attachment_count/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:size/exists": true,
+        "response/200/body/p:items/items/p:size/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:items/items/p:size/required": true,
+        "response/200/body/p:items/items/p:size/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:subject/exists": true,
+        "response/200/body/p:items/items/p:subject/required": true,
+        "response/200/body/p:items/items/p:subject/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:tags/exists": true,
+        "response/200/body/p:items/items/p:tags/items/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:tags/required": false,
+        "response/200/body/p:items/items/p:tags/type": [
+          "array"
+        ],
+        "response/200/body/p:items/items/p:thread_id/exists": true,
+        "response/200/body/p:items/items/p:thread_id/required": true,
+        "response/200/body/p:items/items/p:thread_id/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:to/exists": true,
+        "response/200/body/p:items/items/p:to/items/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:to/required": true,
+        "response/200/body/p:items/items/p:to/type": [
+          "array"
+        ],
+        "response/200/body/p:items/items/p:uid/exists": true,
+        "response/200/body/p:items/items/p:uid/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:items/items/p:uid/required": true,
+        "response/200/body/p:items/items/p:uid/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:wire_from/description": "sha256:6ebd011ab64f356b7b413f1b3f6bac79fda3abf94c4d273ecf9c8474c8b9a920",
+        "response/200/body/p:items/items/p:wire_from/exists": true,
+        "response/200/body/p:items/items/p:wire_from/required": false,
+        "response/200/body/p:items/items/p:wire_from/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/title": "sha256:c6a573c11397c5a31c912d66cc77d827d35720e872ae06bcf23d25aa6226ce4a",
+        "response/200/body/p:items/items/type": [
+          "object"
+        ],
+        "response/200/body/p:items/required": true,
+        "response/200/body/p:items/type": [
+          "array"
+        ],
+        "response/200/body/p:page_size/description": "sha256:0d9e81332b710d020a50938ef209dc9c4e38dffc896610776d0992236a5801fd",
+        "response/200/body/p:page_size/exists": true,
+        "response/200/body/p:page_size/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:page_size/required": false,
+        "response/200/body/p:page_size/type": [
+          "integer"
+        ],
+        "response/200/body/p:total_items/description": "sha256:68972df587400db7b789bc882738d9d1544f26b1a076a76cb5576ef1b93a0ccd",
+        "response/200/body/p:total_items/exists": true,
+        "response/200/body/p:total_items/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:total_items/required": true,
+        "response/200/body/p:total_items/type": [
+          "integer"
+        ],
+        "response/200/body/p:total_pages/description": "sha256:05a5c6aaf195a8a66f98a5d2e07ea719bed28c018ce22bcef082386a02602706",
+        "response/200/body/p:total_pages/exists": true,
+        "response/200/body/p:total_pages/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:total_pages/required": false,
+        "response/200/body/p:total_pages/type": [
+          "integer"
+        ],
+        "response/200/body/title": "sha256:e2771003859f4184420786278ff8ca0b3e46d3d7a61d0126b4abfd374e618eb1",
+        "response/200/body/type": [
+          "object"
+        ],
+        "response/200/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/default/body/p:code/exists": true,
+        "response/default/body/p:code/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/default/body/p:code/required": true,
+        "response/default/body/p:code/type": [
+          "integer"
+        ],
+        "response/default/body/p:message/exists": true,
+        "response/default/body/p:message/required": true,
+        "response/default/body/p:message/type": [
+          "string"
+        ],
+        "response/default/body/title": "sha256:7783793095ac4580a33cd83867ced10d5ef8c80b9a1ad036c44471ee5c6af724",
+        "response/default/body/type": [
+          "object"
+        ],
+        "response/default/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/status_codes": [
+          "200",
+          "default"
+        ]
+      },
       "id": "browse",
       "unknown": [
-        "schema_unavailable"
+        "app_auth_undocumented"
       ]
     },
     {
-      "facts": {},
+      "facts": {
+        "auth/alternatives": [],
+        "auth/app_available": false,
+        "operation/documentation": "sha256:764cca0b2da6072bd8f1a4a58e2f43639a1520d45eed9724434b38ef20dc0ee2",
+        "request/body/body/p:desc/exists": true,
+        "request/body/body/p:desc/required": false,
+        "request/body/body/p:desc/type": [
+          "boolean"
+        ],
+        "request/body/body/p:filter/exists": true,
+        "request/body/body/p:filter/p:account_ids/exists": true,
+        "request/body/body/p:filter/p:account_ids/items/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/body/body/p:filter/p:account_ids/items/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:account_ids/required": false,
+        "request/body/body/p:filter/p:account_ids/type": [
+          "array"
+        ],
+        "request/body/body/p:filter/p:any_participant/description": "sha256:95a641bb310fbe14afef19849d3f9c004bb438fbdd70cae4a2e8890a0206c840",
+        "request/body/body/p:filter/p:any_participant/exists": true,
+        "request/body/body/p:filter/p:any_participant/required": false,
+        "request/body/body/p:filter/p:any_participant/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:any_recipient/description": "sha256:a2e10b138d7fdd7a8c82432b44de22a8c731aa5c6c3bced7faee0c070a4e5b0a",
+        "request/body/body/p:filter/p:any_recipient/exists": true,
+        "request/body/body/p:filter/p:any_recipient/required": false,
+        "request/body/body/p:filter/p:any_recipient/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:attachment_category/exists": true,
+        "request/body/body/p:filter/p:attachment_category/required": false,
+        "request/body/body/p:filter/p:attachment_category/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:attachment_content_type/exists": true,
+        "request/body/body/p:filter/p:attachment_content_type/required": false,
+        "request/body/body/p:filter/p:attachment_content_type/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:attachment_extension/exists": true,
+        "request/body/body/p:filter/p:attachment_extension/required": false,
+        "request/body/body/p:filter/p:attachment_extension/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:attachment_name/exists": true,
+        "request/body/body/p:filter/p:attachment_name/required": false,
+        "request/body/body/p:filter/p:attachment_name/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:bcc/exists": true,
+        "request/body/body/p:filter/p:bcc/required": false,
+        "request/body/body/p:filter/p:bcc/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:before/exists": true,
+        "request/body/body/p:filter/p:before/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "request/body/body/p:filter/p:before/required": false,
+        "request/body/body/p:filter/p:before/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:body/exists": true,
+        "request/body/body/p:filter/p:body/required": false,
+        "request/body/body/p:filter/p:body/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:cc/exists": true,
+        "request/body/body/p:filter/p:cc/required": false,
+        "request/body/body/p:filter/p:cc/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:from/exists": true,
+        "request/body/body/p:filter/p:from/required": false,
+        "request/body/body/p:filter/p:from/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:has_attachment/exists": true,
+        "request/body/body/p:filter/p:has_attachment/required": false,
+        "request/body/body/p:filter/p:has_attachment/type": [
+          "boolean"
+        ],
+        "request/body/body/p:filter/p:has_tags/description": "sha256:da58e1160425efe8dbd59197b80b65a590b30777c7f1613b7b22692885e235a3",
+        "request/body/body/p:filter/p:has_tags/exists": true,
+        "request/body/body/p:filter/p:has_tags/required": false,
+        "request/body/body/p:filter/p:has_tags/type": [
+          "boolean"
+        ],
+        "request/body/body/p:filter/p:id/exists": true,
+        "request/body/body/p:filter/p:id/required": false,
+        "request/body/body/p:filter/p:id/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:ingest_before/description": "sha256:8f2da9dd9658b57bb95f68de35ca8b48f65cda183db695b8ba60a5a392b06154",
+        "request/body/body/p:filter/p:ingest_before/exists": true,
+        "request/body/body/p:filter/p:ingest_before/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "request/body/body/p:filter/p:ingest_before/required": false,
+        "request/body/body/p:filter/p:ingest_before/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:ingest_since/description": "sha256:2d5584599579671f309aa78a19c8813cbe115fe2f4bf1d7148cb5ec521db897f",
+        "request/body/body/p:filter/p:ingest_since/exists": true,
+        "request/body/body/p:filter/p:ingest_since/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "request/body/body/p:filter/p:ingest_since/required": false,
+        "request/body/body/p:filter/p:ingest_since/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:internal_date_before/description": "sha256:ec43bbff489a968cb000767ef9e9dd9661c12747435f6ba7d10ec75d0ff49c5b",
+        "request/body/body/p:filter/p:internal_date_before/exists": true,
+        "request/body/body/p:filter/p:internal_date_before/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "request/body/body/p:filter/p:internal_date_before/required": false,
+        "request/body/body/p:filter/p:internal_date_before/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:internal_date_since/description": "sha256:355b9adb925a41a875aa73ae6bffd4203dbaad4a8c06df7bb3f02ad8ae32dd45",
+        "request/body/body/p:filter/p:internal_date_since/exists": true,
+        "request/body/body/p:filter/p:internal_date_since/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "request/body/body/p:filter/p:internal_date_since/required": false,
+        "request/body/body/p:filter/p:internal_date_since/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:mailbox_ids/exists": true,
+        "request/body/body/p:filter/p:mailbox_ids/items/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/body/body/p:filter/p:mailbox_ids/items/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:mailbox_ids/required": false,
+        "request/body/body/p:filter/p:mailbox_ids/type": [
+          "array"
+        ],
+        "request/body/body/p:filter/p:match_all/description": "sha256:9db3c890538023c1c8e1d91424c691543a9686f54ff4422455a26d4dab726364",
+        "request/body/body/p:filter/p:match_all/exists": true,
+        "request/body/body/p:filter/p:match_all/required": false,
+        "request/body/body/p:filter/p:match_all/type": [
+          "boolean"
+        ],
+        "request/body/body/p:filter/p:max_size/exists": true,
+        "request/body/body/p:filter/p:max_size/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/body/body/p:filter/p:max_size/required": false,
+        "request/body/body/p:filter/p:max_size/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:message_id/exists": true,
+        "request/body/body/p:filter/p:message_id/required": false,
+        "request/body/body/p:filter/p:message_id/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:min_size/exists": true,
+        "request/body/body/p:filter/p:min_size/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/body/body/p:filter/p:min_size/required": false,
+        "request/body/body/p:filter/p:min_size/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:since/exists": true,
+        "request/body/body/p:filter/p:since/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "request/body/body/p:filter/p:since/required": false,
+        "request/body/body/p:filter/p:since/type": [
+          "integer"
+        ],
+        "request/body/body/p:filter/p:subject/exists": true,
+        "request/body/body/p:filter/p:subject/required": false,
+        "request/body/body/p:filter/p:subject/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:tags/description": "sha256:fcb49a5c2c0b442186bf1a1bef15c9278b8649f4e9120cead70d397e1c59cf51",
+        "request/body/body/p:filter/p:tags/exists": true,
+        "request/body/body/p:filter/p:tags/items/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:tags/required": false,
+        "request/body/body/p:filter/p:tags/type": [
+          "array"
+        ],
+        "request/body/body/p:filter/p:text/exists": true,
+        "request/body/body/p:filter/p:text/required": false,
+        "request/body/body/p:filter/p:text/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/p:to/exists": true,
+        "request/body/body/p:filter/p:to/required": false,
+        "request/body/body/p:filter/p:to/type": [
+          "string"
+        ],
+        "request/body/body/p:filter/required": true,
+        "request/body/body/p:filter/title": "sha256:80db1f61e49b920386f6137e52d3211bd4c1b5c6bcf2b4f12cc60f0da08ce680",
+        "request/body/body/p:filter/type": [
+          "object"
+        ],
+        "request/body/body/p:page/exists": true,
+        "request/body/body/p:page/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/body/body/p:page/required": true,
+        "request/body/body/p:page/type": [
+          "integer"
+        ],
+        "request/body/body/p:page_size/exists": true,
+        "request/body/body/p:page_size/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/body/body/p:page_size/required": true,
+        "request/body/body/p:page_size/type": [
+          "integer"
+        ],
+        "request/body/body/p:sort_by/enum": [
+          "sha256:31f692333c58b01d1b1e3e63ded54d6d171290d666f009b13e760ebffe97be85",
+          "sha256:69688f6b5c5b86b7ce2947ea45517ae1a7465bbb3984ca61e5aa9812b5fccc47",
+          "sha256:945e24664eb96485e9dc10299080cec1ab65ff1db69f0951ba549ece0d024985",
+          "sha256:d3036bfe0f222d05a0a4683df097cb519ef679ea683c12cbab75218ac4349fcc",
+          "sha256:e4574f60b660731d2d5ba11b0c82724065fe9aa13857d8b4ca274b0498113744"
+        ],
+        "request/body/body/p:sort_by/exists": true,
+        "request/body/body/p:sort_by/required": false,
+        "request/body/body/p:sort_by/type": [
+          "string"
+        ],
+        "request/body/body/title": "sha256:1ae89b65f749bd1e575d4103a7683de9203e38d19c7a9b79441c3003832552c7",
+        "request/body/body/type": [
+          "object"
+        ],
+        "request/body/exists": true,
+        "request/body/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "request/body/required": true,
+        "response/200/body/p:current_page/description": "sha256:975fc78e8ed0497e51dc416a25e34faf368f2652dd2dd7d541718192686f6052",
+        "response/200/body/p:current_page/exists": true,
+        "response/200/body/p:current_page/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:current_page/required": false,
+        "response/200/body/p:current_page/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/description": "sha256:69df016b548dc899f13717d77f7d440714dd2a0d52a971108a705a1abf8c734b",
+        "response/200/body/p:items/exists": true,
+        "response/200/body/p:items/items/p:account_email/exists": true,
+        "response/200/body/p:items/items/p:account_email/required": false,
+        "response/200/body/p:items/items/p:account_email/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:account_id/exists": true,
+        "response/200/body/p:items/items/p:account_id/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:items/items/p:account_id/required": true,
+        "response/200/body/p:items/items/p:account_id/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:account_name/exists": true,
+        "response/200/body/p:items/items/p:account_name/required": false,
+        "response/200/body/p:items/items/p:account_name/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:attachment_count/exists": true,
+        "response/200/body/p:items/items/p:attachment_count/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:items/items/p:attachment_count/required": true,
+        "response/200/body/p:items/items/p:attachment_count/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:bcc/exists": true,
+        "response/200/body/p:items/items/p:bcc/items/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:bcc/required": true,
+        "response/200/body/p:items/items/p:bcc/type": [
+          "array"
+        ],
+        "response/200/body/p:items/items/p:cc/exists": true,
+        "response/200/body/p:items/items/p:cc/items/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:cc/required": true,
+        "response/200/body/p:items/items/p:cc/type": [
+          "array"
+        ],
+        "response/200/body/p:items/items/p:cleanup_moved/description": "sha256:fb492c174bc4b8bc4f8b3b833a7076faabf797239d2274ba8ac967969705eb2c",
+        "response/200/body/p:items/items/p:cleanup_moved/exists": true,
+        "response/200/body/p:items/items/p:cleanup_moved/required": true,
+        "response/200/body/p:items/items/p:cleanup_moved/type": [
+          "boolean"
+        ],
+        "response/200/body/p:items/items/p:content_hash/exists": true,
+        "response/200/body/p:items/items/p:content_hash/required": true,
+        "response/200/body/p:items/items/p:content_hash/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:date/exists": true,
+        "response/200/body/p:items/items/p:date/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "response/200/body/p:items/items/p:date/required": true,
+        "response/200/body/p:items/items/p:date/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:from/exists": true,
+        "response/200/body/p:items/items/p:from/required": true,
+        "response/200/body/p:items/items/p:from/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:from_name/description": "sha256:f825e0ccddf8f2dbbbdbd8211e0161fd5ec511697eca8e99673009bf49f40ca9",
+        "response/200/body/p:items/items/p:from_name/exists": true,
+        "response/200/body/p:items/items/p:from_name/required": false,
+        "response/200/body/p:items/items/p:from_name/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:id/exists": true,
+        "response/200/body/p:items/items/p:id/required": true,
+        "response/200/body/p:items/items/p:id/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:imap_uid/description": "sha256:efe6f65b7e7a3363849e42c28520ace7b5aa3bbcf689382fbe59c71041f2c017",
+        "response/200/body/p:items/items/p:imap_uid/exists": true,
+        "response/200/body/p:items/items/p:imap_uid/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:items/items/p:imap_uid/required": true,
+        "response/200/body/p:items/items/p:imap_uid/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:ingest_at/exists": true,
+        "response/200/body/p:items/items/p:ingest_at/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "response/200/body/p:items/items/p:ingest_at/required": true,
+        "response/200/body/p:items/items/p:ingest_at/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:internal_date/exists": true,
+        "response/200/body/p:items/items/p:internal_date/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "response/200/body/p:items/items/p:internal_date/required": true,
+        "response/200/body/p:items/items/p:internal_date/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:mailbox_id/exists": true,
+        "response/200/body/p:items/items/p:mailbox_id/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:items/items/p:mailbox_id/required": true,
+        "response/200/body/p:items/items/p:mailbox_id/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:mailbox_name/exists": true,
+        "response/200/body/p:items/items/p:mailbox_name/required": false,
+        "response/200/body/p:items/items/p:mailbox_name/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:message_id/exists": true,
+        "response/200/body/p:items/items/p:message_id/required": true,
+        "response/200/body/p:items/items/p:message_id/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:preview/exists": true,
+        "response/200/body/p:items/items/p:preview/required": true,
+        "response/200/body/p:items/items/p:preview/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:regular_attachment_count/exists": true,
+        "response/200/body/p:items/items/p:regular_attachment_count/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:items/items/p:regular_attachment_count/required": true,
+        "response/200/body/p:items/items/p:regular_attachment_count/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:size/exists": true,
+        "response/200/body/p:items/items/p:size/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:items/items/p:size/required": true,
+        "response/200/body/p:items/items/p:size/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:subject/exists": true,
+        "response/200/body/p:items/items/p:subject/required": true,
+        "response/200/body/p:items/items/p:subject/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:tags/exists": true,
+        "response/200/body/p:items/items/p:tags/items/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:tags/required": false,
+        "response/200/body/p:items/items/p:tags/type": [
+          "array"
+        ],
+        "response/200/body/p:items/items/p:thread_id/exists": true,
+        "response/200/body/p:items/items/p:thread_id/required": true,
+        "response/200/body/p:items/items/p:thread_id/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:to/exists": true,
+        "response/200/body/p:items/items/p:to/items/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/p:to/required": true,
+        "response/200/body/p:items/items/p:to/type": [
+          "array"
+        ],
+        "response/200/body/p:items/items/p:uid/exists": true,
+        "response/200/body/p:items/items/p:uid/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:items/items/p:uid/required": true,
+        "response/200/body/p:items/items/p:uid/type": [
+          "integer"
+        ],
+        "response/200/body/p:items/items/p:wire_from/description": "sha256:6ebd011ab64f356b7b413f1b3f6bac79fda3abf94c4d273ecf9c8474c8b9a920",
+        "response/200/body/p:items/items/p:wire_from/exists": true,
+        "response/200/body/p:items/items/p:wire_from/required": false,
+        "response/200/body/p:items/items/p:wire_from/type": [
+          "string"
+        ],
+        "response/200/body/p:items/items/title": "sha256:c6a573c11397c5a31c912d66cc77d827d35720e872ae06bcf23d25aa6226ce4a",
+        "response/200/body/p:items/items/type": [
+          "object"
+        ],
+        "response/200/body/p:items/required": true,
+        "response/200/body/p:items/type": [
+          "array"
+        ],
+        "response/200/body/p:page_size/description": "sha256:0d9e81332b710d020a50938ef209dc9c4e38dffc896610776d0992236a5801fd",
+        "response/200/body/p:page_size/exists": true,
+        "response/200/body/p:page_size/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:page_size/required": false,
+        "response/200/body/p:page_size/type": [
+          "integer"
+        ],
+        "response/200/body/p:total_items/description": "sha256:68972df587400db7b789bc882738d9d1544f26b1a076a76cb5576ef1b93a0ccd",
+        "response/200/body/p:total_items/exists": true,
+        "response/200/body/p:total_items/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:total_items/required": true,
+        "response/200/body/p:total_items/type": [
+          "integer"
+        ],
+        "response/200/body/p:total_pages/description": "sha256:05a5c6aaf195a8a66f98a5d2e07ea719bed28c018ce22bcef082386a02602706",
+        "response/200/body/p:total_pages/exists": true,
+        "response/200/body/p:total_pages/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:total_pages/required": false,
+        "response/200/body/p:total_pages/type": [
+          "integer"
+        ],
+        "response/200/body/title": "sha256:e2771003859f4184420786278ff8ca0b3e46d3d7a61d0126b4abfd374e618eb1",
+        "response/200/body/type": [
+          "object"
+        ],
+        "response/200/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/default/body/p:code/exists": true,
+        "response/default/body/p:code/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/default/body/p:code/required": true,
+        "response/default/body/p:code/type": [
+          "integer"
+        ],
+        "response/default/body/p:message/exists": true,
+        "response/default/body/p:message/required": true,
+        "response/default/body/p:message/type": [
+          "string"
+        ],
+        "response/default/body/title": "sha256:7783793095ac4580a33cd83867ced10d5ef8c80b9a1ad036c44471ee5c6af724",
+        "response/default/body/type": [
+          "object"
+        ],
+        "response/default/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/status_codes": [
+          "200",
+          "default"
+        ]
+      },
       "id": "search",
       "unknown": [
-        "schema_unavailable"
+        "app_auth_undocumented"
       ]
     },
     {
-      "facts": {},
+      "facts": {
+        "auth/alternatives": [],
+        "auth/app_available": false,
+        "operation/documentation": "sha256:627e69628f40cb7a3eea22c1c119de78e00fa454806beb375cf6ffcf6265d2e1",
+        "request/body/exists": false,
+        "request/path/0/description": "sha256:fbfcfe2ff900f18194b30209c9a7419c80c2729edfe6a4dc5138d9a78cf89ebd",
+        "request/path/0/exists": true,
+        "request/path/0/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/path/0/required": true,
+        "request/path/0/serialization": "sha256:e096d1dc128431001e322a9c715b036647bba3a3263dfd77bd08012f782e87dd",
+        "request/path/0/type": [
+          "integer"
+        ],
+        "request/path/1/description": "sha256:04fc13a5420dcaef476ee218462b6f44f9d3ae05373f2a5fa37f13880f13f0e6",
+        "request/path/1/exists": true,
+        "request/path/1/required": true,
+        "request/path/1/serialization": "sha256:e096d1dc128431001e322a9c715b036647bba3a3263dfd77bd08012f782e87dd",
+        "request/path/1/type": [
+          "string"
+        ],
+        "response/200/body/p:account_email/exists": true,
+        "response/200/body/p:account_email/required": false,
+        "response/200/body/p:account_email/type": [
+          "string"
+        ],
+        "response/200/body/p:account_id/exists": true,
+        "response/200/body/p:account_id/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:account_id/required": true,
+        "response/200/body/p:account_id/type": [
+          "integer"
+        ],
+        "response/200/body/p:account_name/exists": true,
+        "response/200/body/p:account_name/required": false,
+        "response/200/body/p:account_name/type": [
+          "string"
+        ],
+        "response/200/body/p:attachment_count/exists": true,
+        "response/200/body/p:attachment_count/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:attachment_count/required": true,
+        "response/200/body/p:attachment_count/type": [
+          "integer"
+        ],
+        "response/200/body/p:bcc/exists": true,
+        "response/200/body/p:bcc/items/type": [
+          "string"
+        ],
+        "response/200/body/p:bcc/required": true,
+        "response/200/body/p:bcc/type": [
+          "array"
+        ],
+        "response/200/body/p:cc/exists": true,
+        "response/200/body/p:cc/items/type": [
+          "string"
+        ],
+        "response/200/body/p:cc/required": true,
+        "response/200/body/p:cc/type": [
+          "array"
+        ],
+        "response/200/body/p:cleanup_moved/description": "sha256:fb492c174bc4b8bc4f8b3b833a7076faabf797239d2274ba8ac967969705eb2c",
+        "response/200/body/p:cleanup_moved/exists": true,
+        "response/200/body/p:cleanup_moved/required": true,
+        "response/200/body/p:cleanup_moved/type": [
+          "boolean"
+        ],
+        "response/200/body/p:content_hash/exists": true,
+        "response/200/body/p:content_hash/required": true,
+        "response/200/body/p:content_hash/type": [
+          "string"
+        ],
+        "response/200/body/p:date/exists": true,
+        "response/200/body/p:date/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "response/200/body/p:date/required": true,
+        "response/200/body/p:date/type": [
+          "integer"
+        ],
+        "response/200/body/p:from/exists": true,
+        "response/200/body/p:from/required": true,
+        "response/200/body/p:from/type": [
+          "string"
+        ],
+        "response/200/body/p:from_name/description": "sha256:f825e0ccddf8f2dbbbdbd8211e0161fd5ec511697eca8e99673009bf49f40ca9",
+        "response/200/body/p:from_name/exists": true,
+        "response/200/body/p:from_name/required": false,
+        "response/200/body/p:from_name/type": [
+          "string"
+        ],
+        "response/200/body/p:id/exists": true,
+        "response/200/body/p:id/required": true,
+        "response/200/body/p:id/type": [
+          "string"
+        ],
+        "response/200/body/p:imap_uid/description": "sha256:efe6f65b7e7a3363849e42c28520ace7b5aa3bbcf689382fbe59c71041f2c017",
+        "response/200/body/p:imap_uid/exists": true,
+        "response/200/body/p:imap_uid/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:imap_uid/required": true,
+        "response/200/body/p:imap_uid/type": [
+          "integer"
+        ],
+        "response/200/body/p:ingest_at/exists": true,
+        "response/200/body/p:ingest_at/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "response/200/body/p:ingest_at/required": true,
+        "response/200/body/p:ingest_at/type": [
+          "integer"
+        ],
+        "response/200/body/p:internal_date/exists": true,
+        "response/200/body/p:internal_date/format": "sha256:47faad0ac53d783de2aadce8ed9d5b078d6390ead5a74f05819aaacdc12b359a",
+        "response/200/body/p:internal_date/required": true,
+        "response/200/body/p:internal_date/type": [
+          "integer"
+        ],
+        "response/200/body/p:mailbox_id/exists": true,
+        "response/200/body/p:mailbox_id/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:mailbox_id/required": true,
+        "response/200/body/p:mailbox_id/type": [
+          "integer"
+        ],
+        "response/200/body/p:mailbox_name/exists": true,
+        "response/200/body/p:mailbox_name/required": false,
+        "response/200/body/p:mailbox_name/type": [
+          "string"
+        ],
+        "response/200/body/p:message_id/exists": true,
+        "response/200/body/p:message_id/required": true,
+        "response/200/body/p:message_id/type": [
+          "string"
+        ],
+        "response/200/body/p:preview/exists": true,
+        "response/200/body/p:preview/required": true,
+        "response/200/body/p:preview/type": [
+          "string"
+        ],
+        "response/200/body/p:regular_attachment_count/exists": true,
+        "response/200/body/p:regular_attachment_count/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:regular_attachment_count/required": true,
+        "response/200/body/p:regular_attachment_count/type": [
+          "integer"
+        ],
+        "response/200/body/p:size/exists": true,
+        "response/200/body/p:size/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:size/required": true,
+        "response/200/body/p:size/type": [
+          "integer"
+        ],
+        "response/200/body/p:subject/exists": true,
+        "response/200/body/p:subject/required": true,
+        "response/200/body/p:subject/type": [
+          "string"
+        ],
+        "response/200/body/p:tags/exists": true,
+        "response/200/body/p:tags/items/type": [
+          "string"
+        ],
+        "response/200/body/p:tags/required": false,
+        "response/200/body/p:tags/type": [
+          "array"
+        ],
+        "response/200/body/p:thread_id/exists": true,
+        "response/200/body/p:thread_id/required": true,
+        "response/200/body/p:thread_id/type": [
+          "string"
+        ],
+        "response/200/body/p:to/exists": true,
+        "response/200/body/p:to/items/type": [
+          "string"
+        ],
+        "response/200/body/p:to/required": true,
+        "response/200/body/p:to/type": [
+          "array"
+        ],
+        "response/200/body/p:uid/exists": true,
+        "response/200/body/p:uid/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:uid/required": true,
+        "response/200/body/p:uid/type": [
+          "integer"
+        ],
+        "response/200/body/p:wire_from/description": "sha256:6ebd011ab64f356b7b413f1b3f6bac79fda3abf94c4d273ecf9c8474c8b9a920",
+        "response/200/body/p:wire_from/exists": true,
+        "response/200/body/p:wire_from/required": false,
+        "response/200/body/p:wire_from/type": [
+          "string"
+        ],
+        "response/200/body/title": "sha256:c6a573c11397c5a31c912d66cc77d827d35720e872ae06bcf23d25aa6226ce4a",
+        "response/200/body/type": [
+          "object"
+        ],
+        "response/200/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/default/body/p:code/exists": true,
+        "response/default/body/p:code/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/default/body/p:code/required": true,
+        "response/default/body/p:code/type": [
+          "integer"
+        ],
+        "response/default/body/p:message/exists": true,
+        "response/default/body/p:message/required": true,
+        "response/default/body/p:message/type": [
+          "string"
+        ],
+        "response/default/body/title": "sha256:7783793095ac4580a33cd83867ced10d5ef8c80b9a1ad036c44471ee5c6af724",
+        "response/default/body/type": [
+          "object"
+        ],
+        "response/default/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/status_codes": [
+          "200",
+          "default"
+        ]
+      },
       "id": "message",
       "unknown": [
-        "schema_unavailable"
+        "app_auth_undocumented"
       ]
     },
     {
-      "facts": {},
+      "facts": {
+        "auth/alternatives": [],
+        "auth/app_available": false,
+        "operation/documentation": "sha256:5ec41c050df8cfe66a8516a1d0090bfaa8804792e1b4c588eb812a10b51725f1",
+        "request/body/exists": false,
+        "request/path/0/description": "sha256:fbfcfe2ff900f18194b30209c9a7419c80c2729edfe6a4dc5138d9a78cf89ebd",
+        "request/path/0/exists": true,
+        "request/path/0/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/path/0/required": true,
+        "request/path/0/serialization": "sha256:e096d1dc128431001e322a9c715b036647bba3a3263dfd77bd08012f782e87dd",
+        "request/path/0/type": [
+          "integer"
+        ],
+        "request/path/1/description": "sha256:744b7ea56088f4e023fd1b67bad36809c2e362759c6019d0644f5faba3d29623",
+        "request/path/1/exists": true,
+        "request/path/1/required": true,
+        "request/path/1/serialization": "sha256:e096d1dc128431001e322a9c715b036647bba3a3263dfd77bd08012f782e87dd",
+        "request/path/1/type": [
+          "string"
+        ],
+        "request/query/block_remote_content/description": "sha256:a1e4822559c3cbd81f51f7516c46d821857fd78aef846e632c2f01dd2a035c71",
+        "request/query/block_remote_content/exists": true,
+        "request/query/block_remote_content/required": false,
+        "request/query/block_remote_content/serialization": "sha256:e096d1dc128431001e322a9c715b036647bba3a3263dfd77bd08012f782e87dd",
+        "request/query/block_remote_content/type": [
+          "boolean"
+        ],
+        "response/200/body/description": "sha256:bad5a88ba7d7025d002a63bef4fc26c95135fb5317eefa1b46bca3c0f2b2a3b7",
+        "response/200/body/p:attachments/exists": true,
+        "response/200/body/p:attachments/items/description": "sha256:03250ce97d59add2c7200a3e85bdbb646a5b0a8360c2ac709772c871cbf2fbd4",
+        "response/200/body/p:attachments/items/p:content_hash/description": "sha256:64c8ca1fb6b5f2956029ba798069c6ca41b840052aaa46d48add42455eda138f",
+        "response/200/body/p:attachments/items/p:content_hash/exists": true,
+        "response/200/body/p:attachments/items/p:content_hash/required": true,
+        "response/200/body/p:attachments/items/p:content_hash/type": [
+          "string"
+        ],
+        "response/200/body/p:attachments/items/p:content_id/exists": true,
+        "response/200/body/p:attachments/items/p:content_id/required": false,
+        "response/200/body/p:attachments/items/p:content_id/type": [
+          "string"
+        ],
+        "response/200/body/p:attachments/items/p:extracted_is_ocr/description": "sha256:29baf5c37c7a1af27e3e9511e32963177e2a59708503975afb4cab6a2b6a3d55",
+        "response/200/body/p:attachments/items/p:extracted_is_ocr/exists": true,
+        "response/200/body/p:attachments/items/p:extracted_is_ocr/required": true,
+        "response/200/body/p:attachments/items/p:extracted_is_ocr/type": [
+          "boolean"
+        ],
+        "response/200/body/p:attachments/items/p:extracted_page_count/description": "sha256:f54aa2bd82d401c83fb6a2264082dbc08fb3aa24d5001c9dbe22eaee4424a669",
+        "response/200/body/p:attachments/items/p:extracted_page_count/exists": true,
+        "response/200/body/p:attachments/items/p:extracted_page_count/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/200/body/p:attachments/items/p:extracted_page_count/required": false,
+        "response/200/body/p:attachments/items/p:extracted_page_count/type": [
+          "integer"
+        ],
+        "response/200/body/p:attachments/items/p:extracted_text/description": "sha256:72574215d6f19b3749b1039cf9e689bb8ebb767c66b5ca0a863d04e53bb0c630",
+        "response/200/body/p:attachments/items/p:extracted_text/exists": true,
+        "response/200/body/p:attachments/items/p:extracted_text/required": false,
+        "response/200/body/p:attachments/items/p:extracted_text/type": [
+          "string"
+        ],
+        "response/200/body/p:attachments/items/p:file_type/description": "sha256:126bba9d63331a77efe055435f55129c312354fa7d0d11cfe1ce9f03b50cdba0",
+        "response/200/body/p:attachments/items/p:file_type/exists": true,
+        "response/200/body/p:attachments/items/p:file_type/required": true,
+        "response/200/body/p:attachments/items/p:file_type/type": [
+          "string"
+        ],
+        "response/200/body/p:attachments/items/p:filename/description": "sha256:0a079e85a6550376cf3c4b9584e9903ffbc4244e35680098c466c5f10f5d3ef3",
+        "response/200/body/p:attachments/items/p:filename/exists": true,
+        "response/200/body/p:attachments/items/p:filename/required": false,
+        "response/200/body/p:attachments/items/p:filename/type": [
+          "string"
+        ],
+        "response/200/body/p:attachments/items/p:inline/description": "sha256:30aff7e8cd74c8b0c86f1f9fc8056fcbfdb3a88fa3dce897df2ee76360a8e2d9",
+        "response/200/body/p:attachments/items/p:inline/exists": true,
+        "response/200/body/p:attachments/items/p:inline/required": true,
+        "response/200/body/p:attachments/items/p:inline/type": [
+          "boolean"
+        ],
+        "response/200/body/p:attachments/items/p:is_message/exists": true,
+        "response/200/body/p:attachments/items/p:is_message/required": true,
+        "response/200/body/p:attachments/items/p:is_message/type": [
+          "boolean"
+        ],
+        "response/200/body/p:attachments/items/p:raw_content_hash/description": "sha256:78a8a6d55a029960b3769377f464dfcb9db70896dc372fe0a0534004a06c1151",
+        "response/200/body/p:attachments/items/p:raw_content_hash/exists": true,
+        "response/200/body/p:attachments/items/p:raw_content_hash/required": false,
+        "response/200/body/p:attachments/items/p:raw_content_hash/type": [
+          "string"
+        ],
+        "response/200/body/p:attachments/items/p:size/description": "sha256:5049153c88157a5fc10ab75a3788aca2b64a3b41b925236114ed92841f2dafad",
+        "response/200/body/p:attachments/items/p:size/exists": true,
+        "response/200/body/p:attachments/items/p:size/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "response/200/body/p:attachments/items/p:size/required": true,
+        "response/200/body/p:attachments/items/p:size/type": [
+          "integer"
+        ],
+        "response/200/body/p:attachments/items/title": "sha256:1e4cc778f3230ac38677c67aad236253908b51fdbc1e185e5b2d0e60baf4e57e",
+        "response/200/body/p:attachments/items/type": [
+          "object"
+        ],
+        "response/200/body/p:attachments/required": false,
+        "response/200/body/p:attachments/type": [
+          "array"
+        ],
+        "response/200/body/p:has_remote_content/description": "sha256:affb55809203d468c55d15928384d20f5c1baa37b41c761ee3f5497e1d5a6e49",
+        "response/200/body/p:has_remote_content/exists": true,
+        "response/200/body/p:has_remote_content/required": true,
+        "response/200/body/p:has_remote_content/type": [
+          "boolean"
+        ],
+        "response/200/body/p:html/description": "sha256:aaf046273f4fee89aaacd37cd17d9f1d8d79da13f75a3495931658e6456c7d11",
+        "response/200/body/p:html/exists": true,
+        "response/200/body/p:html/required": false,
+        "response/200/body/p:html/type": [
+          "string"
+        ],
+        "response/200/body/p:text/description": "sha256:da35bd4aebfd5cd5dccaee49a4318def243d0f701f4625469b15ac62666cf1d1",
+        "response/200/body/p:text/exists": true,
+        "response/200/body/p:text/required": false,
+        "response/200/body/p:text/type": [
+          "string"
+        ],
+        "response/200/body/title": "sha256:2f5896d2210458decdf4e3153ae831b0c131680e1bda5bde262daaca3efde0c0",
+        "response/200/body/type": [
+          "object"
+        ],
+        "response/200/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/default/body/p:code/exists": true,
+        "response/default/body/p:code/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/default/body/p:code/required": true,
+        "response/default/body/p:code/type": [
+          "integer"
+        ],
+        "response/default/body/p:message/exists": true,
+        "response/default/body/p:message/required": true,
+        "response/default/body/p:message/type": [
+          "string"
+        ],
+        "response/default/body/title": "sha256:7783793095ac4580a33cd83867ced10d5ef8c80b9a1ad036c44471ee5c6af724",
+        "response/default/body/type": [
+          "object"
+        ],
+        "response/default/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/status_codes": [
+          "200",
+          "default"
+        ]
+      },
       "id": "message_content",
       "unknown": [
-        "schema_unavailable"
+        "app_auth_undocumented"
       ]
     },
     {
-      "facts": {},
+      "facts": {
+        "auth/alternatives": [],
+        "auth/app_available": false,
+        "operation/documentation": "sha256:860324330c03ebc871235e6cd48f77a0f2ec306e41f571394dcc045c1a1a36ea",
+        "request/body/exists": false,
+        "request/path/0/description": "sha256:fbfcfe2ff900f18194b30209c9a7419c80c2729edfe6a4dc5138d9a78cf89ebd",
+        "request/path/0/exists": true,
+        "request/path/0/format": "sha256:c5d19f4cd6665d8f010622f7b0867d423010c23d7112ba4d59d47bd2a1c5ce4c",
+        "request/path/0/required": true,
+        "request/path/0/serialization": "sha256:e096d1dc128431001e322a9c715b036647bba3a3263dfd77bd08012f782e87dd",
+        "request/path/0/type": [
+          "integer"
+        ],
+        "request/path/1/description": "sha256:95d553c5895efaee8ff732fdfc3606a204f5f896781e3d45954bf7efe0e31879",
+        "request/path/1/exists": true,
+        "request/path/1/required": true,
+        "request/path/1/serialization": "sha256:e096d1dc128431001e322a9c715b036647bba3a3263dfd77bd08012f782e87dd",
+        "request/path/1/type": [
+          "string"
+        ],
+        "request/query/content_hash/description": "sha256:16fb6ef384a70d1fb1d6d0ace7e56dd54f76e5c221e5ed06fc6e638af5972517",
+        "request/query/content_hash/exists": true,
+        "request/query/content_hash/required": true,
+        "request/query/content_hash/serialization": "sha256:e096d1dc128431001e322a9c715b036647bba3a3263dfd77bd08012f782e87dd",
+        "request/query/content_hash/type": [
+          "string"
+        ],
+        "response/200/body/format": "sha256:ba83e3f7cdc21d0cc73d83ac09df81e641e76af0e62f6e7df2f095463ec4461e",
+        "response/200/body/type": [
+          "string"
+        ],
+        "response/200/headers": "sha256:6634d3f6086266855779e5c5bdb03c9edae7782ba91e5eda14712d382e53b7fa",
+        "response/200/media_types": [
+          "sha256:eaa06eb92887e472b03328f5357315d73a1dbe7e558978f768384e2fdde9c58d"
+        ],
+        "response/default/body/p:code/exists": true,
+        "response/default/body/p:code/format": "sha256:49e54f4a91f9805edb2eee7f11ea870d00b06a08044e75b23887adf724fca887",
+        "response/default/body/p:code/required": true,
+        "response/default/body/p:code/type": [
+          "integer"
+        ],
+        "response/default/body/p:message/exists": true,
+        "response/default/body/p:message/required": true,
+        "response/default/body/p:message/type": [
+          "string"
+        ],
+        "response/default/body/title": "sha256:7783793095ac4580a33cd83867ced10d5ef8c80b9a1ad036c44471ee5c6af724",
+        "response/default/body/type": [
+          "object"
+        ],
+        "response/default/media_types": [
+          "sha256:3a05af489bf5155ab7ee4a8c29bd780446d4e3a1c7db267b7db9814f534bd8d5"
+        ],
+        "response/status_codes": [
+          "200",
+          "default"
+        ]
+      },
       "id": "attachment",
       "unknown": [
-        "schema_unavailable"
+        "app_auth_undocumented"
       ]
     }
   ],
-  "profile_digest": "sha256:c4b29d6118f9e21bf139a333d15356c5f0dabd1657f3edab78fa314a4e543222",
-  "projection_digest": "sha256:940c911b46ba824036a778e88aa3b20ec5609c993b91d1724f42b2efbd6499c6",
-  "provenance": "unavailable",
+  "profile_digest": "sha256:4c4f91cd111651482582b12fd49edec70555b80e8715c0bfcdaadc3c2e021c08",
+  "projection_digest": "sha256:5a5eb1fff3a936b6d6424598d43c1eb35de60f67ce991581fa3e73ad177f05c9",
+  "provenance": "reviewed_source",
   "schema_version": 1
 }

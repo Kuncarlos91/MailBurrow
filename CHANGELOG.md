@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** offline Bichon comparison now uses pinned generated 2.4.2/2.4.6 structural projections and safely selects JSON UTF-8 media variants. The seven consumed operations have identical projected structure; undocumented authentication and account-schema composition gaps keep the result review-required. No supported-version claim changes.
+
 - **Development tools:** disposable Bichon comparisons now require real token-revocation and scoped tag/repair/delete-denial controls, with administrator positive controls, unchanged reader-visible state and probe cleanup. The actual Dart adapter rejects the revoked token; administrator secrets and mutations stay outside its context/read bridge. Genuine expiry, migration safety and full compatibility remain unverified.
 
 - **Development tools:** both disposable Bichon phases now require 13 separate injected HTTPS transport fault cases, including malformed/oversized/truncated replies, timeout and cancellation checks, connection shutdown and partial-file cleanup. Workflow logs include the validated candidate/control mode. These client checks preserve production timeouts and do not promote native-server or full compatibility claims.

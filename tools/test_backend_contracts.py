@@ -278,6 +278,158 @@ class ContractTests(unittest.TestCase):
         self.accounts(changed)['responses']['200']['content']={}
         self.assertNotEqual(self.compare(changed)['status'],'no_structural_change')
 
+    def test_utf8_json_media_projects_request_success_and_error_bodies(self):
+        config, manifest = contracts.profiles()
+        profile, backend = config['backends'][2], manifest['backends'][2]
+        for name in ('application/json; charset=utf-8', 'Application/JSON; Charset="UTF-8"', 'application/json ; charset = utf-8'):
+            with self.subTest(name=name):
+                document = synthetic_document(profile, backend)
+                search = document['paths']['/api/v1/search-messages']['post']
+                search['responses']['default'] = {'content': {'application/json': {'schema': {'type': 'string'}}}}
+                for item in document['paths'].values():
+                    for operation in item.values():
+                        contents = [r.get('content', {}) for r in operation['responses'].values()]
+                        contents.append(operation.get('requestBody', {}).get('content', {}))
+                        for content in contents:
+                            if 'application/json' in content: content[name] = content.pop('application/json')
+                baseline = contracts.project(document, contracts.digest(document), profile, backend, manifest)
+                self.assertTrue(all(not row['unknown'] for row in baseline['operations']))
+                facts = baseline['operations'][2]['facts']
+                self.assertEqual(facts['request/body/body/p:filter/type'], ['string'])
+                self.assertEqual(facts['response/default/body/type'], ['string'])
+                changed = copy.deepcopy(document)
+                changed['paths']['/api/v1/search-messages']['post']['requestBody']['content'][name]['schema']['properties']['filter']['type'] = 'integer'
+                candidate = contracts.project(changed, contracts.digest(changed), profile, backend, manifest)
+                self.assertEqual(contracts.compare(baseline, candidate, profile, backend, manifest)['status'], 'potential_breaking')
+
+    def test_media_spelling_change_remains_visible_even_with_same_schema(self):
+        changed = copy.deepcopy(self.document)
+        content = self.accounts(changed)['responses']['200']['content']
+        content['application/json; charset=utf-8'] = content.pop('application/json')
+        result = self.compare(changed)
+        self.assertEqual(result['status'], 'review_required')
+        self.assertEqual(result['counts']['review_required'], 1)
+        self.assertFalse(any(row['code'] == 'preferred_media_missing' for row in result['findings']))
+
+    def test_ambiguous_media_variants_refuse_even_when_exact_key_exists(self):
+        for name in ('application/json; charset=utf-8', 'APPLICATION/JSON', 'application/json; charset=ascii'):
+            changed = copy.deepcopy(self.document)
+            content = self.accounts(changed)['responses']['200']['content']
+            content[name] = copy.deepcopy(content['application/json'])
+            with self.subTest(name=name), self.assertRaises(ValueError): self.project(changed)
+
+    def test_malformed_media_and_duplicate_parameters_refuse_without_echoing(self):
+        names = ('application/json;', 'application/json; charset=', 'application/json; charset=utf-8; CHARSET=utf-8',
+                 'application/json, text/plain', 'application/json; charset="utf-8', 'application/json; charset="utf\\-8"',
+                 'application/json\r\n', 'application/json; charset=utf-8\n', 'application/json; '+ 'x' * 256)
+        for name in names:
+            changed = copy.deepcopy(self.document)
+            content = self.accounts(changed)['responses']['200']['content']
+            content[name] = content.pop('application/json')
+            with self.subTest(name=name), self.assertRaisesRegex(contracts.ContractError, '^contract_invalid$'): self.project(changed)
+
+    def test_unreviewed_json_parameters_and_binary_parameters_remain_unknown(self):
+        for name in ('application/json; charset=ascii', 'application/json; profile=fixture-v1', 'application/json; charset=utf-8; profile=fixture-v1'):
+            changed = copy.deepcopy(self.document)
+            content = self.accounts(changed)['responses']['200']['content']
+            content[name] = content.pop('application/json')
+            row = self.project(changed)['operations'][0]
+            self.assertIn('unsupported_media_type', row['unknown'])
+            self.assertNotIn('response/200/body/type', row['facts'])
+            self.assertEqual(self.compare(changed)['status'], 'potential_breaking')
+        changed = copy.deepcopy(self.document)
+        for item in changed['paths'].values():
+            for operation in item.values():
+                content = operation['responses']['200']['content']
+                if 'application/octet-stream' in content:
+                    content['application/octet-stream; charset=utf-8'] = content.pop('application/octet-stream')
+        self.assertIn('unsupported_media_type', next(row for row in self.project(changed)['operations'] if row['id'] == 'attachment')['unknown'])
+
+    def test_json_suffix_and_wildcard_are_not_silently_treated_as_json(self):
+        for name in ('application/problem+json', 'application/*', '*/*'):
+            changed = copy.deepcopy(self.document)
+            content = self.accounts(changed)['responses']['200']['content']
+            content[name] = content.pop('application/json')
+            self.assertIn('preferred_media_missing', self.project(changed)['operations'][0]['unknown'])
+
+    def test_reviewed_bichon_pair_keeps_auth_and_composition_gaps(self):
+        config, manifest = contracts.profiles()
+        profile, backend = config['backends'][2], manifest['backends'][2]
+        pair = contracts.reviewed_pair(profile, backend, manifest)
+        result = pair['comparison']
+        self.assertEqual(result['counts'], {'review_required': 9, 'potential_breaking': 0, 'additive': 0})
+        self.assertEqual(result['baseline_projection_digest'], result['candidate_projection_digest'])
+        self.assertEqual(result['baseline_provenance'], 'reviewed_source')
+        self.assertEqual(result['candidate_provenance'], 'reviewed_source')
+        self.assertEqual(sum(row['code'] == 'app_auth_undocumented' for row in result['findings']), 7)
+        self.assertEqual({row['code'] for row in result['findings'] if row['operation_id'] == 'accounts'}, {'app_auth_undocumented', 'missing_type', 'unsupported_schema_keyword'})
+        for source in pair['sources']['inputs']:
+            snapshot = metadata.load_json(contracts.BASELINES / source['snapshot'])
+            self.assertEqual(len(snapshot['operations']), 7)
+            self.assertEqual(sum(len(row['facts']) for row in snapshot['operations']), 962)
+            self.assertTrue(all(row['facts']['auth/app_available'] is False for row in snapshot['operations']))
+            self.assertEqual(snapshot['operations'][0]['facts']['response/200/body/items/p:id/type'], ['integer'])
+            self.assertFalse(any('consumer_field_undocumented' in row['unknown'] for row in snapshot['operations']))
+
+    def test_generated_source_metadata_refuses_identity_path_size_or_digest_drift(self):
+        config, _ = contracts.profiles()
+        profile = config['backends'][2]
+        for key, value in (('version', '2.4.7'), ('source_commit', 'a' * 40), ('image', 'rustmailer/bichon:latest'),
+                           ('snapshot', '../bichon.json'), ('source_bytes', True), ('source_bytes', metadata.MAX_BYTES + 1),
+                           ('source_digest', None), ('projection_digest', 'fixture-invalid'), ('extra', 'fixture-extra')):
+            changed = copy.deepcopy(profile)
+            changed['generated_sources']['inputs'][1][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError): contracts.validate_generated_sources(changed)
+        changed = copy.deepcopy(profile); changed['generated_sources']['endpoint'] = 'https://example.invalid/spec.json'
+        with self.assertRaises(ValueError): contracts.validate_generated_sources(changed)
+        changed = copy.deepcopy(profile); changed['source_digest'] = 'sha256:' + 'b' * 64
+        with self.assertRaises(ValueError): contracts.validate_generated_sources(changed)
+
+    def test_generated_snapshots_refuse_rehashed_fact_tampering_or_swapped_input(self):
+        config, manifest = contracts.profiles()
+        profile, backend = config['backends'][2], manifest['backends'][2]
+        value = metadata.load_json(contracts.BASELINES / 'bichon-2.4.6.json')
+        value['operations'][0]['facts']['auth/app_available'] = True
+        value['projection_digest'] = contracts.digest(value['operations'])
+        with self.assertRaises(ValueError): contracts.validate_snapshot(value, profile, backend, manifest)
+        with patch.object(contracts.metadata, 'load_json', wraps=metadata.load_json) as reader:
+            original = metadata.load_json(contracts.BASELINES / 'bichon.json')
+            reader.side_effect = lambda path: original if Path(path).name == 'bichon-2.4.6.json' else json.loads(Path(path).read_bytes())
+            with self.assertRaises(ValueError): contracts.reviewed_pair(profile, backend, manifest)
+
+    def test_generated_raw_reextraction_binds_bytes_and_projection_but_not_edited_sources(self):
+        config, manifest = contracts.profiles()
+        profile, backend = copy.deepcopy(config['backends'][2]), manifest['backends'][2]
+        document = synthetic_document(profile, backend)
+        raw = json.dumps(document).encode()
+        del profile['generated_sources']
+        source = config['backends'][2]['generated_sources']['inputs'][1].copy()
+        source.update(source_digest=contracts.byte_digest(raw), source_bytes=len(raw), projection_digest=contracts.project(document, contracts.digest(document), profile, backend, manifest)['projection_digest'])
+        profile['generated_sources'] = {'inputs': [source]}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'fixture-schema.json'; path.write_bytes(raw)
+            first = contracts.extract(path, profile, backend, manifest)
+            self.assertEqual(first['provenance'], 'reviewed_source')
+            self.assertEqual(contracts.extract(path, profile, backend, manifest), first)
+            source['source_bytes'] += 1
+            with self.assertRaises(ValueError): contracts.extract(path, profile, backend, manifest)
+            source['source_bytes'] -= 1
+            document['paths']['/api/v1/minimal-account-list']['get']['responses']['200']['content']['application/json']['schema']['items']['properties']['id']['type'] = 'integer'
+            path.write_text(json.dumps(document))
+            changed = contracts.extract(path, profile, backend, manifest)
+            self.assertEqual(changed['provenance'], 'local_unverified')
+            self.assertNotEqual(first['projection_digest'], changed['projection_digest'])
+
+    def test_cli_reviewed_pair_is_offline_review_required_and_refuses_unreviewed_choices(self):
+        out = io.StringIO()
+        with patch('socket.socket', side_effect=AssertionError('Network used')), contextlib.redirect_stdout(out):
+            self.assertEqual(contracts.main(['reviewed-pair', '--backend', 'bichon']), 1)
+        result = json.loads(out.getvalue())['comparison']
+        self.assertEqual(result['compatibility'], 'untested')
+        self.assertTrue(result['requires_live_tests'])
+        for args in ([], ['--backend', 'mail-archiver'], ['--backend', 'bichon', '--input', '/fixture-no-file']):
+            with contextlib.redirect_stderr(io.StringIO()): self.assertEqual(contracts.main(['reviewed-pair', *args]), 2)
+
     def test_duplicate_parameter_and_ambiguous_routes_fail_closed(self):
         changed=copy.deepcopy(self.document); row=self.parameter(changed)
         self.accounts(changed)['parameters'].append(copy.deepcopy(row))
