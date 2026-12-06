@@ -10,6 +10,8 @@ For an automatically created, isolated Bichon server with actual Dart-adapter ch
 
 For Mail-Archiver, the [populated disposable recipe](../testing/backend-compatibility.md#disposable-mail-archiver-adapter-checks) seeds two fictional accounts and exercises the real Dart adapter over verified loopback HTTPS, either as a 2611.2 identical-image control or an explicit reviewed 2611.3 comparison. The separate [bootstrap preflight](../testing/backend-compatibility.md#mail-archiver-isolated-bootstrap-preflight) verifies only empty app/PostgreSQL startup. Neither accepts an existing archive or customer credentials. A separate [owner-operated public Linux workflow](../testing/backend-compatibility.md#owner-operated-mail-archiver-workflow) runs the fixed populated recipe after its source is merged and reviewed.
 
+For Open Archiver, the [isolated bootstrap preflight](../testing/backend-compatibility.md#open-archiver-isolated-bootstrap-preflight) checks a fresh pinned empty stack, its dependencies, migrations and both authentication paths. It creates no mail or application reader and executes no Dart adapter; the interactive populated lab below remains separate.
+
 ## Export the demo mail
 
 ```
