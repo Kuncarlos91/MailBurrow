@@ -22,7 +22,7 @@ MAX_SNAPSHOT = 512 * 1024
 NAME = r"[A-Za-z0-9_.-]{1,80}"
 TYPES = {"object", "array", "string", "integer", "number", "boolean", "null"}
 REF = r"#/components/(?:schemas|parameters|requestBodies|responses|securitySchemes|headers)/[^\s#]{1,240}"
-UNKNOWN = {"schema_unavailable", "operation_undocumented", "missing_schema", "recursive_reference", "unsupported_schema_keyword", "missing_type", "unbounded_object", "missing_array_items", "success_response_missing", "preferred_media_missing", "parameter_undocumented", "unsupported_parameter", "unsupported_security", "app_auth_undocumented", "consumer_field_undocumented"}
+UNKNOWN = {"schema_unavailable", "operation_undocumented", "missing_schema", "recursive_reference", "unsupported_schema_keyword", "missing_type", "unbounded_object", "missing_array_items", "success_response_missing", "preferred_media_missing", "unsupported_media_type", "parameter_undocumented", "unsupported_parameter", "unsupported_security", "app_auth_undocumented", "consumer_field_undocumented"}
 ANNOTATIONS = {"title", "description", "deprecated", "readOnly", "writeOnly", "default"}
 CONSTRAINTS = {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength", "minItems", "maxItems", "multipleOf", "uniqueItems"}
 SCHEMA_KEYS = {"$ref", "type", "nullable", "properties", "required", "items", "additionalProperties", "enum", "format", "pattern", "example", "examples", *ANNOTATIONS, *CONSTRAINTS}
@@ -62,7 +62,7 @@ def profiles():
     manifest = metadata.load_json(metadata.ROOT / "config/backend-compatibility.json")
     metadata.validate_manifest(manifest)
     for profile, backend in zip(value["backends"], manifest["backends"]):
-        require(set(profile) == {"backend_id", "version", "source_commit", "source_path", "source_digest", "schema_prefix", "response_fields", "source_reference"})
+        require(set(profile) - {"generated_sources"} == {"backend_id", "version", "source_commit", "source_path", "source_digest", "schema_prefix", "response_fields", "source_reference"})
         require(profile["backend_id"] == backend["id"] and profile["version"] == backend["reviewed_version"])
         require(re.fullmatch(r"[0-9a-f]{40}", profile["source_commit"]) is not None)
         path = profile["source_path"]
@@ -76,7 +76,50 @@ def profiles():
             for field in fields:
                 require(isinstance(field, str) and len(field) <= 200)
                 require(re.fullmatch(r"(?:\[\]\.)?" + NAME + r"(?:\[\])?(?:\." + NAME + r"(?:\[\])?)*", field))
+        if "generated_sources" in profile:
+            validate_generated_sources(profile)
     return value, manifest
+
+
+def validate_generated_sources(profile):
+    """Reviewed captures only; this metadata never authorizes fetching an endpoint."""
+    value = profile["generated_sources"]
+    require(profile["backend_id"] == "bichon" and isinstance(value, dict))
+    require(set(value) == {"endpoint", "platform", "edition", "inputs"})
+    require(value["endpoint"] == "/api-docs/spec.json" and value["platform"] == "linux/amd64" and value["edition"] == "community")
+    rows = value["inputs"]
+    require(isinstance(rows, list) and len(rows) == 2)
+    recipe = metadata.load_json(metadata.ROOT / "config/bichon-disposable-recipe.json")
+    identities = [recipe, recipe["candidates"]["2.4.6"]]
+    require([row["version"] for row in rows] == ["2.4.2", "2.4.6"])
+    for row, identity, snapshot in zip(rows, identities, ("bichon.json", "bichon-2.4.6.json")):
+        require(set(row) == {"version", "source_commit", "image", "source_digest", "source_bytes", "snapshot", "projection_digest"})
+        require(all(row[key] == identity[key] for key in ("version", "source_commit", "image")))
+        require(row["snapshot"] == snapshot and type(row["source_bytes"]) is int and 0 < row["source_bytes"] <= metadata.MAX_BYTES)
+        require(all(isinstance(row[key], str) and re.fullmatch(r"sha256:[0-9a-f]{64}", row[key]) for key in ("source_digest", "projection_digest")))
+    require(rows[0]["source_digest"] != rows[1]["source_digest"])
+    require(all(rows[0][key] == profile[key] for key in ("version", "source_commit", "source_digest")))
+
+
+def reviewed_digest(raw_digest, profile):
+    return raw_digest == profile["source_digest"] or any(raw_digest == row["source_digest"] for row in profile.get("generated_sources", {}).get("inputs", []))
+
+
+def media_type(value):
+    """Bounded MIME syntax, without interpreting arbitrary quoted parameters."""
+    token = r"[!#$%&'*+.^_`|~0-9A-Za-z-]+"
+    require(isinstance(value, str) and len(value) <= 256)
+    parts = value.split(";")
+    require(re.fullmatch(token + "/" + token, parts[0].strip(" \t")) is not None)
+    base, parameters = parts[0].strip(" \t").lower(), {}
+    for part in parts[1:]:
+        match = re.fullmatch(r"[ \t]*(" + token + r")[ \t]*=[ \t]*(?:\"(" + token + r")\"|(" + token + r"))[ \t]*", part)
+        require(match is not None)
+        name, quoted, plain = match.groups()
+        name = name.lower()
+        require(name not in parameters)
+        parameters[name] = (quoted or plain).lower()
+    return base, parameters
 
 
 def safe_references(value):
@@ -251,7 +294,7 @@ class Projector:
             if code == "200":
                 self.content(response.get("content", {}), pointer, "application/octet-stream" if binary else "application/json")
             elif "content" in response:
-                self.content(response["content"], pointer, "application/json" if "application/json" in response["content"] else "text/plain")
+                self.content(response["content"], pointer, "application/json", fallback="text/plain")
         for field in fields:
             pointer = "response/200/body"
             for component in field.split("."):
@@ -262,13 +305,22 @@ class Projector:
                 if is_array: pointer += "/items"
         return {"facts": dict(sorted(self.facts.items())), "unknown": sorted(self.unknown)}
 
-    def content(self, content, pointer, preferred):
+    def content(self, content, pointer, preferred, fallback=None):
         require(isinstance(content, dict) and len(content) <= 16)
         self.put(pointer + "/media_types", sorted(digest(name) for name in content))
-        if preferred not in content:
+        variants = {}
+        for name, value in content.items():
+            base, parameters = media_type(name)
+            # Never choose between competing exact/parameterized or case variants.
+            require(base not in variants and isinstance(value, dict))
+            variants[base] = parameters, value
+        if preferred not in variants and fallback in variants: preferred = fallback
+        if preferred not in variants:
             self.unknown.add("preferred_media_missing"); return
-        require(isinstance(content[preferred], dict))
-        self.schema(content[preferred].get("schema"), pointer + "/body")
+        parameters, value = variants[preferred]
+        if parameters and not (preferred == "application/json" and parameters == {"charset": "utf-8"}):
+            self.unknown.update({"preferred_media_missing", "unsupported_media_type"}); return
+        self.schema(value.get("schema"), pointer + "/body")
 
 
 def project(document, raw_digest, profile, backend, manifest):
@@ -294,7 +346,7 @@ def project(document, raw_digest, profile, backend, manifest):
             require(isinstance(item[method], dict))
             data = Projector(document).operation(item, item[method], names, backend["contract"], profile["response_fields"][operation["id"]], operation["id"] == "attachment")
         operations.append({"id": operation["id"], **data})
-    result = {"schema_version": 1, "kind": "openapi_structural_projection", "backend_id": backend["id"], "inventory_digest": digest(manifest), "profile_digest": digest(profile), "input_digest": raw_digest, "provenance": "unavailable" if document is None else "reviewed_source" if raw_digest == profile["source_digest"] else "local_unverified", "operations": operations}
+    result = {"schema_version": 1, "kind": "openapi_structural_projection", "backend_id": backend["id"], "inventory_digest": digest(manifest), "profile_digest": digest(profile), "input_digest": raw_digest, "provenance": "unavailable" if document is None else "reviewed_source" if reviewed_digest(raw_digest, profile) else "local_unverified", "operations": operations}
     result["projection_digest"] = digest(operations)
     validate_snapshot(result, profile, backend, manifest)
     return result
@@ -306,7 +358,7 @@ def validate_snapshot(value, profile, backend, manifest):
     require(type(value["schema_version"]) is int and value["schema_version"] == 1 and value["kind"] == "openapi_structural_projection" and value["backend_id"] == backend["id"], "contract_baseline_invalid")
     require(value["inventory_digest"] == digest(manifest) and value["profile_digest"] == digest(profile), "contract_baseline_invalid")
     require(value["input_digest"] is None or (isinstance(value["input_digest"], str) and re.fullmatch(r"sha256:[0-9a-f]{64}", value["input_digest"])), "contract_baseline_invalid")
-    expected = "unavailable" if value["input_digest"] is None else "reviewed_source" if value["input_digest"] == profile["source_digest"] else "local_unverified"
+    expected = "unavailable" if value["input_digest"] is None else "reviewed_source" if reviewed_digest(value["input_digest"], profile) else "local_unverified"
     require(value["provenance"] == expected and isinstance(value["operations"], list) and [r["id"] for r in value["operations"]] == [r["id"] for r in backend["contract"]["operations"]], "contract_baseline_invalid")
     for row in value["operations"]:
         require(set(row) == {"id", "facts", "unknown"} and isinstance(row["facts"], dict) and len(row["facts"]) <= MAX_FACTS and isinstance(row["unknown"], list) and all(isinstance(r, str) and r in UNKNOWN for r in row["unknown"]) and row["unknown"] == sorted(set(row["unknown"])), "contract_baseline_invalid")
@@ -318,6 +370,9 @@ def validate_snapshot(value, profile, backend, manifest):
                 return type(item) in {bool, int, float} or (isinstance(item, str) and (item in TYPES | {"schema"} or re.fullmatch(r"sha256:[0-9a-f]{64}|[1-5][0-9]{2}|[1-5]XX|default", item)))
             require(safe(fact), "contract_baseline_invalid")
     require(value["projection_digest"] == digest(value["operations"]) and len(json.dumps(value).encode()) <= MAX_SNAPSHOT, "contract_baseline_invalid")
+    for source in profile.get("generated_sources", {}).get("inputs", []):
+        if source["source_digest"] == value["input_digest"]:
+            require(source["projection_digest"] == value["projection_digest"], "contract_baseline_invalid")
 
 
 def change_kind(pointer, before, after):
@@ -378,12 +433,27 @@ def extract(path, profile, backend, manifest):
     with Path(path).open("rb") as stream:
         raw = stream.read(metadata.MAX_BYTES + 1)
     require(len(raw) <= metadata.MAX_BYTES, "contract_capacity")
+    for source in profile.get("generated_sources", {}).get("inputs", []):
+        if byte_digest(raw) == source["source_digest"]: require(len(raw) == source["source_bytes"])
     return project(metadata.decode_json(raw), byte_digest(raw), profile, backend, manifest)
+
+
+def reviewed_pair(profile, backend, manifest):
+    require("generated_sources" in profile)
+    validate_generated_sources(profile)
+    sources = profile["generated_sources"]["inputs"]
+    snapshots = []
+    for source in sources:
+        snapshot = metadata.load_json(BASELINES / source["snapshot"])
+        validate_snapshot(snapshot, profile, backend, manifest)
+        require(snapshot["input_digest"] == source["source_digest"] and snapshot["provenance"] == "reviewed_source", "contract_baseline_invalid")
+        snapshots.append(snapshot)
+    return {"scope": "reviewed_generated_openapi_structure_only", "backend_id": backend["id"], "sources": profile["generated_sources"], "comparison": compare(*snapshots, profile, backend, manifest)}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["extract", "compare", "baselines"])
+    parser.add_argument("mode", choices=["extract", "compare", "baselines", "reviewed-pair"])
     parser.add_argument("--backend", choices=list(metadata.BACKENDS))
     parser.add_argument("--input", type=Path)
     parser.add_argument("--baseline", type=Path, help="Optional local raw OpenAPI baseline, otherwise the reviewed bundled projection")
@@ -401,6 +471,12 @@ def main(argv=None):
                 results.append(compare(value, value, profile, backend, manifest))
             result = {"scope": "reviewed_schema_metadata_only", "backends": results}
             status = any(r["status"] in {"potential_breaking", "review_required"} for r in results)
+        elif args.mode == "reviewed-pair":
+            require(args.backend is not None and args.input is None and args.baseline is None)
+            profile = next(r for r in config["backends"] if r["backend_id"] == args.backend)
+            backend = next(r for r in manifest["backends"] if r["id"] == args.backend)
+            result = reviewed_pair(profile, backend, manifest)
+            status = result["comparison"]["status"] in {"potential_breaking", "review_required"}
         else:
             require(args.backend is not None and args.input is not None and (args.mode == "compare" or args.baseline is None))
             profile = next(r for r in config["backends"] if r["backend_id"] == args.backend)

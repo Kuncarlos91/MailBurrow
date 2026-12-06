@@ -83,8 +83,8 @@
       "backend_id": "bichon",
       "version": "2.4.2",
       "source_commit": "9336676dfde8145e8d78a7a0afd5a95a9093541c",
-      "source_path": "crates/server/src/rest/api/mod.rs",
-      "source_digest": null,
+      "source_path": "crates/server/src/rest/mod.rs",
+      "source_digest": "sha256:fb4693cadf791318fa697e64be704980f3945397a9c1af8405c293fd83b38617",
       "schema_prefix": "",
       "response_fields": {
         "accounts": [
@@ -120,7 +120,32 @@
         ],
         "attachment": []
       },
-      "source_reference": "https://github.com/rustmailer/bichon/blob/9336676dfde8145e8d78a7a0afd5a95a9093541c/crates/server/src/rest/api/mod.rs"
+      "source_reference": "https://github.com/rustmailer/bichon/blob/9336676dfde8145e8d78a7a0afd5a95a9093541c/crates/server/src/rest/mod.rs",
+      "generated_sources": {
+        "endpoint": "/api-docs/spec.json",
+        "platform": "linux/amd64",
+        "edition": "community",
+        "inputs": [
+          {
+            "version": "2.4.2",
+            "source_commit": "9336676dfde8145e8d78a7a0afd5a95a9093541c",
+            "image": "rustmailer/bichon@sha256:599ed8b5cf67188c0ac33cb10f4280cc1aa2fd3dd4e2fef3ed2ba94ebb5ba2be",
+            "source_digest": "sha256:fb4693cadf791318fa697e64be704980f3945397a9c1af8405c293fd83b38617",
+            "source_bytes": 339758,
+            "snapshot": "bichon.json",
+            "projection_digest": "sha256:5a5eb1fff3a936b6d6424598d43c1eb35de60f67ce991581fa3e73ad177f05c9"
+          },
+          {
+            "version": "2.4.6",
+            "source_commit": "98b3af6b5730cbf816e5e265deb0c97db048e4af",
+            "image": "rustmailer/bichon@sha256:72d2d3b3927bc014492467d8afbb4d357215371e99ba07b2db8c452b81b84ec9",
+            "source_digest": "sha256:47e3a7a8643a8eb6fa66ee58f196212870ea44b4fec80833d84879e95cb53048",
+            "source_bytes": 346690,
+            "snapshot": "bichon-2.4.6.json",
+            "projection_digest": "sha256:5a5eb1fff3a936b6d6424598d43c1eb35de60f67ce991581fa3e73ad177f05c9"
+          }
+        ]
+      }
     }
   ]
 }

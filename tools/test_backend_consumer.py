@@ -204,13 +204,14 @@ class ConsumerTests(unittest.TestCase):
         for value in ('../source', 'x' * 65, '', 1):
             self.outcome('open-archiver', 'browse', lambda req, res: req['path'].update(source_id=value))
 
-    def test_schema_audit_keeps_bichon_and_binary_unknown_without_promoting_manifest(self):
+    def test_schema_audit_uses_generated_bichon_fields_but_keeps_binary_unexecuted(self):
         before = contracts.digest(self.manifest)
         result = consumer.audit(self.config, self.manifest, list(metadata.BACKENDS))
         self.assertEqual(result['status'], 'review_required')
         self.assertEqual(result['compatibility'], 'untested')
         self.assertTrue(result['requires_live_tests'])
-        self.assertEqual(sum(row['backend_id'] == 'bichon' and row['code'] == 'schema_unavailable' for row in result['findings']), 7)
+        bichon = [row for row in result['findings'] if row['backend_id'] == 'bichon']
+        self.assertEqual([(row['operation_id'], row['code']) for row in bichon], [('attachment', 'binary_transport_unexecuted')])
         self.assertTrue(any(row['code'] == 'binary_transport_unexecuted' for row in result['findings']))
         self.assertEqual(before, contracts.digest(self.manifest))
 
