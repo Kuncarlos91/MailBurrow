@@ -27,7 +27,7 @@ import uuid
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from compatibility import bichon_faults, consumer, contracts, validate as metadata
+from compatibility import bichon_authorization, bichon_faults, consumer, contracts, validate as metadata
 from bounded_command import _signal_group
 import export_demo_eml
 
@@ -156,7 +156,7 @@ class Api:
     def __init__(self, sandbox): self.sandbox = sandbox
 
     def raw(self, method, path, body=None, token=None):
-        require(method in ('GET', 'POST') and path.startswith('/api/') and len(path) <= 2048 and '\r' not in path and '\n' not in path, 'bootstrap_path_refused')
+        require((method in ('GET', 'POST') or method == 'DELETE' and re.fullmatch('/api/v1/access-token/[A-Za-z0-9_-]{16,512}', path) is not None and body is None) and path.startswith('/api/') and len(path) <= 2048 and '\r' not in path and '\n' not in path, 'bootstrap_path_refused')
         args = ['exec', '-i', self.sandbox.container, 'curl', '--disable', '--silent', '--show-error', '--noproxy', '*', '--max-time', '10', '--max-filesize', str(MAX_RESPONSE), '--request', method, '--header', 'Content-Type: application/json']
         if token:
             require(isinstance(token, str) and '\r' not in token and '\n' not in token, 'token_shape_refused')
@@ -273,7 +273,8 @@ def bootstrap(api, seconds, password_setup='session'):
             return result if result['total_items'] == total and len(result['items']) == min(total, 25) else None
         result = wait_for(indexed, seconds)
         if account == accounts[1]: forbidden = result['items'][0]['id']
-    return {'reader_token': reader, 'own_account': str(accounts[0]), 'other_account': str(accounts[1]), 'other_message': str(accounts[1]) + ':' + forbidden}
+    revoked = bichon_authorization.run(api, admin, reader, accounts[0], user['id'], password_setup, wait_for, seconds)
+    return {'reader_token': reader, 'revoked_reader_token': revoked, 'own_account': str(accounts[0]), 'other_account': str(accounts[1]), 'other_message': str(accounts[1]) + ':' + forbidden}
 
 
 @contextlib.contextmanager
@@ -332,6 +333,7 @@ def phase(docker, flutter, settings, image=IMAGE, password_setup='session'):
         sandbox.start()
         api = Api(sandbox)
         context = bootstrap(api, settings['readiness_seconds'], password_setup=password_setup)
+        require(set(context) == {'reader_token', 'revoked_reader_token', 'own_account', 'other_account', 'other_message'}, 'adapter_context_refused')
         with tempfile.TemporaryDirectory(prefix='mailburrow-disposable-') as tmp:
             directory = Path(tmp)
             faults = bichon_faults.Faults(context['reader_token'])
@@ -343,15 +345,15 @@ def phase(docker, flutter, settings, image=IMAGE, password_setup='session'):
                 environment['MAILBURROW_DISPOSABLE_CONTEXT'] = str(context_file)
                 execute([flutter, 'test', '--no-pub', 'test/integration/backends/bichon_live_test.dart'], timeout=settings['adapter_seconds'], env=environment, cwd=ROOT)
                 receipt = metadata.load_json(directory / 'receipt.json')
-                require(contracts.digest(receipt) == contracts.digest({'schema_version': 2, 'checks': CHECKS, 'fault_checks': bichon_faults.CHECKS}), 'adapter_receipt_missing_or_invalid')
+                require(contracts.digest(receipt) == contracts.digest({'schema_version': 3, 'checks': CHECKS, 'fault_checks': bichon_faults.CHECKS, 'revoked_reader_refused': True}), 'adapter_receipt_missing_or_invalid')
                 faults.verify()
-        return {'checks': CHECKS, 'fault_checks': bichon_faults.CHECKS, 'status': 'adapter_checks_passed'}
+        return {'checks': CHECKS, 'fault_checks': bichon_faults.CHECKS, 'authorization_checks': bichon_authorization.CHECKS, 'status': 'adapter_checks_passed'}
     finally: sandbox.cleanup()
 
 
 def execution_inputs(settings):
     source, _ = consumer.load_contracts()
-    return {'adapter_track': 'development', 'adapter_sources_digest': contracts.digest(source['adapter_sources']), 'fixture_digest': contracts.digest(fixtures()), 'transport_fault_digest': contracts.digest(bichon_faults.CATALOG), 'recipe_digest': contracts.digest({'config': settings, 'code': contracts.byte_digest(Path(__file__).read_bytes()), 'fault_code': contracts.byte_digest(Path(bichon_faults.__file__).read_bytes())}), 'harness_digest': contracts.digest({name: contracts.byte_digest((ROOT / 'test/integration/backends' / name).read_bytes()) for name in ('bichon_live_test.dart', 'bichon_fault_checks.dart')})}
+    return {'adapter_track': 'development', 'adapter_sources_digest': contracts.digest(source['adapter_sources']), 'fixture_digest': contracts.digest(fixtures()), 'transport_fault_digest': contracts.digest(bichon_faults.CATALOG), 'authorization_fixture_digest': contracts.digest({'probe': contracts.byte_digest(bichon_authorization.denial.probe_eml()), 'checks': bichon_authorization.CHECKS}), 'recipe_digest': contracts.digest({'config': settings, 'code': contracts.byte_digest(Path(__file__).read_bytes()), 'fault_code': contracts.byte_digest(Path(bichon_faults.__file__).read_bytes()), 'authorization_code': {name: contracts.byte_digest(path.read_bytes()) for name, path in {'controls': Path(bichon_authorization.__file__), 'write_denial': ROOT / 'tools/bichon_write_denial.py', 'lab_response': ROOT / 'tools/bichon_lab_check.py'}.items()}}), 'harness_digest': contracts.digest({name: contracts.byte_digest((ROOT / 'test/integration/backends' / name).read_bytes()) for name in ('bichon_live_test.dart', 'bichon_fault_checks.dart')})}
 
 
 def run(flutter, settings, candidate=None):

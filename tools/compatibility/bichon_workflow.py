@@ -162,7 +162,7 @@ def cleanup(environment):
 def expected_result(settings, mode):
     baseline = {key: settings[key] for key in ('version', 'source_commit', 'image', 'password_setup')}
     pair = [('baseline', baseline), ('candidate', settings['candidates'][mode])] if mode != 'baseline-control' else [('baseline', baseline), ('identical_image_control', baseline)]
-    phases = {name: {'checks': recipe.CHECKS, 'fault_checks': recipe.bichon_faults.CHECKS, 'status': 'adapter_checks_passed', **identity,
+    phases = {name: {'checks': recipe.CHECKS, 'fault_checks': recipe.bichon_faults.CHECKS, 'authorization_checks': recipe.bichon_authorization.CHECKS, 'status': 'adapter_checks_passed', **identity,
                      'image_config_digest': IMAGE_CONFIGS[identity['image']]} for name, identity in pair}
     return {'schema_version': 1, 'scope': 'baseline_and_reviewed_candidate' if mode != 'baseline-control' else settings['scope'],
             'backend_id': 'bichon', 'version': settings['version'], 'image': recipe.IMAGE,
@@ -177,7 +177,7 @@ def write_summary(environment, mode, passed):
     # Raw child output, including failure reports, never reaches logs or summaries.
     summary = ('## Bichon sampled adapter checks\n\n'
                f'Source: `{environment["GITHUB_SHA"]}`. Mode: `{mode}`.\n\n'
-               + ('Both fresh phases passed nine sampled groups and thirteen injected transport fault cases each.\n\n' if passed else
+               + ('Both fresh phases passed nine sampled groups and thirteen injected transport fault cases and five authorization controls each.\n\n' if passed else
                   'Execution or receipt validation failed; compatibility remains unknown.\n\n')
                + 'Owned container and temporary-data cleanup verified. Compatibility: **untested**.\n\n'
                'Development adapter only. Complete transport, released-adapter/device and in-place migration coverage remain unverified.\n')
@@ -220,7 +220,7 @@ def run(environment):
     finally:
         cleanup(environment)
     write_summary(environment, mode, passed)
-    print(f'Bichon mode: {mode}. ' + ('Sampled checks and injected transport faults passed; compatibility remains untested.' if passed else 'Sampled execution or receipt failed; inspect the fixed recipe locally.'))
+    print(f'Bichon mode: {mode}. ' + ('Sampled checks, injected faults and authorization controls passed; compatibility remains untested.' if passed else 'Sampled execution or receipt failed; inspect the fixed recipe locally.'))
     return 0 if passed else 1
 
 

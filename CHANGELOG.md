@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** disposable Bichon comparisons now require real token-revocation and scoped tag/repair/delete-denial controls, with administrator positive controls, unchanged reader-visible state and probe cleanup. The actual Dart adapter rejects the revoked token; administrator secrets and mutations stay outside its context/read bridge. Genuine expiry, migration safety and full compatibility remain unverified.
+
 - **Development tools:** both disposable Bichon phases now require 13 separate injected HTTPS transport fault cases, including malformed/oversized/truncated replies, timeout and cancellation checks, connection shutdown and partial-file cleanup. Workflow logs include the validated candidate/control mode. These client checks preserve production timeouts and do not promote native-server or full compatibility claims.
 
 - **Development tools:** an owner-only manual public Linux workflow runs the fixed fictional Bichon comparison or baseline control with source guards, filtered child credentials, scoped cancellation cleanup and bounded summaries. It adds no schedule, signing access, artifact upload or supported-version promotion.

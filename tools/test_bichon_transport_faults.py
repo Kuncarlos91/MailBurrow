@@ -130,12 +130,12 @@ class FaultTests(unittest.TestCase):
     def test_missing_fault_receipts_or_unproven_disconnect_cannot_pass_and_always_cleanup(self):
         @contextlib.contextmanager
         def proxy(api, directory, **kwargs): yield 'https://127.0.0.1:9443', directory / 'ca.pem'
-        for value in ({'schema_version': 1, 'checks': recipe.CHECKS}, {'schema_version': 2, 'checks': recipe.CHECKS, 'fault_checks': faults.CHECKS[:-1]}, {'schema_version': 2, 'checks': recipe.CHECKS, 'fault_checks': faults.CHECKS}):
+        for value in ({'schema_version': 1, 'checks': recipe.CHECKS}, {'schema_version': 2, 'checks': recipe.CHECKS, 'fault_checks': faults.CHECKS[:-1]}, {'schema_version': 3, 'checks': recipe.CHECKS, 'fault_checks': faults.CHECKS, 'revoked_reader_refused': True}):
             docker = FakeDocker()
             def execute(args, **kwargs):
                 path = Path(kwargs['env']['MAILBURROW_DISPOSABLE_CONTEXT'])
                 context = json.loads(path.read_text()); Path(context['receipt']).write_text(json.dumps(value))
-            with patch.object(recipe, 'bootstrap', return_value={'reader_token': 'fixture-reader'}), patch.object(recipe, 'tls_proxy', side_effect=proxy), patch.object(recipe, 'execute', side_effect=execute), self.assertRaises((recipe.RecipeError, ValueError)):
+            with patch.object(recipe, 'bootstrap', return_value={'reader_token': 'fixture-reader', 'revoked_reader_token': 'fixture-revoked', 'own_account': '1', 'other_account': '2', 'other_message': '2:fixture'}), patch.object(recipe, 'tls_proxy', side_effect=proxy), patch.object(recipe, 'execute', side_effect=execute), self.assertRaises((recipe.RecipeError, ValueError)):
                 recipe.phase(docker, 'flutter', recipe.config())
             self.assertFalse(docker.exists)
 
