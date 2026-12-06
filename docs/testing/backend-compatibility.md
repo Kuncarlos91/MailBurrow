@@ -360,6 +360,35 @@ Attachment responses use **synthetic transfer metadata**, not purported server J
 
 Inputs use only the bounded bundled expectation vocabulary and named local references; arbitrary schemas, URLs and executable patterns are refused. Limits are 1 MiB, 20,000 JSON nodes and depth 96 (to represent the app's bounded recursive folder trees), with 128 cases per backend, 256 audit findings and 96 KiB output. Duplicate members/nonfinite numbers are refused. Errors and mismatches use fixed codes and hashed locations/case IDs, never sample values or filenames. Use fictional data only. No network access, server execution, remote writes, workflow dispatch, schedule, execution-pin promotion or supported-version change occurs.
 
+## Mail-Archiver isolated bootstrap preflight
+
+[mail_archiver_preflight.py](../../tools/compatibility/mail_archiver_preflight.py) verifies a fresh Mail-Archiver **2611.2** and PostgreSQL **17.12** deployment, then repeats it as an identical bootstrap control. Its scope is an **empty archive**, with zero mail fixtures and no Dart execution. It checks database readiness, completed migrations/initial administrator, unauthenticated API refusal, a non-administrator reader's empty account list/zero statistics, and refusal after its key's database record is revoked. This establishes the isolated bootstrap path; populated account isolation, mail/folder/search/paging/content/attachment semantics, actual adapter/TLS/transport, upgrades and supported-version acceptance remain separate.
+
+```sh
+# Offline preview; no Docker contact or image pull.
+python3 tools/compatibility/mail_archiver_preflight.py
+# Explicitly execute the two fresh empty-archive phases.
+python3 tools/compatibility/mail_archiver_preflight.py --run
+python3 -m unittest discover -s tools -p 'test_mail_archiver_preflight.py'
+```
+
+Use a Linux host with Python 3, Docker at the local Unix socket and access to the public pinned images. The CLI accepts only `--run`; it takes no customer endpoint, credentials, image/tag, database URL or source override. The [configuration](../../config/mail-archiver-disposable-preflight.json) binds platform manifest and image-config digests, source, nonroot users and readiness limits. Both images must match their Linux/amd64 identities before any container starts.
+
+| Component | Reviewed immutable input |
+| --- | --- |
+| Mail-Archiver 2611.2 | [Source `d236968`](https://github.com/s1t5/mail-archiver/tree/d236968bcc55818d483064c81d45acd2d91ebf50), matching the image's revision label; Linux/amd64 manifest `sha256:b9fbd3ecaa16ec3fba08a73098421f950b9d8018a9336808ae7fcbbcf47d9b3b` |
+| PostgreSQL 17.12 | Official `postgres` Linux/amd64 manifest `sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8`; image and runtime version are checked |
+
+Tags were resolved only during input review. Execution uses digests, never `latest` or a mutable version tag. The app image's version label says `latest`; its source revision/config identity provide the reviewed association with 2611.2. These metadata checks are not independent build attestations. This PostgreSQL pin describes the preflight dependency, not the database identity of an earlier released-app test.
+
+The database has **no network**; the app shares only that container's isolated network namespace and connects through its loopback. Neither has an outside network connection, published port, host bind, socket mount or persistent volume. Both use nonroot IDs, a read-only root, dropped capabilities, no new privileges, disabled Docker logs/core dumps and bounded CPU/memory/process/tmpfs resources. Database data/socket/tmp paths are tmpfs. The app needs writable `uploads` and `exports` during startup even without mail; those and its temporary/key path get bounded private tmpfs mounts. The root filesystem stays read-only.
+
+Only generated database/admin/encryption/key material enters the owned containers. A reviewed SQL fixture creates an active, passwordless, non-administrator user with no account assignments and stores only the generated API key's SHA-256 and display prefix. It follows the pinned [user model](https://github.com/s1t5/mail-archiver/blob/d236968bcc55818d483064c81d45acd2d91ebf50/Models/User.cs) and [key service](https://github.com/s1t5/mail-archiver/blob/d236968bcc55818d483064c81d45acd2d91ebf50/Services/ApiKeyService.cs). This is a database fixture, not user/key-creation API or revocation-UI coverage. No mailbox account or mail is created. Calls are fixed GETs to `accounts` and `stats` on the owned app's loopback. A bounded BusyBox transport keeps request input open for the reply, cleans its scoped FIFO/writer, parses HTTP without following redirects and refuses truncated/oversized responses. Tokens travel as request bytes on stdin and never enter shell source or the report.
+
+Every phase must return the exact six-check receipt. Input fingerprints bind configuration and the preflight/runner/validator/command-helper code across both phases. Baseline, drift, skipped/type-changed receipt, API or cleanup failures stop visibly; a failed baseline never runs the control. Owned labels, names, approved images and Docker IDs gate cleanup; no broad prune runs. A successful report contains counts, fixed reasons/digests, `mail_fixtures: 0`, `dart_executed: false`, cleanup completion and **`compatibility: untested`**. Errors expose fixed diagnostics without response bodies, tokens or exception prose.
+
+Exit 0 is preview or completed bootstrap evidence; exit 1 is infrastructure failure. This tool adds no hosted workflow, schedule, state writer or support promotion, and leaves the main execution inventory unresolved. Existing Python CI uses fictional Docker/HTTP objects; running those unit tests does not execute an upstream image. Application setup and customer archive behavior are unaffected.
+
 ## Disposable Bichon adapter checks
 
 [bichon_recipe.py](../../tools/compatibility/bichon_recipe.py) provisions two fresh Bichon Community containers sequentially. By default it runs the 2.4.2 baseline and an **identical-image control**. Selecting reviewed candidate `2.4.6` instead compares fresh 2.4.2 and 2.4.6 servers. The [recipe configuration](../../config/bichon-disposable-recipe.json) pins each Linux/amd64 platform manifest, rather than a mutable tag or multi-platform index; architecture, Bichon version label and image identity are checked before execution. Source references and labels are reviewed metadata, not independent build attestation.

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "backend_id": "mail-archiver",
+  "version": "2611.2",
+  "source_commit": "d236968bcc55818d483064c81d45acd2d91ebf50",
+  "platform": "linux/amd64",
+  "scope": "empty_archive_bootstrap_and_identical_control",
+  "readiness_seconds": 120,
+  "app": {
+    "image": "s1t5/mailarchiver@sha256:b9fbd3ecaa16ec3fba08a73098421f950b9d8018a9336808ae7fcbbcf47d9b3b",
+    "image_config": "sha256:b1f16b7aac00a5ae22b06dd5b13d65ee34cbf2ee29284c1a8d6b946b6a94ad27",
+    "uid": 1654
+  },
+  "database": {
+    "image": "postgres@sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8",
+    "image_config": "sha256:fa7e2700e906190f900a3c9d47e87f9032cfa38b60d9ac25129a357f85c2da8c",
+    "version": "17.12",
+    "uid": 70
+  }
+}

@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** an explicit Mail-Archiver/PostgreSQL bootstrap preflight verifies two fresh isolated empty archives, restricted-reader API readiness, revoked key-record refusal and owned cleanup. Image/source pins, bounded scratch and exact receipts preserve `compatibility: untested`; populated mail and Dart checks remain separate.
+
 - **Development tools:** disposable Bichon runs now capture and verify both generated schemas, bind their structural comparison into exact receipts, and retain known authentication/composition review findings. Source drift, failed capture and missing schema receipts cannot fall back to bundled facts or promote compatibility.
 
 - **Development tools:** offline Bichon comparison now uses pinned generated 2.4.2/2.4.6 structural projections and safely selects JSON UTF-8 media variants. The seven consumed operations have identical projected structure; undocumented authentication and account-schema composition gaps keep the result review-required. No supported-version claim changes.
