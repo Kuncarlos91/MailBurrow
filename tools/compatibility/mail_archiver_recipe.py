@@ -23,7 +23,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from compatibility import mail_archiver_fixtures as fixtures, mail_archiver_preflight as preflight, consumer
+from compatibility import mail_archiver_fixtures as fixtures, mail_archiver_preflight as preflight, mail_archiver_faults, consumer
 
 runtime, contracts, metadata = preflight.runtime, preflight.contracts, preflight.metadata
 MAX_WIRE = 2 * 1024 * 1024
@@ -81,11 +81,11 @@ def validate_settings(settings):
 
 def receipt(version):
     require(version in ('2611.2', *CANDIDATES), 'adapter_profile_refused')
-    return {'schema_version': 2, 'server_version': version, 'checks': CHECKS}
+    return {'schema_version': 3, 'server_version': version, 'checks': CHECKS, 'fault_checks': mail_archiver_faults.CHECKS}
 
 
 def phase_receipt(settings):
-    return {'status': 'adapter_checks_passed', 'server_version': settings['version'], 'checks': CHECKS,
+    return {'status': 'adapter_checks_passed', 'server_version': settings['version'], 'checks': CHECKS, 'fault_checks': mail_archiver_faults.CHECKS,
             'fixture_accounts': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
 
 
@@ -209,7 +209,7 @@ class Api:
 
 
 @contextlib.contextmanager
-def tls_bridge(api, directory, tokens):
+def tls_bridge(api, directory, tokens, *, faults=None):
     require(len(tokens) == 3 and all(re.fullmatch('[A-Za-z0-9_-]{11,100}', token) for token in tokens), 'adapter_context_refused')
     cert, key, config = directory / 'ca.pem', directory / 'tls-key.pem', directory / 'openssl.cnf'
     config.write_text('[req]\ndistinguished_name=dn\nx509_extensions=v3\nprompt=no\n[dn]\nCN=localhost\n[v3]\nsubjectAltName=IP:127.0.0.1,DNS:localhost\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,digitalSignature,keyEncipherment,keyCertSign,cRLSign\n')
@@ -227,7 +227,13 @@ def tls_bridge(api, directory, tokens):
             try:
                 authorization = self.headers.get_all('Authorization', [])
                 token = authorization[0].removeprefix('Bearer ') if len(authorization) == 1 and authorization[0].startswith('Bearer ') else None
-                if token not in tokens or self.headers.get('Transfer-Encoding') is not None or self.headers.get('Content-Length', '0') != '0' or not allowed_read(self.command, self.path):
+                if self.headers.get('Transfer-Encoding') is not None or self.headers.get('Content-Length', '0') != '0' or not allowed_read(self.command, self.path):
+                    self.send_error(403); return
+                case = faults.case(token) if faults is not None else None
+                if case is not None:
+                    if faults.respond(self, case, api): return
+                    token = faults.reader
+                if token not in tokens:
                     self.send_error(403); return
                 status, body = api.raw('GET', self.path, token)
                 self.send_response(status)
@@ -286,10 +292,13 @@ def execution_inputs(settings, candidate=None):
     selected = version_settings(settings, candidate if candidate is not None else settings['version'])
     source, _ = consumer.load_contracts()
     return {'bootstrap': preflight.inputs(settings), 'selected_profile': contracts.digest(selected), 'candidates': contracts.digest(candidates()),
+            'fault_catalog': contracts.digest(mail_archiver_faults.CATALOG),
             'transport': contracts.digest(transport_config()), 'fixture': contracts.digest(fixtures.data()),
             'adapter_sources': contracts.digest(source['adapter_sources']),
             'code': contracts.digest({name: contracts.byte_digest(path.read_bytes()) for name, path in
                                      {'recipe': Path(__file__), 'fixtures': Path(fixtures.__file__),
+                                      'faults': Path(mail_archiver_faults.__file__),
+                                      'fault_harness': metadata.ROOT / 'test/integration/backends/mail_archiver_fault_checks.dart',
                                       'harness': metadata.ROOT / 'test/integration/backends/mail_archiver_live_test.dart'}.items()})}
 
 
@@ -298,15 +307,17 @@ def phase(docker, flutter, settings):
     try:
         sandbox.start(); context = seed(sandbox, fixtures.data())
         require(set(context) == CONTEXT - {'server', 'ca_file', 'receipt'}, 'adapter_context_refused')
+        faults = mail_archiver_faults.Faults(context['reader_token'], context['own_account'], context['own_message'], context['own_attachment'])
         with tempfile.TemporaryDirectory(prefix='mailburrow-ma-adapter-') as temporary:
             directory = Path(temporary)
-            with tls_bridge(Api(sandbox), directory, {context['reader_token'], context['revoked_reader_token'], 'fixture-invalid-reader'}) as (url, cert):
+            with tls_bridge(Api(sandbox), directory, {context['reader_token'], context['revoked_reader_token'], 'fixture-invalid-reader'}, faults=faults) as (url, cert):
                 context.update(server=url, ca_file=str(cert), receipt=str(directory / 'receipt.json'))
                 require(set(context) == CONTEXT, 'adapter_context_refused')
                 path = directory / 'context.json'; path.write_text(json.dumps(context)); path.chmod(0o600)
                 environment = runtime.adapter_environment(); environment['MAILBURROW_MA_CONTEXT'] = str(path)
                 runtime.execute([flutter, 'test', '--no-pub', 'test/integration/backends/mail_archiver_live_test.dart'], timeout=240, env=environment, cwd=metadata.ROOT)
                 require(contracts.digest(metadata.load_json(directory / 'receipt.json')) == contracts.digest(receipt(settings['version'])), 'adapter_receipt_missing_or_invalid')
+                faults.verify()
         return phase_receipt(settings)
     finally: sandbox.cleanup()
 
@@ -327,7 +338,7 @@ def run(flutter, settings, candidate=None):
             phases[name] = value
         except (runtime.RecipeError, ValueError, OSError, TypeError, KeyError, StopIteration, http.client.HTTPException):
             raise runtime.RunFailure('mail_archiver_adapter_failed', name, stage, 'baseline' in phases) from None
-    return {'schema_version': 2, 'backend_id': 'mail-archiver', 'scope': CANDIDATE_SCOPE if candidate is not None else SCOPE, 'version': settings['version'],
+    return {'schema_version': 3, 'backend_id': 'mail-archiver', 'scope': CANDIDATE_SCOPE if candidate is not None else SCOPE, 'version': settings['version'],
             'candidate_version': candidate, 'inputs': inputs, 'phases': phases, 'cleanup': 'completed',
             'compatibility': 'untested', 'candidate_version_tested': candidate is not None}
 

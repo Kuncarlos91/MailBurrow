@@ -8,6 +8,8 @@ import 'package:mailburrow/archive_trust.dart';
 import 'package:mailburrow/certificate_import.dart';
 import 'package:mailburrow/search_filters.dart';
 
+import 'mail_archiver_fault_checks.dart';
+
 void main() {
   final contextPath = Platform.environment['MAILBURROW_MA_CONTEXT'];
   test(
@@ -222,10 +224,20 @@ void main() {
         );
         expect(await foreignFile.exists(), isFalse);
 
+        await checkMailArchiverTransportFaults(
+          server: server,
+          trust: trust,
+          own: own,
+          messageId: context['own_message'] as String,
+          attachmentId: attachmentId,
+          attachmentSize: attachment.size,
+          directory: output,
+        );
         await receipt.writeAsString(
           jsonEncode({
-            'schema_version': 2,
+            'schema_version': 3,
             'server_version': serverVersion,
+            'fault_checks': mailArchiverFaultChecks,
             'checks': [
               'accounts',
               'folders',
