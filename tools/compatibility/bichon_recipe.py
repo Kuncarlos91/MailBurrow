@@ -27,7 +27,7 @@ import uuid
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from compatibility import consumer, contracts, validate as metadata
+from compatibility import bichon_faults, consumer, contracts, validate as metadata
 from bounded_command import _signal_group
 import export_demo_eml
 
@@ -277,7 +277,7 @@ def bootstrap(api, seconds, password_setup='session'):
 
 
 @contextlib.contextmanager
-def tls_proxy(api, directory):
+def tls_proxy(api, directory, *, faults=None):
     cert, key = directory / 'ca.pem', directory / 'tls-key.pem'
     openssl_config = directory / 'openssl.cnf'
     openssl_config.write_text('[req]\ndistinguished_name=dn\nx509_extensions=v3\nprompt=no\n[dn]\nCN=localhost\n[v3]\nsubjectAltName=IP:127.0.0.1,DNS:localhost\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,digitalSignature,keyEncipherment,keyCertSign,cRLSign\n')
@@ -301,6 +301,10 @@ def tls_proxy(api, directory):
                 if not allowed_read(self.command, self.path, operations): self.send_error(403); return
                 authorization = self.headers.get('Authorization', '')
                 token = authorization.removeprefix('Bearer ') if authorization.startswith('Bearer ') else None
+                case = faults.case(token) if faults is not None else None
+                if case is not None:
+                    if faults.respond(self, case, api): return
+                    token = faults.reader
                 status, data = api.raw(self.command, self.path, body, token)
                 require(len(data) <= 8 * MAX_RESPONSE, 'proxy_response_limit')
                 self.send_response(status)
@@ -330,7 +334,8 @@ def phase(docker, flutter, settings, image=IMAGE, password_setup='session'):
         context = bootstrap(api, settings['readiness_seconds'], password_setup=password_setup)
         with tempfile.TemporaryDirectory(prefix='mailburrow-disposable-') as tmp:
             directory = Path(tmp)
-            with tls_proxy(api, directory) as (url, cert):
+            faults = bichon_faults.Faults(context['reader_token'])
+            with tls_proxy(api, directory, faults=faults) as (url, cert):
                 context.update(server=url, ca_file=str(cert), receipt=str(directory / 'receipt.json'))
                 context_file = directory / 'context.json'
                 context_file.write_text(json.dumps(context)); context_file.chmod(0o600)
@@ -338,14 +343,15 @@ def phase(docker, flutter, settings, image=IMAGE, password_setup='session'):
                 environment['MAILBURROW_DISPOSABLE_CONTEXT'] = str(context_file)
                 execute([flutter, 'test', '--no-pub', 'test/integration/backends/bichon_live_test.dart'], timeout=settings['adapter_seconds'], env=environment, cwd=ROOT)
                 receipt = metadata.load_json(directory / 'receipt.json')
-                require(contracts.digest(receipt) == contracts.digest({'schema_version': 1, 'checks': CHECKS}), 'adapter_receipt_missing_or_invalid')
-        return {'checks': CHECKS, 'status': 'adapter_checks_passed'}
+                require(contracts.digest(receipt) == contracts.digest({'schema_version': 2, 'checks': CHECKS, 'fault_checks': bichon_faults.CHECKS}), 'adapter_receipt_missing_or_invalid')
+                faults.verify()
+        return {'checks': CHECKS, 'fault_checks': bichon_faults.CHECKS, 'status': 'adapter_checks_passed'}
     finally: sandbox.cleanup()
 
 
 def execution_inputs(settings):
     source, _ = consumer.load_contracts()
-    return {'adapter_track': 'development', 'adapter_sources_digest': contracts.digest(source['adapter_sources']), 'fixture_digest': contracts.digest(fixtures()), 'recipe_digest': contracts.digest({'config': settings, 'code': contracts.byte_digest(Path(__file__).read_bytes())}), 'harness_digest': contracts.byte_digest((ROOT / 'test/integration/backends/bichon_live_test.dart').read_bytes())}
+    return {'adapter_track': 'development', 'adapter_sources_digest': contracts.digest(source['adapter_sources']), 'fixture_digest': contracts.digest(fixtures()), 'transport_fault_digest': contracts.digest(bichon_faults.CATALOG), 'recipe_digest': contracts.digest({'config': settings, 'code': contracts.byte_digest(Path(__file__).read_bytes()), 'fault_code': contracts.byte_digest(Path(bichon_faults.__file__).read_bytes())}), 'harness_digest': contracts.digest({name: contracts.byte_digest((ROOT / 'test/integration/backends' / name).read_bytes()) for name in ('bichon_live_test.dart', 'bichon_fault_checks.dart')})}
 
 
 def run(flutter, settings, candidate=None):

@@ -8,6 +8,8 @@ import 'package:mailburrow/archive_trust.dart';
 import 'package:mailburrow/bichon_api.dart';
 import 'package:mailburrow/certificate_import.dart';
 
+import 'bichon_fault_checks.dart';
+
 void main() {
   final contextPath = Platform.environment['MAILBURROW_DISPOSABLE_CONTEXT'];
   test(
@@ -93,7 +95,7 @@ void main() {
         expect(found.items.length, 1);
         final body = await api.message(found.items.single.id);
         expect(
-        '${body.textBody} ${body.htmlBody}'.toLowerCase(),
+          '${body.textBody} ${body.htmlBody}'.toLowerCase(),
           contains('clockwork'),
         );
         final folder = await api.emails(own, '', 1, folder: 'INBOX/Family');
@@ -105,11 +107,14 @@ void main() {
         );
 
         var downloaded = false;
+        late String sampledMessage, sampledAttachment;
+        late int sampledSize;
         for (final summary in messages.where(
           (message) => message.hasAttachments,
         )) {
           final message = await api.message(summary.id);
           for (final attachment in message.attachments) {
+            if (attachment.size <= 2) continue;
             final destination = File('${output.path}/attachment.bin');
             await api.downloadAttachment(
               summary.id,
@@ -119,6 +124,9 @@ void main() {
             expect(await destination.length(), attachment.size);
             expect(attachment.size, greaterThan(0));
             await destination.delete();
+            sampledMessage = summary.id;
+            sampledAttachment = attachment.id;
+            sampledSize = attachment.size;
             downloaded = true;
             break;
           }
@@ -149,10 +157,21 @@ void main() {
           ),
         );
 
+        await checkBichonTransportFaults(
+          server: server,
+          trust: trust,
+          own: own,
+          messageId: sampledMessage,
+          attachmentId: sampledAttachment,
+          attachmentSize: sampledSize,
+          directory: output,
+        );
+
         // Written only after every assertion; skipped/failed tests have no receipt.
         await receipt.writeAsString(
           jsonEncode({
-            'schema_version': 1,
+            'schema_version': 2,
+            'fault_checks': bichonFaultChecks,
             'checks': [
               'accounts',
               'folders',

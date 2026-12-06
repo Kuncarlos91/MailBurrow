@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** both disposable Bichon phases now require 13 separate injected HTTPS transport fault cases, including malformed/oversized/truncated replies, timeout and cancellation checks, connection shutdown and partial-file cleanup. Workflow logs include the validated candidate/control mode. These client checks preserve production timeouts and do not promote native-server or full compatibility claims.
+
 - **Development tools:** an owner-only manual public Linux workflow runs the fixed fictional Bichon comparison or baseline control with source guards, filtered child credentials, scoped cancellation cleanup and bounded summaries. It adds no schedule, signing access, artifact upload or supported-version promotion.
 
 - **Development tools:** the isolated Bichon recipe can compare the pinned 2.4.2 baseline with reviewed 2.4.6 using the same fixtures and development adapter. It refuses changed test inputs and distinguishes baseline, candidate-execution and infrastructure failures. Sampled checks do not promote supported versions or verify in-place migrations.
