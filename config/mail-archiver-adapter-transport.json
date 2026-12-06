@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "image": "curlimages/curl@sha256:3b8fde20978e330b401837f24b871ebe2c8d14ff7f07b87990bcd832588a1a75",
+  "image_config": "sha256:08dd5420892159260217f973364bd3df88e44ef92df38aa7b489ff2c78d3fe77",
+  "platform": "linux/amd64",
+  "version": "8.23.0",
+  "uid": 100,
+  "gid": 101,
+  "source": "https://github.com/curl/curl-container"
+}
