@@ -175,6 +175,7 @@ class HostedTests(unittest.TestCase):
             raw = json.dumps(host.expected_result(recipe.config(), mode)).encode()
             rc, output = self.exercise(raw)
             self.assertEqual(rc, 0)
+            self.assertIn('Bichon mode: ' + mode, output)
             self.assertEqual('--candidate' in self.child_args, mode == '2.4.6')
             summary = (self.root / 'summary').read_text()
             self.assertIn('nine sampled groups', summary); self.assertIn('**untested**', summary)
@@ -182,21 +183,24 @@ class HostedTests(unittest.TestCase):
 
     def test_missing_skipped_extra_or_changed_receipts_fail_without_raw_output(self):
         correct = host.expected_result(recipe.config(), '2.4.6')
-        for change in ('extra', 'check', 'digest', 'cleanup', 'phase', 'boolean'):
+        for change in ('extra', 'check', 'fault', 'digest', 'cleanup', 'phase', 'boolean'):
             value = copy.deepcopy(correct)
             if change == 'extra': value['fixture-secret'] = 'fixture-sensitive-value'
             elif change == 'check': value['phases']['candidate']['checks'].pop()
+            elif change == 'fault': value['phases']['candidate']['fault_checks'].pop()
             elif change == 'digest': value['inputs']['fixture_digest'] = 'sha256:' + '0' * 64
             elif change == 'cleanup': value['cleanup'] = 'failed'
             elif change == 'phase': del value['phases']['candidate']
             else: value['candidate_version_tested'] = 1
             rc, output = self.exercise(json.dumps(value).encode())
-            self.assertEqual(rc, 1); self.assertNotIn('fixture-sensitive', output + (self.root / 'summary').read_text())
+            self.assertEqual(rc, 1); self.assertIn('Bichon mode: 2.4.6', output)
+            self.assertNotIn('fixture-sensitive', output + (self.root / 'summary').read_text())
 
     def test_nonzero_child_output_is_discarded_even_if_shaped_like_success(self):
         for raw in (b'fixture-sensitive-value', json.dumps(host.expected_result(recipe.config(), '2.4.6')).encode()):
             rc, output = self.exercise(raw, status=1)
-            self.assertEqual(rc, 1); self.assertNotIn('fixture-sensitive', output + (self.root / 'summary').read_text())
+            self.assertEqual(rc, 1); self.assertIn('Bichon mode: 2.4.6', output)
+            self.assertNotIn('fixture-sensitive', output + (self.root / 'summary').read_text())
 
     def test_timeout_and_interrupt_still_cleanup_and_cannot_publish_pass(self):
         for error in (recipe.RecipeError('command_unavailable_or_timed_out'), KeyboardInterrupt()):
