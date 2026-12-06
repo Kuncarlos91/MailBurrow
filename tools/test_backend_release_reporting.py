@@ -335,6 +335,8 @@ class ReportingPolicyTests(unittest.TestCase):
             (path/workflow.WORKFLOW_NAME).write_text(json.dumps(workflow.expected_workflow()))
             (path/monitor.WORKFLOW_NAME).write_text(json.dumps(monitor.expected_workflow()))
             (path/incident_workflow.WORKFLOW_NAME).write_text(json.dumps(incident_workflow.expected_workflow()))
+            from compatibility import bichon_workflow
+            (path/bichon_workflow.WORKFLOW_NAME).write_text(json.dumps(bichon_workflow.expected_workflow()))
             for kind in ("preview_write","combined_write","default_publish","schedule","runner","command","upload"):
                 policy=report_workflow.expected_workflow()
                 if kind=="preview_write":policy["jobs"]["preview"]["permissions"]["contents"]="write"

@@ -56,12 +56,13 @@ def expected_workflow():
 
 def check_policy(root=metadata.ROOT):
     if __package__:
-        from . import incident_workflow, monitor, report_workflow
+        from . import bichon_workflow, incident_workflow, monitor, report_workflow
     else:
-        from compatibility import incident_workflow, monitor, report_workflow
+        from compatibility import bichon_workflow, incident_workflow, monitor, report_workflow
     directory = Path(root) / ".github/workflows"
     files = list(directory.glob("backend-compatibility-*"))
     expected = {WORKFLOW_NAME: expected_workflow(), report_workflow.WORKFLOW_NAME: report_workflow.expected_workflow(), monitor.WORKFLOW_NAME: monitor.expected_workflow(), incident_workflow.WORKFLOW_NAME: incident_workflow.expected_workflow()}
+    expected[bichon_workflow.WORKFLOW_NAME] = bichon_workflow.expected_workflow()
     metadata.require({path.name for path in files} == set(expected), "Unreviewed compatibility workflow")
     # Canonical comparison refuses type coercions, extra fields and unreviewed
     # commands, permissions, storage, secrets, triggers or runner changes.
@@ -70,7 +71,7 @@ def check_policy(root=metadata.ROOT):
         metadata.require(discover.digest(actual) == discover.digest(policy), "Compatibility workflow policy changed")
 
 
-def authorize(environment, event):
+def authorize_context(environment, event):
     metadata.require(all(environment.get(key) == value for key, value in CONTEXT.items()), "Untrusted discovery workflow context")
     metadata.require(isinstance(event, dict), "Invalid workflow event")
     repository = event.get("repository")
@@ -80,13 +81,17 @@ def authorize(environment, event):
     owner = repository.get("owner")
     metadata.require(isinstance(owner, dict) and type(owner.get("id")) is int and str(owner["id"]) == OWNER_ID, "Wrong repository owner")
     metadata.require(type(sender.get("id")) is int and str(sender["id"]) == OWNER_ID, "Wrong workflow sender")
+    sha = environment.get("GITHUB_SHA", "")
+    metadata.require(isinstance(sha, str) and re.fullmatch(discover.SHA_PATTERN, sha) is not None, "Invalid workflow source SHA")
+
+
+def authorize(environment, event):
+    authorize_context(environment, event)
     inputs = event.get("inputs")
     metadata.require(isinstance(inputs, dict) and "backend" in inputs and set(inputs) <= {"backend", "persist_state"}, "Unexpected workflow inputs")
     backend = inputs["backend"]
     metadata.require(isinstance(backend, str) and backend in {"all", *metadata.BACKENDS}, "Unknown workflow backend")
     persistence_requested(event)
-    sha = environment.get("GITHUB_SHA", "")
-    metadata.require(isinstance(sha, str) and re.fullmatch(discover.SHA_PATTERN, sha) is not None, "Invalid workflow source SHA")
     return backend
 
 
