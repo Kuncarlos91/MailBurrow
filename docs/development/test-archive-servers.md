@@ -8,6 +8,8 @@ The separate [compatibility metadata validator](../testing/backend-compatibility
 
 For an automatically created, isolated Bichon server with actual Dart-adapter checks, use the [disposable baseline/control recipe](../testing/backend-compatibility.md#disposable-bichon-adapter-checks). It accepts no existing server or credentials and is separate from these interactive lab procedures.
 
+For Mail-Archiver, the [isolated bootstrap preflight](../testing/backend-compatibility.md#mail-archiver-isolated-bootstrap-preflight) verifies pinned app/PostgreSQL startup and an empty restricted reader. It uses no existing archive or mail fixtures; populated mail and Dart checks remain separate.
+
 ## Export the demo mail
 
 ```
