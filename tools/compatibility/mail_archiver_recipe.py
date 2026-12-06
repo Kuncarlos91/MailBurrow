@@ -1,4 +1,4 @@
-"""Fresh fictional Mail-Archiver baseline/control checks through the real adapter."""
+"""Fresh fictional Mail-Archiver baseline/control or reviewed candidate checks."""
 from __future__ import annotations
 
 import argparse
@@ -29,13 +29,50 @@ MAX_WIRE = 2 * 1024 * 1024
 TRANSPORT_IMAGE = 'curlimages/curl@sha256:3b8fde20978e330b401837f24b871ebe2c8d14ff7f07b87990bcd832588a1a75'
 PROXY_NAMES = ('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'FTP_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'all_proxy', 'ftp_proxy', 'no_proxy')
 CHECKS = ['accounts', 'folders', 'browse', 'paging', 'search', 'message', 'attachment', 'stats', 'authentication', 'account_isolation', 'tls_verification']
-RECEIPT = {'schema_version': 1, 'checks': CHECKS}
 SCOPE = 'baseline_and_identical_image_adapter_control'
+CANDIDATE_SCOPE = 'baseline_and_reviewed_candidate_adapter_comparison'
+CANDIDATES = {'2611.3': {'version': '2611.3', 'release_id': 459216810, 'prerelease': False,
+                       'source_commit': 'c9c3a9604810949f587472316476a2f38d9da5ee',
+                       'image': 's1t5/mailarchiver@sha256:642fb37f25ef87778a3e69364993c0c8d639079c481560c4398df2fc04641211',
+                       'image_config': 'sha256:e108449f0c09443912ba1394e276e711157cc7cb98c41b16bc4f9e313064e505', 'uid': 1654}}
 CONTEXT = {'reader_token', 'revoked_reader_token', 'own_account', 'other_account', 'own_message', 'own_attachment',
-           'own_attachment_bytes', 'other_message', 'other_attachment', 'server', 'ca_file', 'receipt'}
+           'own_attachment_bytes', 'other_message', 'other_attachment', 'server', 'ca_file', 'receipt', 'server_version'}
 
 
 def require(condition, code): preflight.require(condition, code)
+
+
+def candidates():
+    value = metadata.load_json(metadata.ROOT / 'config/mail-archiver-adapter-candidates.json')
+    expected = {'schema_version': 1, 'backend_id': 'mail-archiver', 'candidates': CANDIDATES}
+    require(contracts.digest(value) == contracts.digest(expected), 'adapter_candidate_identity_refused')
+    return value
+
+
+def version_settings(baseline, version):
+    require(contracts.digest(baseline) == contracts.digest(preflight.config()), 'adapter_profile_refused')
+    reviewed = candidates()['candidates']
+    require(version == baseline['version'] or version in reviewed, 'adapter_candidate_identity_refused')
+    if version == baseline['version']: return baseline
+    selected = reviewed[version]
+    return {**baseline, 'version': version, 'source_commit': selected['source_commit'], 'scope': CANDIDATE_SCOPE,
+            'app': {key: selected[key] for key in ('image', 'image_config', 'uid')}}
+
+
+def validate_settings(settings):
+    baseline = preflight.config()
+    require(any(contracts.digest(settings) == contracts.digest(version_settings(baseline, version))
+                for version in (baseline['version'], *CANDIDATES)), 'adapter_profile_refused')
+
+
+def receipt(version):
+    require(version in ('2611.2', *CANDIDATES), 'adapter_profile_refused')
+    return {'schema_version': 2, 'server_version': version, 'checks': CHECKS}
+
+
+def phase_receipt(settings):
+    return {'status': 'adapter_checks_passed', 'server_version': settings['version'], 'checks': CHECKS,
+            'fixture_accounts': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
 
 
 def transport_config():
@@ -47,7 +84,15 @@ def transport_config():
 
 
 def prepare_images(docker, settings):
-    preflight.images(docker, settings)
+    validate_settings(settings)
+    preflight.images(docker, preflight.config())
+    if settings['version'] != '2611.2':
+        identity = settings['app']
+        docker.call('pull', '--platform', settings['platform'], identity['image'], timeout=180)
+        value = docker.inspect('image', identity['image'])
+        require(value['Os'] == 'linux' and value['Architecture'] == 'amd64' and value['Id'] == identity['image_config'] and
+                value['Config'].get('Labels', {}).get('org.opencontainers.image.revision') == settings['source_commit'] and
+                value['Config'].get('Labels', {}).get('org.opencontainers.image.source') == 'https://github.com/s1t5/mail-archiver', 'adapter_candidate_identity_refused')
     transport = transport_config()
     docker.call('pull', '--platform', 'linux/amd64', TRANSPORT_IMAGE, timeout=180)
     image = docker.inspect('image', TRANSPORT_IMAGE)
@@ -57,13 +102,19 @@ def prepare_images(docker, settings):
 
 class AdapterSandbox(preflight.Sandbox):
     def __init__(self, docker, settings):
-        super().__init__(docker, settings)
+        validate_settings(settings)
+        # The empty preflight stays baseline-only. Its initializer allocates only
+        # ownership names; select an exact reviewed profile before provisioning.
+        super().__init__(docker, preflight.config())
+        self.settings = settings
         self.transport = transport_config()
         self.transport_name = 'mailburrow-ma-' + self.nonce + '-transport'
         self.transport_started = False
 
     def create(self, role, network, environment, mounts, command=()):
         # Override Docker client proxy defaults before any untrusted process starts.
+        if role == 'app':
+            environment = {**environment, 'Metrics__Enabled': 'false', 'RawMessages__FileSystem__OrphanCleanupEnabled': 'false'}
         return super().create(role, network, {**environment, **{name: '' for name in PROXY_NAMES}}, mounts, command)
 
     def start(self):
@@ -187,7 +238,7 @@ def tls_bridge(api, directory, tokens):
 
 def seed(sandbox, value):
     credentials = {role: 'ma_' + secrets.token_urlsafe(32) for role in ('reader', 'other', 'revoked')}
-    counts = metadata.decode_json(sandbox.sql(fixtures.seed_sql(value, credentials)))
+    counts = metadata.decode_json(sandbox.sql(fixtures.seed_sql(value, credentials, version=sandbox.settings['version'])))
     require(contracts.digest(counts) == contracts.digest({'accounts': 2, 'messages': 60, 'attachments': 9, 'memberships': 2, 'keys': 3}), 'adapter_fixture_readiness_refused')
     api = Api(sandbox)
     for role, account, count, attachment_count in (('reader', '1', 40, 6), ('other', '2', 20, 3), ('revoked', '1', 40, 6)):
@@ -212,14 +263,16 @@ def seed(sandbox, value):
     digest = hashlib.sha256(credentials['revoked'].encode()).hexdigest()
     require(sandbox.sql('UPDATE mail_archiver."ApiKeys" SET "RevokedAt"=NOW() WHERE "KeyHash"=\'' + digest + '\' RETURNING "Id";').strip().isdigit(), 'adapter_revocation_refused')
     require(api.raw('GET', '/api/v1/accounts', credentials['revoked'])[0] == 401, 'adapter_revocation_refused')
-    return {'reader_token': credentials['reader'], 'revoked_reader_token': credentials['revoked'], 'own_account': '1', 'other_account': '2',
+    return {'server_version': sandbox.settings['version'], 'reader_token': credentials['reader'], 'revoked_reader_token': credentials['revoked'], 'own_account': '1', 'other_account': '2',
             'own_message': str(own['message_id']), 'own_attachment': str(own['id']), 'own_attachment_bytes': own_content['content'],
             'other_message': str(other['message_id']), 'other_attachment': str(other['id'])}
 
 
-def execution_inputs(settings):
+def execution_inputs(settings, candidate=None):
+    selected = version_settings(settings, candidate if candidate is not None else settings['version'])
     source, _ = consumer.load_contracts()
-    return {'bootstrap': preflight.inputs(settings), 'transport': contracts.digest(transport_config()), 'fixture': contracts.digest(fixtures.data()),
+    return {'bootstrap': preflight.inputs(settings), 'selected_profile': contracts.digest(selected), 'candidates': contracts.digest(candidates()),
+            'transport': contracts.digest(transport_config()), 'fixture': contracts.digest(fixtures.data()),
             'adapter_sources': contracts.digest(source['adapter_sources']),
             'code': contracts.digest({name: contracts.byte_digest(path.read_bytes()) for name, path in
                                      {'recipe': Path(__file__), 'fixtures': Path(fixtures.__file__),
@@ -239,39 +292,46 @@ def phase(docker, flutter, settings):
                 path = directory / 'context.json'; path.write_text(json.dumps(context)); path.chmod(0o600)
                 environment = runtime.adapter_environment(); environment['MAILBURROW_MA_CONTEXT'] = str(path)
                 runtime.execute([flutter, 'test', '--no-pub', 'test/integration/backends/mail_archiver_live_test.dart'], timeout=240, env=environment, cwd=metadata.ROOT)
-                require(contracts.digest(metadata.load_json(directory / 'receipt.json')) == contracts.digest(RECEIPT), 'adapter_receipt_missing_or_invalid')
-        return {'status': 'adapter_checks_passed', 'checks': CHECKS, 'fixture_accounts': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
+                require(contracts.digest(metadata.load_json(directory / 'receipt.json')) == contracts.digest(receipt(settings['version'])), 'adapter_receipt_missing_or_invalid')
+        return phase_receipt(settings)
     finally: sandbox.cleanup()
 
 
-def run(flutter, settings):
-    inputs = execution_inputs(settings); docker = runtime.Docker(); prepare_images(docker, settings)
+def run(flutter, settings, candidate=None):
+    inputs = execution_inputs(settings, candidate); docker = runtime.Docker()
+    selected = version_settings(settings, candidate if candidate is not None else settings['version'])
+    profiles = {'baseline': settings, 'candidate' if candidate is not None else 'identical_image_control': selected}
+    for profile in profiles.values(): prepare_images(docker, profile)
     phases = {}
-    for name in ('baseline', 'identical_image_control'):
+    for name, profile in profiles.items():
         stage = 'inputs'
         try:
-            require(execution_inputs(settings) == inputs, 'adapter_inputs_changed')
-            stage = 'execution'; value = phase(docker, flutter, settings)
-            require(contracts.digest(value) == contracts.digest({'status': 'adapter_checks_passed', 'checks': CHECKS, 'fixture_accounts': 2, 'fixture_messages': 60, 'fixture_attachments': 9}), 'adapter_receipt_missing_or_invalid')
-            stage = 'inputs'; require(execution_inputs(settings) == inputs, 'adapter_inputs_changed')
+            require(execution_inputs(settings, candidate) == inputs, 'adapter_inputs_changed')
+            stage = 'execution'; value = phase(docker, flutter, profile)
+            require(contracts.digest(value) == contracts.digest(phase_receipt(profile)), 'adapter_receipt_missing_or_invalid')
+            stage = 'inputs'; require(execution_inputs(settings, candidate) == inputs, 'adapter_inputs_changed')
             phases[name] = value
         except (runtime.RecipeError, ValueError, OSError, TypeError, KeyError, StopIteration, http.client.HTTPException):
             raise runtime.RunFailure('mail_archiver_adapter_failed', name, stage, 'baseline' in phases) from None
-    return {'schema_version': 1, 'backend_id': 'mail-archiver', 'scope': SCOPE, 'version': settings['version'],
-            'inputs': inputs, 'phases': phases, 'cleanup': 'completed', 'compatibility': 'untested', 'candidate_version_tested': False}
+    return {'schema_version': 2, 'backend_id': 'mail-archiver', 'scope': CANDIDATE_SCOPE if candidate is not None else SCOPE, 'version': settings['version'],
+            'candidate_version': candidate, 'inputs': inputs, 'phases': phases, 'cleanup': 'completed',
+            'compatibility': 'untested', 'candidate_version_tested': candidate is not None}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__); parser.add_argument('--run', action='store_true'); parser.add_argument('--flutter', default='flutter')
+    parser.add_argument('--candidate', choices=tuple(CANDIDATES))
     args = parser.parse_args(argv); previous = {}
     try:
         settings = preflight.config()
+        version_settings(settings, args.candidate if args.candidate is not None else settings['version'])
         if not args.run:
-            print(json.dumps({'scope': SCOPE, 'status': 'not_executed', 'compatibility': 'untested'})); return 0
+            print(json.dumps({'scope': CANDIDATE_SCOPE if args.candidate is not None else SCOPE, 'candidate_version': args.candidate,
+                              'candidate_version_tested': False, 'status': 'not_executed', 'compatibility': 'untested'})); return 0
         flutter = shutil.which(args.flutter); require(flutter is not None, 'flutter_unavailable')
         def interrupted(signum, frame): raise runtime.RecipeError('interrupted')
         for signum in (signal.SIGTERM, signal.SIGINT): previous[signum] = signal.signal(signum, interrupted)
-        print(json.dumps(run(flutter, settings), sort_keys=True)); return 0
+        print(json.dumps(run(flutter, settings, args.candidate), sort_keys=True)); return 0
     except (runtime.RecipeError, ValueError, OSError, TypeError, KeyError, http.client.HTTPException) as error:
         detail = {'phase': error.phase_name, 'stage': error.stage, 'baseline_passed': error.baseline_passed} if isinstance(error, runtime.RunFailure) else {}
         print(json.dumps({'status': 'infrastructure_failed', 'error': 'mail_archiver_adapter_failed', 'compatibility': 'untested', **detail})); return 1

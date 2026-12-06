@@ -38,7 +38,8 @@ def data():
     return result
 
 
-def seed_sql(value, credentials):
+def seed_sql(value, credentials, *, version='2611.2'):
+    preflight.require(version in ('2611.2', '2611.3'), 'fixture_version_refused')
     preflight.require(preflight.contracts.digest(value) == preflight.contracts.digest(data()) and set(credentials) == {'reader', 'other', 'revoked'}, 'fixture_source_refused')
     preflight.require(len(set(credentials.values())) == 3 and all(isinstance(token, str) and re.fullmatch('[A-Za-z0-9_-]{11,100}', token) for token in credentials.values()), 'fixture_credentials_refused')
     payload = {**value, 'readers': [{'name': 'fixture-reader', 'account_id': 1}, {'name': 'fixture-other-reader', 'account_id': 2}],
@@ -70,8 +71,8 @@ INSERT INTO mail_archiver."AttachmentContents" ("Id","Hash","Content","Size","Cr
 INSERT INTO mail_archiver."EmailAttachments" ("Id","ArchivedEmailId","FileName","ContentType","Size","AttachmentContentId")
  SELECT id,message_id,file_name,content_type,size,content_id
  FROM jsonb_to_recordset((SELECT value->'attachments' FROM fixture_payload)) AS x(id int,message_id int,file_name text,content_type text,size bigint,content_id int);
-INSERT INTO mail_archiver."Users" ("Username","Email","IsAdmin","IsSelfManager","IsActive","CreatedAt","IsTwoFactorEnabled","RequiresApproval")
- SELECT name,name || '@fixtures.example',FALSE,FALSE,TRUE,NOW(),FALSE,FALSE
+INSERT INTO mail_archiver."Users" ("Username","Email","IsAdmin","IsSelfManager","IsActive","CreatedAt","IsTwoFactorEnabled","RequiresApproval"''' + (',"SecurityStamp"' if version == '2611.3' else '') + ''')
+ SELECT name,name || '@fixtures.example',FALSE,FALSE,TRUE,NOW(),FALSE,FALSE''' + (",replace(gen_random_uuid()::text,'-','')" if version == '2611.3' else '') + '''
  FROM jsonb_to_recordset((SELECT value->'readers' FROM fixture_payload)) AS x(name text,account_id int);
 INSERT INTO mail_archiver."UserMailAccounts" ("UserId","MailAccountId")
  SELECT u."Id",x.account_id FROM jsonb_to_recordset((SELECT value->'readers' FROM fixture_payload)) AS x(name text,account_id int)
