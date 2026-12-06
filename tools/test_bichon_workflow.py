@@ -183,7 +183,7 @@ class HostedTests(unittest.TestCase):
 
     def test_missing_skipped_extra_or_changed_receipts_fail_without_raw_output(self):
         correct = host.expected_result(recipe.config(), '2.4.6')
-        for change in ('extra', 'check', 'fault', 'authorization', 'digest', 'cleanup', 'phase', 'boolean'):
+        for change in ('extra', 'check', 'fault', 'authorization', 'digest', 'cleanup', 'phase', 'boolean', 'schema_missing', 'schema_digest', 'schema_gap', 'schema_report', 'schema_inputs'):
             value = copy.deepcopy(correct)
             if change == 'extra': value['fixture-secret'] = 'fixture-sensitive-value'
             elif change == 'check': value['phases']['candidate']['checks'].pop()
@@ -192,6 +192,11 @@ class HostedTests(unittest.TestCase):
             elif change == 'digest': value['inputs']['fixture_digest'] = 'sha256:' + '0' * 64
             elif change == 'cleanup': value['cleanup'] = 'failed'
             elif change == 'phase': del value['phases']['candidate']
+            elif change == 'schema_missing': del value['phases']['candidate']['contract']
+            elif change == 'schema_digest': value['phases']['candidate']['contract']['input_digest'] = 'sha256:' + '0' * 64
+            elif change == 'schema_gap': value['phases']['candidate']['contract']['coverage_status'] = 'no_structural_change'
+            elif change == 'schema_report': value['contract_comparison']['findings'].pop()
+            elif change == 'schema_inputs': value['inputs']['contract_sources_digest'] = 'sha256:' + '0' * 64
             else: value['candidate_version_tested'] = 1
             rc, output = self.exercise(json.dumps(value).encode())
             self.assertEqual(rc, 1); self.assertIn('Bichon mode: 2.4.6', output)

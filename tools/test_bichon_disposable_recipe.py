@@ -37,6 +37,10 @@ class FakeDocker:
         return {'Id': 'f' * 64, 'Config': {'Labels': self.labels}, 'HostConfig': {'NetworkMode': self.network, 'PortBindings': None}, 'State': {'Running': self.exists}}
 
 
+def phase_receipt(*args, image=recipe.IMAGE, **kwargs):
+    return {'checks': recipe.CHECKS, 'fault_checks': recipe.bichon_faults.CHECKS, 'authorization_checks': recipe.bichon_authorization.CHECKS, 'contract': recipe.bichon_contracts.expected(image), 'status': 'adapter_checks_passed'}
+
+
 class RecipeTests(unittest.TestCase):
     def test_default_cli_is_preview_without_execution(self):
         output = io.StringIO()
@@ -152,7 +156,7 @@ class RecipeTests(unittest.TestCase):
 
     def test_same_image_control_is_never_a_new_candidate_compatibility_result(self):
         docker = FakeDocker()
-        with patch.object(recipe, 'Docker', return_value=docker), patch.object(recipe, 'phase', return_value={'checks': recipe.CHECKS, 'fault_checks': recipe.bichon_faults.CHECKS, 'authorization_checks': recipe.bichon_authorization.CHECKS, 'status': 'adapter_checks_passed'}) as phase:
+        with patch.object(recipe, 'Docker', return_value=docker), patch.object(recipe, 'phase', side_effect=phase_receipt) as phase:
             value = recipe.run('flutter', recipe.config())
         self.assertEqual(phase.call_count, 2)
         self.assertEqual(value['compatibility'], 'untested')
@@ -185,7 +189,7 @@ class RecipeTests(unittest.TestCase):
         sandbox.cleanup(); self.assertFalse(docker.exists)
 
     def test_candidate_pass_identifies_both_versions_but_cannot_promote_support(self):
-        with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', return_value={'checks': recipe.CHECKS, 'fault_checks': recipe.bichon_faults.CHECKS, 'authorization_checks': recipe.bichon_authorization.CHECKS, 'status': 'adapter_checks_passed'}) as phase:
+        with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', side_effect=phase_receipt) as phase:
             value = recipe.run('flutter', recipe.config(), candidate='2.4.6')
         self.assertEqual(value['phases']['baseline']['version'], '2.4.2')
         self.assertEqual(value['phases']['candidate']['version'], '2.4.6')
@@ -206,7 +210,7 @@ class RecipeTests(unittest.TestCase):
 
     def test_candidate_execution_failure_requires_review_instead_of_infrastructure_blame(self):
         for code in ('command_failed', 'readiness_timed_out', 'bootstrap_http_403', 'adapter_receipt_missing_or_invalid'):
-            with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', side_effect=[{'status': 'adapter_checks_passed'}, recipe.RecipeError(code)]), self.assertRaises(recipe.RunFailure) as error:
+            with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', side_effect=[phase_receipt(), recipe.RecipeError(code)]), self.assertRaises(recipe.RunFailure) as error:
                 recipe.run('flutter', recipe.config(), candidate='2.4.6')
             self.assertTrue(error.exception.baseline_passed)
             self.assertEqual(error.exception.status, 'review_required')
@@ -217,7 +221,7 @@ class RecipeTests(unittest.TestCase):
             def call(self, *args, **kwargs):
                 if args[:1] == ('pull',) and recipe.CANDIDATES['2.4.6']['image'] in args: raise recipe.RecipeError('command_failed')
                 return super().call(*args, **kwargs)
-        with patch.object(recipe, 'Docker', return_value=PullFailure()), patch.object(recipe, 'phase', return_value={'status': 'adapter_checks_passed'}) as phase, self.assertRaises(recipe.RunFailure) as error:
+        with patch.object(recipe, 'Docker', return_value=PullFailure()), patch.object(recipe, 'phase', side_effect=phase_receipt) as phase, self.assertRaises(recipe.RunFailure) as error:
             recipe.run('flutter', recipe.config(), candidate='2.4.6')
         self.assertEqual(phase.call_count, 1)
         self.assertEqual(error.exception.stage, 'image')
@@ -230,7 +234,7 @@ class RecipeTests(unittest.TestCase):
                 value = super().inspect(kind, name)
                 if kind == 'image': value['Config']['Labels']['version'] = '2.4.2'
                 return value
-        with patch.object(recipe, 'Docker', return_value=WrongLabel()), patch.object(recipe, 'phase', return_value={'status': 'adapter_checks_passed'}) as phase, self.assertRaises(recipe.RunFailure) as error:
+        with patch.object(recipe, 'Docker', return_value=WrongLabel()), patch.object(recipe, 'phase', side_effect=phase_receipt) as phase, self.assertRaises(recipe.RunFailure) as error:
             recipe.run('flutter', recipe.config(), candidate='2.4.6')
         self.assertEqual(phase.call_count, 1)
         self.assertEqual(error.exception.code, 'image_identity_refused')
@@ -238,14 +242,14 @@ class RecipeTests(unittest.TestCase):
 
     def test_interruption_and_cleanup_failure_cannot_be_reported_as_candidate_regression(self):
         for code in ('interrupted', 'cleanup_failed', 'child_cleanup_failed'):
-            with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', side_effect=[{'status': 'adapter_checks_passed'}, recipe.RecipeError(code)]), self.assertRaises(recipe.RunFailure) as error:
+            with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', side_effect=[phase_receipt(), recipe.RecipeError(code)]), self.assertRaises(recipe.RunFailure) as error:
                 recipe.run('flutter', recipe.config(), candidate='2.4.6')
             self.assertEqual(error.exception.status, 'infrastructure_failed')
 
     def test_input_drift_between_phases_refuses_comparison(self):
         original = {'fixture_digest': 'sha256:' + 'a' * 64}
         changed = {'fixture_digest': 'sha256:' + 'b' * 64}
-        with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', return_value={'status': 'adapter_checks_passed'}) as phase, patch.object(recipe, 'execution_inputs', side_effect=[original, original, original, changed]), self.assertRaises(recipe.RunFailure) as error:
+        with patch.object(recipe, 'Docker', return_value=FakeDocker()), patch.object(recipe, 'phase', side_effect=phase_receipt) as phase, patch.object(recipe, 'execution_inputs', side_effect=[original, original, original, changed]), self.assertRaises(recipe.RunFailure) as error:
             recipe.run('flutter', recipe.config(), candidate='2.4.6')
         self.assertEqual(phase.call_count, 1)
         self.assertEqual(error.exception.code, 'execution_inputs_changed')
@@ -317,7 +321,7 @@ class RecipeTests(unittest.TestCase):
         def proxy(api, directory, **kwargs): yield 'https://127.0.0.1:1', directory / 'ca.pem'
         for receipt in (None, {'schema_version': True, 'checks': recipe.CHECKS}, {'schema_version': 1, 'checks': recipe.CHECKS[:-1]}):
             docker = FakeDocker()
-            with patch.object(recipe, 'bootstrap', return_value={'reader_token': 'fixture-reader', 'revoked_reader_token': 'fixture-revoked', 'own_account': '1', 'other_account': '2', 'other_message': '2:fixture'}), patch.object(recipe, 'tls_proxy', proxy), patch.object(recipe, 'execute', return_value=b''):
+            with patch.object(recipe, 'bootstrap', return_value={'reader_token': 'fixture-reader', 'revoked_reader_token': 'fixture-revoked', 'own_account': '1', 'other_account': '2', 'other_message': '2:fixture'}), patch.object(recipe, 'capture_contract', return_value=recipe.bichon_contracts.expected(recipe.IMAGE)), patch.object(recipe, 'tls_proxy', proxy), patch.object(recipe, 'execute', return_value=b''):
                 if receipt is None:
                     with self.assertRaises(OSError): recipe.phase(docker, 'flutter', settings)
                 else:
