@@ -26,7 +26,7 @@ def context():
 
 
 def phase_receipt():
-    return {'status': 'adapter_checks_passed', 'server_version': '2611.2', 'checks': recipe.CHECKS, 'fixture_accounts': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
+    return {'status': 'adapter_checks_passed', 'server_version': '2611.2', 'checks': recipe.CHECKS, 'fault_checks': recipe.mail_archiver_faults.CHECKS, 'fixture_accounts': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
 
 
 class Sandbox:
@@ -322,7 +322,7 @@ class RecipeTests(unittest.TestCase):
     def exercise_phase(self, receipt, *, failure=None, extra_context=False):
         sandbox = Sandbox(); captured = {}
         @contextlib.contextmanager
-        def bridge(api, directory, tokens):
+        def bridge(api, directory, tokens, **kwargs):
             captured['directory'] = directory
             yield 'https://127.0.0.1:9443', directory / 'ca.pem'
         def execute(args, **options):
@@ -333,7 +333,7 @@ class RecipeTests(unittest.TestCase):
         value = context()
         if extra_context: value['other_token'] = 'fixture-control-reader'
         try:
-            with patch.object(recipe, 'AdapterSandbox', return_value=sandbox), patch.object(recipe, 'seed', return_value=value), patch.object(recipe, 'tls_bridge', bridge), patch.object(recipe.runtime, 'execute', side_effect=execute):
+            with patch.object(recipe, 'AdapterSandbox', return_value=sandbox), patch.object(recipe, 'seed', return_value=value), patch.object(recipe, 'tls_bridge', bridge), patch.object(recipe.runtime, 'execute', side_effect=execute), patch.object(recipe.mail_archiver_faults.Faults, 'verify'):
                 result = recipe.phase(None, 'fixture-flutter', recipe.preflight.config())
             return result, captured
         finally:
@@ -348,7 +348,7 @@ class RecipeTests(unittest.TestCase):
         self.assertNotIn('fixture-control-reader', json.dumps(captured['context']))
 
     def test_missing_skipped_changed_receipts_or_interruption_cannot_pass_and_cleanup_runs(self):
-        for value in (None, {'schema_version': True, 'server_version': '2611.2', 'checks': recipe.CHECKS}, {**recipe.receipt('2611.2'), 'checks': recipe.CHECKS[:-1]}, recipe.receipt('2611.3')):
+        for value in (None, {**recipe.receipt('2611.2'), 'schema_version': True}, {**recipe.receipt('2611.2'), 'checks': recipe.CHECKS[:-1]}, recipe.receipt('2611.3')):
             with self.assertRaises((OSError, recipe.runtime.RecipeError)): self.exercise_phase(value)
         for error in (recipe.runtime.RecipeError('command_failed'), KeyboardInterrupt()):
             with self.assertRaises(type(error)): self.exercise_phase(None, failure=error)
@@ -383,6 +383,6 @@ class RecipeTests(unittest.TestCase):
 
     def test_fixture_and_harness_drift_changes_shared_input_fingerprint(self):
         settings = recipe.preflight.config(); before = recipe.execution_inputs(settings); read = Path.read_bytes
-        for changed in ('mail_archiver_recipe.py', 'mail_archiver_fixtures.py', 'mail_archiver_live_test.dart'):
+        for changed in ('mail_archiver_recipe.py', 'mail_archiver_fixtures.py', 'mail_archiver_live_test.dart', 'mail_archiver_faults.py', 'mail_archiver_fault_checks.dart'):
             with patch.object(Path, 'read_bytes', lambda path: read(path) + b'\n// fixture-change\n' if path.name == changed else read(path)):
                 self.assertNotEqual(recipe.execution_inputs(settings), before)

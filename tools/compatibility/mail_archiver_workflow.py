@@ -178,7 +178,7 @@ def expected_result(settings, mode):
     selected = recipe.version_settings(settings, candidate or settings['version'])
     phases = {'baseline': recipe.phase_receipt(settings),
               'candidate' if candidate else 'identical_image_control': recipe.phase_receipt(selected)}
-    return {'schema_version': 2, 'backend_id': 'mail-archiver',
+    return {'schema_version': 3, 'backend_id': 'mail-archiver',
             'scope': recipe.CANDIDATE_SCOPE if candidate else recipe.SCOPE, 'version': settings['version'],
             'candidate_version': candidate, 'inputs': recipe.execution_inputs(settings, candidate), 'phases': phases,
             'cleanup': 'completed', 'compatibility': 'untested', 'candidate_version_tested': candidate is not None}
@@ -189,7 +189,7 @@ def write_summary(environment, mode, passed):
     # Raw child output, including failure reports, never reaches logs or summaries.
     summary = ('## Mail-Archiver sampled adapter checks\n\n'
                f'Source: `{environment["GITHUB_SHA"]}`. Mode: `{mode}`.\n\n'
-               + ('Both fresh phases passed eleven sampled groups each, with version-bound receipts and 2 fictional accounts, 60 messages and 9 attachments per phase.\n\n' if passed else
+               + ('Both fresh phases passed eleven sampled groups and fourteen injected transport faults each, with version-bound receipts and 2 fictional accounts, 60 messages and 9 attachments per phase.\n\n' if passed else
                   'Execution or receipt validation failed; compatibility remains unknown.\n\n')
                + 'Owned container and temporary-data cleanup verified. Compatibility: **untested**.\n\n'
                'Development adapter only. Complete contracts/native transport, released-adapter/device and in-place migration coverage remain unverified.\n')
@@ -232,7 +232,7 @@ def run(environment):
     finally:
         cleanup(environment)
     write_summary(environment, mode, passed)
-    print(f'Mail-Archiver mode: {mode}. ' + ('Sampled checks and version-bound receipts verified; compatibility remains untested.' if passed else 'Sampled execution or receipt failed; inspect the fixed recipe locally.'))
+    print(f'Mail-Archiver mode: {mode}. ' + ('Sampled checks, injected faults and version-bound receipts verified; compatibility remains untested.' if passed else 'Sampled execution or receipt failed; inspect the fixed recipe locally.'))
     return 0 if passed else 1
 
 
