@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** a manual owner/main-only Mail-Archiver comparison workflow runs the reviewed fictional recipe on standard public Linux with read-only permissions, pinned uncached setup, exact receipts and independent cleanup for all three containers. It adds no automatic runs, secrets, artifacts or support promotion.
+
 - **Development tools:** the populated Mail-Archiver recipe can explicitly compare fresh pinned 2611.2 and 2611.3 servers. Version-specific security-stamp fixtures and schema-2 receipts prevent baseline results from satisfying the candidate phase; sampled checks keep compatibility untested and do not widen released support.
 
 - **Development tools:** a populated Mail-Archiver baseline/control recipe now exercises the real Dart adapter with two restricted fictional accounts, 60 messages and nine attachments. Verified loopback HTTPS, byte-exact downloads, positive/foreign-access controls, input-bound receipts and owned cleanup retain `compatibility: untested`; different-version/native transport coverage remains separate.
