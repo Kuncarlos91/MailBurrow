@@ -135,7 +135,7 @@ class FaultTests(unittest.TestCase):
             def execute(args, **kwargs):
                 path = Path(kwargs['env']['MAILBURROW_DISPOSABLE_CONTEXT'])
                 context = json.loads(path.read_text()); Path(context['receipt']).write_text(json.dumps(value))
-            with patch.object(recipe, 'bootstrap', return_value={'reader_token': 'fixture-reader', 'revoked_reader_token': 'fixture-revoked', 'own_account': '1', 'other_account': '2', 'other_message': '2:fixture'}), patch.object(recipe, 'tls_proxy', side_effect=proxy), patch.object(recipe, 'execute', side_effect=execute), self.assertRaises((recipe.RecipeError, ValueError)):
+            with patch.object(recipe, 'bootstrap', return_value={'reader_token': 'fixture-reader', 'revoked_reader_token': 'fixture-revoked', 'own_account': '1', 'other_account': '2', 'other_message': '2:fixture'}), patch.object(recipe, 'capture_contract', return_value=recipe.bichon_contracts.expected(recipe.IMAGE)), patch.object(recipe, 'tls_proxy', side_effect=proxy), patch.object(recipe, 'execute', side_effect=execute), self.assertRaises((recipe.RecipeError, ValueError)):
                 recipe.phase(docker, 'flutter', recipe.config())
             self.assertFalse(docker.exists)
 

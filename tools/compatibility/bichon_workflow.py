@@ -162,14 +162,15 @@ def cleanup(environment):
 def expected_result(settings, mode):
     baseline = {key: settings[key] for key in ('version', 'source_commit', 'image', 'password_setup')}
     pair = [('baseline', baseline), ('candidate', settings['candidates'][mode])] if mode != 'baseline-control' else [('baseline', baseline), ('identical_image_control', baseline)]
-    phases = {name: {'checks': recipe.CHECKS, 'fault_checks': recipe.bichon_faults.CHECKS, 'authorization_checks': recipe.bichon_authorization.CHECKS, 'status': 'adapter_checks_passed', **identity,
+    phases = {name: {'checks': recipe.CHECKS, 'fault_checks': recipe.bichon_faults.CHECKS, 'authorization_checks': recipe.bichon_authorization.CHECKS, 'contract': recipe.bichon_contracts.expected(identity['image']), 'status': 'adapter_checks_passed', **identity,
                      'image_config_digest': IMAGE_CONFIGS[identity['image']]} for name, identity in pair}
-    return {'schema_version': 1, 'scope': 'baseline_and_reviewed_candidate' if mode != 'baseline-control' else settings['scope'],
+    return {'schema_version': 2, 'scope': 'baseline_and_reviewed_candidate' if mode != 'baseline-control' else settings['scope'],
             'backend_id': 'bichon', 'version': settings['version'], 'image': recipe.IMAGE,
             'inputs': {**recipe.execution_inputs(settings), 'image_config_digest': IMAGE_CONFIGS[recipe.IMAGE],
                        'upstream_source_reference': settings['source_commit']},
             'compatibility': 'untested', 'candidate_version_tested': mode != 'baseline-control',
-            'cleanup': 'completed', 'phases': phases}
+            'cleanup': 'completed', 'phases': phases,
+            'contract_comparison': recipe.bichon_contracts.comparison(pair[-1][1]['image'])}
 
 
 def write_summary(environment, mode, passed):
@@ -179,6 +180,8 @@ def write_summary(environment, mode, passed):
                f'Source: `{environment["GITHUB_SHA"]}`. Mode: `{mode}`.\n\n'
                + ('Both fresh phases passed nine sampled groups and thirteen injected transport fault cases and five authorization controls each.\n\n' if passed else
                   'Execution or receipt validation failed; compatibility remains unknown.\n\n')
+               + ('Generated schemas matched both reviewed image pins; seven operation IDs were compared. '
+                  'Structural result: **review_required**, including undocumented authentication and account-schema compositions.\n\n' if passed else '')
                + 'Owned container and temporary-data cleanup verified. Compatibility: **untested**.\n\n'
                'Development adapter only. Complete transport, released-adapter/device and in-place migration coverage remain unverified.\n')
     recipe.require(len(summary.encode()) <= 4096, 'summary_limit')
@@ -220,7 +223,7 @@ def run(environment):
     finally:
         cleanup(environment)
     write_summary(environment, mode, passed)
-    print(f'Bichon mode: {mode}. ' + ('Sampled checks, injected faults and authorization controls passed; compatibility remains untested.' if passed else 'Sampled execution or receipt failed; inspect the fixed recipe locally.'))
+    print(f'Bichon mode: {mode}. ' + ('Sampled checks, injected faults, authorization controls and schema pins verified; structural review required; compatibility remains untested.' if passed else 'Sampled execution or receipt failed; inspect the fixed recipe locally.'))
     return 0 if passed else 1
 
 

@@ -27,7 +27,7 @@ import uuid
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from compatibility import bichon_authorization, bichon_faults, consumer, contracts, validate as metadata
+from compatibility import bichon_authorization, bichon_contracts, bichon_faults, consumer, contracts, validate as metadata
 from bounded_command import _signal_group
 import export_demo_eml
 
@@ -49,7 +49,8 @@ class RunFailure(RecipeError):
     def __init__(self, code, phase_name, stage, baseline_passed):
         super().__init__(code)
         self.phase_name, self.stage, self.baseline_passed = phase_name, stage, baseline_passed
-        self.status = 'review_required' if phase_name == 'candidate' and stage == 'execution' and code not in ('interrupted', 'cleanup_failed', 'child_cleanup_failed') else 'infrastructure_failed'
+        candidate_signal = stage == 'execution' and code not in ('interrupted', 'cleanup_failed', 'child_cleanup_failed') or stage == 'contract' and code == 'contract_source_drift'
+        self.status = 'review_required' if phase_name == 'candidate' and candidate_signal else 'infrastructure_failed'
 
 
 def require(condition, code):
@@ -325,6 +326,21 @@ def tls_proxy(api, directory, *, faults=None):
     finally: server.shutdown(); server.server_close(); thread.join(timeout=5)
 
 
+def capture_contract(sandbox):
+    # Fixed unauthenticated endpoint only. This does not expand the app read bridge.
+    try:
+        raw = sandbox.docker.call('exec', sandbox.container, 'curl', '--disable', '--silent', '--show-error',
+                                  '--noproxy', '*', '--proto', '=http', '--connect-timeout', '2', '--max-time', '10',
+                                  '--max-filesize', str(metadata.MAX_BYTES), '--max-redirs', '0',
+                                  '--write-out', '\n%{http_code}', 'http://127.0.0.1:15630' + bichon_contracts.ENDPOINT)
+    except RecipeError as error:
+        if error.code in ('interrupted', 'child_cleanup_failed'): raise
+        raise bichon_contracts.CaptureError('contract_capture_failed') from None
+    if len(raw) > metadata.MAX_BYTES + 4: raise bichon_contracts.CaptureError('contract_response_limit')
+    if not raw.endswith(b'\n200'): raise bichon_contracts.CaptureError('contract_capture_failed')
+    return bichon_contracts.verify(raw[:-4], sandbox.image)
+
+
 def phase(docker, flutter, settings, image=IMAGE, password_setup='session'):
     expected_setup = 'session' if image == IMAGE else next((row['password_setup'] for row in CANDIDATES.values() if row['image'] == image), None)
     require(expected_setup == password_setup, 'bootstrap_policy_refused')
@@ -334,6 +350,7 @@ def phase(docker, flutter, settings, image=IMAGE, password_setup='session'):
         api = Api(sandbox)
         context = bootstrap(api, settings['readiness_seconds'], password_setup=password_setup)
         require(set(context) == {'reader_token', 'revoked_reader_token', 'own_account', 'other_account', 'other_message'}, 'adapter_context_refused')
+        contract = capture_contract(sandbox)
         with tempfile.TemporaryDirectory(prefix='mailburrow-disposable-') as tmp:
             directory = Path(tmp)
             faults = bichon_faults.Faults(context['reader_token'])
@@ -347,13 +364,13 @@ def phase(docker, flutter, settings, image=IMAGE, password_setup='session'):
                 receipt = metadata.load_json(directory / 'receipt.json')
                 require(contracts.digest(receipt) == contracts.digest({'schema_version': 3, 'checks': CHECKS, 'fault_checks': bichon_faults.CHECKS, 'revoked_reader_refused': True}), 'adapter_receipt_missing_or_invalid')
                 faults.verify()
-        return {'checks': CHECKS, 'fault_checks': bichon_faults.CHECKS, 'authorization_checks': bichon_authorization.CHECKS, 'status': 'adapter_checks_passed'}
+        return {'checks': CHECKS, 'fault_checks': bichon_faults.CHECKS, 'authorization_checks': bichon_authorization.CHECKS, 'contract': contract, 'status': 'adapter_checks_passed'}
     finally: sandbox.cleanup()
 
 
 def execution_inputs(settings):
     source, _ = consumer.load_contracts()
-    return {'adapter_track': 'development', 'adapter_sources_digest': contracts.digest(source['adapter_sources']), 'fixture_digest': contracts.digest(fixtures()), 'transport_fault_digest': contracts.digest(bichon_faults.CATALOG), 'authorization_fixture_digest': contracts.digest({'probe': contracts.byte_digest(bichon_authorization.denial.probe_eml()), 'checks': bichon_authorization.CHECKS}), 'recipe_digest': contracts.digest({'config': settings, 'code': contracts.byte_digest(Path(__file__).read_bytes()), 'fault_code': contracts.byte_digest(Path(bichon_faults.__file__).read_bytes()), 'authorization_code': {name: contracts.byte_digest(path.read_bytes()) for name, path in {'controls': Path(bichon_authorization.__file__), 'write_denial': ROOT / 'tools/bichon_write_denial.py', 'lab_response': ROOT / 'tools/bichon_lab_check.py'}.items()}}), 'harness_digest': contracts.digest({name: contracts.byte_digest((ROOT / 'test/integration/backends' / name).read_bytes()) for name in ('bichon_live_test.dart', 'bichon_fault_checks.dart')})}
+    return {'adapter_track': 'development', 'adapter_sources_digest': contracts.digest(source['adapter_sources']), 'fixture_digest': contracts.digest(fixtures()), 'contract_sources_digest': bichon_contracts.inputs(), 'transport_fault_digest': contracts.digest(bichon_faults.CATALOG), 'authorization_fixture_digest': contracts.digest({'probe': contracts.byte_digest(bichon_authorization.denial.probe_eml()), 'checks': bichon_authorization.CHECKS}), 'recipe_digest': contracts.digest({'config': settings, 'code': contracts.byte_digest(Path(__file__).read_bytes()), 'fault_code': contracts.byte_digest(Path(bichon_faults.__file__).read_bytes()), 'authorization_code': {name: contracts.byte_digest(path.read_bytes()) for name, path in {'controls': Path(bichon_authorization.__file__), 'write_denial': ROOT / 'tools/bichon_write_denial.py', 'lab_response': ROOT / 'tools/bichon_lab_check.py'}.items()}}), 'harness_digest': contracts.digest({name: contracts.byte_digest((ROOT / 'test/integration/backends' / name).read_bytes()) for name in ('bichon_live_test.dart', 'bichon_fault_checks.dart')})}
 
 
 def run(flutter, settings, candidate=None):
@@ -376,15 +393,18 @@ def run(flutter, settings, candidate=None):
             if name == 'baseline': baseline_image = image
             stage = 'execution'
             result = phase(docker, flutter, settings, image=identity['image'], password_setup=identity['password_setup'])
+            stage = 'contract'
+            require(isinstance(result, dict) and contracts.digest(result.get('contract')) == contracts.digest(bichon_contracts.expected(identity['image'])), 'contract_receipt_missing_or_invalid')
             stage = 'inputs'
             require(execution_inputs(settings) == inputs, 'execution_inputs_changed')
             results[name] = {**result, **identity, 'image_config_digest': image['Id']}
         except (RecipeError, ValueError, KeyError, TypeError, StopIteration, OSError, http.client.HTTPException) as error:
-            code = error.code if isinstance(error, RecipeError) else 'recipe_input_or_server_refused'
+            if isinstance(error, bichon_contracts.CaptureError): stage = 'contract'
+            code = error.code if isinstance(error, (RecipeError, bichon_contracts.CaptureError)) else 'recipe_input_or_server_refused'
             raise RunFailure(code, name, stage, 'baseline' in results) from None
     inputs = {**inputs, 'image_config_digest': baseline_image['Id'], 'upstream_source_reference': settings['source_commit']}
     scope = 'baseline_and_reviewed_candidate' if candidate else settings['scope']
-    return {'schema_version': 1, 'scope': scope, 'backend_id': 'bichon', 'version': settings['version'], 'image': IMAGE, 'inputs': inputs, 'compatibility': 'untested', 'candidate_version_tested': candidate is not None, 'cleanup': 'completed', 'phases': results}
+    return {'schema_version': 2, 'scope': scope, 'backend_id': 'bichon', 'version': settings['version'], 'image': IMAGE, 'inputs': inputs, 'compatibility': 'untested', 'candidate_version_tested': candidate is not None, 'cleanup': 'completed', 'phases': results, 'contract_comparison': bichon_contracts.comparison(identities[-1][1]['image'])}
 
 
 def main(argv=None):
