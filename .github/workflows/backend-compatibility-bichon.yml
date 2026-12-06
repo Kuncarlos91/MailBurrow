@@ -1,0 +1,73 @@
+{
+  "name": "Bichon adapter comparison",
+  "on": {
+    "workflow_dispatch": {
+      "inputs": {
+        "mode": {
+          "description": "Fixed reviewed candidate or identical-image control",
+          "required": true,
+          "type": "choice",
+          "default": "2.4.6",
+          "options": [
+            "2.4.6",
+            "baseline-control"
+          ]
+        }
+      }
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "backend-compatibility-bichon",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "comparison": {
+      "if": "${{ github.event_name == 'workflow_dispatch' && github.repository_id == '1451770492' && github.repository_owner_id == '42720570' && github.actor_id == '42720570' && github.triggering_actor == 'Kuncarlos91' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.repository.private == false }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 25,
+      "permissions": {
+        "contents": "read"
+      },
+      "steps": [
+        {
+          "name": "Check out run source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 1
+          }
+        },
+        {
+          "name": "Validate owner, source and workflow policy",
+          "run": "python3 tools/compatibility/bichon_workflow.py --prepare"
+        },
+        {
+          "name": "Set up Flutter",
+          "uses": "subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2",
+          "with": {
+            "flutter-version": "3.47.8",
+            "channel": "stable",
+            "cache": false
+          }
+        },
+        {
+          "name": "Resolve locked dependencies",
+          "run": "flutter pub get --enforce-lockfile"
+        },
+        {
+          "name": "Run fixed fictional adapter checks",
+          "run": "python3 tools/compatibility/bichon_workflow.py --run"
+        },
+        {
+          "name": "Verify owned resource cleanup",
+          "if": "${{ always() }}",
+          "run": "python3 tools/compatibility/bichon_workflow.py --cleanup"
+        }
+      ]
+    }
+  }
+}

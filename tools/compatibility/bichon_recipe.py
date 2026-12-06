@@ -36,6 +36,7 @@ CONFIG = ROOT / 'config/bichon-disposable-recipe.json'
 IMAGE = 'rustmailer/bichon@sha256:599ed8b5cf67188c0ac33cb10f4280cc1aa2fd3dd4e2fef3ed2ba94ebb5ba2be'
 CANDIDATES = {'2.4.6': {'version': '2.4.6', 'release_id': 463445748, 'password_setup': 'ticket', 'source_commit': '98b3af6b5730cbf816e5e265deb0c97db048e4af', 'image': 'rustmailer/bichon@sha256:72d2d3b3927bc014492467d8afbb4d357215371e99ba07b2db8c452b81b84ec9'}}
 LABEL = 'org.mailburrow.disposable-recipe'
+RUN_LABEL = 'org.mailburrow.disposable-run'
 MAX_RESPONSE = 1024 * 1024
 CHECKS = ['accounts', 'folders', 'paging', 'search', 'message', 'attachment', 'authentication', 'account_isolation', 'tls_verification']
 
@@ -64,7 +65,7 @@ def config():
     return value
 
 
-def execute(args, *, timeout=30, env=None, cwd=None, data=None):
+def execute_result(args, *, timeout=30, env=None, cwd=None, data=None):
     # Private temporary output avoids retaining raw responses/logs in memory or Git.
     with tempfile.TemporaryFile() as output:
         try:
@@ -81,10 +82,15 @@ def execute(args, *, timeout=30, env=None, cwd=None, data=None):
             except (OSError, subprocess.TimeoutExpired): raise RecipeError('child_cleanup_failed') from None
             if isinstance(error, subprocess.TimeoutExpired): raise RecipeError('command_unavailable_or_timed_out') from None
             raise
-        require(process.returncode == 0, 'command_failed')
         output.seek(0); raw = output.read(4 * MAX_RESPONSE + 1)
         require(len(raw) <= 4 * MAX_RESPONSE, 'command_output_limit')
-        return raw
+        return process.returncode, raw
+
+
+def execute(args, **kwargs):
+    status, raw = execute_result(args, **kwargs)
+    require(status == 0, 'command_failed')
+    return raw
 
 
 class Docker:
@@ -105,6 +111,8 @@ class Sandbox:
         require(image in {IMAGE, *(row['image'] for row in CANDIDATES.values())}, 'unreviewed_image_refused')
         self.docker = docker
         self.image = image
+        self.run_scope = os.environ.get('MAILBURROW_RECIPE_RUN_SCOPE')
+        require(self.run_scope is None or re.fullmatch('[0-9a-f]{32}', self.run_scope) is not None, 'run_scope_refused')
         self.nonce = uuid.uuid4().hex
         self.container = 'mailburrow-bichon-' + self.nonce
         self.container_started = False
@@ -112,7 +120,8 @@ class Sandbox:
     def start(self):
         # Set ownership markers before creating resources, including ambiguous failures.
         self.container_started = True
-        self.docker.call('container', 'create', '--name', self.container, '--label', LABEL + '=' + self.nonce,
+        scope_label = ['--label', RUN_LABEL + '=' + self.run_scope] if self.run_scope else []
+        self.docker.call('container', 'create', '--name', self.container, '--label', LABEL + '=' + self.nonce, *scope_label,
                          '--platform', 'linux/amd64', '--pull', 'never', '--network', 'none',
                          '--user', '1000:1000', '--read-only',
                          '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--no-healthcheck',
@@ -197,7 +206,7 @@ def fixtures():
 
 def adapter_environment():
     # No GitHub/signing/archive credentials are inherited by the adapter child.
-    allowed = {'PATH', 'HOME', 'USERPROFILE', 'SYSTEMROOT', 'TMPDIR', 'TMP', 'TEMP', 'LANG', 'LC_ALL', 'PUB_CACHE', 'FLUTTER_ROOT', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'ANALYZER_STATE_LOCATION_OVERRIDE', 'LD_LIBRARY_PATH'}
+    allowed = {'PATH', 'HOME', 'USERPROFILE', 'SYSTEMROOT', 'TMPDIR', 'TMP', 'TEMP', 'LANG', 'LC_ALL', 'PUB_CACHE', 'FLUTTER_ROOT', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'ANALYZER_STATE_LOCATION_OVERRIDE', 'LD_LIBRARY_PATH', 'RUNNER_TRACKING_ID'}
     return {**{key: value for key, value in os.environ.items() if key in allowed}, 'CI': 'true', 'FLUTTER_SUPPRESS_ANALYTICS': 'true'}
 
 
