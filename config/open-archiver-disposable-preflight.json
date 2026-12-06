@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "backend_id": "open-archiver",
+  "version": "0.6.2",
+  "source_commit": "1903f17ef46296d41265ea4769086e32b13d9af9",
+  "platform": "linux/amd64",
+  "scope": "empty_bootstrap_and_identical_control",
+  "readiness_seconds": 120,
+  "migration_count": 47,
+  "assets": {
+    "package": "sha256:47a17afa90ea367ccf5103a99bf4ce5bfe7ff192f9111859e7521ff5df7d0231",
+    "entrypoint": "sha256:91ecf0c22c4d9ae9efaba1f7e61b606a97b2e1b733e59af4e1b4f40f13c3d268",
+    "journal": "sha256:e0229b1fa44f22d637eefe948dd7c71f88cc8f415762da0e425df3e0d03211a8"
+  },
+  "images": {
+    "app": {
+      "image": "logiclabshq/open-archiver@sha256:deb0b5c8b19a075b8f148443317fa3b8e99fa4e8f6892091a3574e59e3de6332",
+      "image_config": "sha256:493f7867cc55075b32d46ba1bf0c610c031394b3c50df4bce5b3f609695a669c",
+      "version": "22.23.4",
+      "uid": 1000,
+      "gid": 1000
+    },
+    "database": {
+      "image": "postgres@sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8",
+      "image_config": "sha256:fa7e2700e906190f900a3c9d47e87f9032cfa38b60d9ac25129a357f85c2da8c",
+      "version": "17.12",
+      "uid": 70,
+      "gid": 70
+    },
+    "cache": {
+      "image": "valkey/valkey@sha256:86178213d8ad9cb6218d948f965315ab5c7e7e7b1286505d413b1968b05d1995",
+      "image_config": "sha256:69339df52c3c35773eb0df3a70314a5969778f7fdc498d07b1b0a2e4c97cefcd",
+      "version": "8.1.12",
+      "uid": 1000,
+      "gid": 1000
+    },
+    "search": {
+      "image": "getmeili/meilisearch@sha256:19394f20e8933d5616741700160e957cf4106f7c35b58947ab543eb4d05d2215",
+      "image_config": "sha256:5b0913829f58fbcccc851277a700b029816f4a0099070a7362e43bf8bebfdee9",
+      "version": "1.38.2",
+      "uid": 1000,
+      "gid": 1000
+    },
+    "transport": {
+      "image": "curlimages/curl@sha256:3b8fde20978e330b401837f24b871ebe2c8d14ff7f07b87990bcd832588a1a75",
+      "image_config": "sha256:08dd5420892159260217f973364bd3df88e44ef92df38aa7b489ff2c78d3fe77",
+      "version": "8.23.0",
+      "uid": 100,
+      "gid": 101
+    }
+  }
+}
