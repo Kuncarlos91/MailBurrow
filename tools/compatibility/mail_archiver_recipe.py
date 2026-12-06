@@ -9,6 +9,7 @@ import hashlib
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import re
 import secrets
@@ -31,6 +32,7 @@ PROXY_NAMES = ('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'FTP_PROXY', 'NO_PROXY'
 CHECKS = ['accounts', 'folders', 'browse', 'paging', 'search', 'message', 'attachment', 'stats', 'authentication', 'account_isolation', 'tls_verification']
 SCOPE = 'baseline_and_identical_image_adapter_control'
 CANDIDATE_SCOPE = 'baseline_and_reviewed_candidate_adapter_comparison'
+RUN_LABEL = 'org.mailburrow.mail-archiver-run'
 CANDIDATES = {'2611.3': {'version': '2611.3', 'release_id': 459216810, 'prerelease': False,
                        'source_commit': 'c9c3a9604810949f587472316476a2f38d9da5ee',
                        'image': 's1t5/mailarchiver@sha256:642fb37f25ef87778a3e69364993c0c8d639079c481560c4398df2fc04641211',
@@ -40,6 +42,18 @@ CONTEXT = {'reader_token', 'revoked_reader_token', 'own_account', 'other_account
 
 
 def require(condition, code): preflight.require(condition, code)
+
+
+class Docker(runtime.Docker):
+    def __init__(self):
+        super().__init__()
+        self.run_scope = os.environ.get('MAILBURROW_MA_RUN_SCOPE')
+        require(self.run_scope is None or re.fullmatch('[0-9a-f]{32}', self.run_scope) is not None, 'adapter_run_scope_refused')
+
+    def call(self, *args, **options):
+        if args[:2] == ('container', 'create') and self.run_scope is not None:
+            args = (*args[:2], '--label', RUN_LABEL + '=' + self.run_scope, *args[2:])
+        return super().call(*args, **options)
 
 
 def candidates():
@@ -298,7 +312,7 @@ def phase(docker, flutter, settings):
 
 
 def run(flutter, settings, candidate=None):
-    inputs = execution_inputs(settings, candidate); docker = runtime.Docker()
+    inputs = execution_inputs(settings, candidate); docker = Docker()
     selected = version_settings(settings, candidate if candidate is not None else settings['version'])
     profiles = {'baseline': settings, 'candidate' if candidate is not None else 'identical_image_control': selected}
     for profile in profiles.values(): prepare_images(docker, profile)

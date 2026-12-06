@@ -212,8 +212,9 @@ class MonitorTests(unittest.TestCase):
             (path/workflow.WORKFLOW_NAME).write_text(json.dumps(workflow.expected_workflow()))
             (path/report_workflow.WORKFLOW_NAME).write_text(json.dumps(report_workflow.expected_workflow()))
             (path/incident_workflow.WORKFLOW_NAME).write_text(json.dumps(incident_workflow.expected_workflow()))
-            from compatibility import bichon_workflow
+            from compatibility import bichon_workflow, mail_archiver_workflow
             (path/bichon_workflow.WORKFLOW_NAME).write_text(json.dumps(bichon_workflow.expected_workflow()))
+            (path/mail_archiver_workflow.WORKFLOW_NAME).write_text(json.dumps(mail_archiver_workflow.expected_workflow()))
             for change in ('write','schedule','runner','upload','input'):
                 altered=copy.deepcopy(policy)
                 if change=='write':altered['jobs']['inspect']['permissions']['actions']='write'
