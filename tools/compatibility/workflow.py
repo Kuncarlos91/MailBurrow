@@ -56,14 +56,15 @@ def expected_workflow():
 
 def check_policy(root=metadata.ROOT):
     if __package__:
-        from . import bichon_workflow, incident_workflow, mail_archiver_workflow, monitor, report_workflow
+        from . import bichon_workflow, incident_workflow, mail_archiver_workflow, open_archiver_workflow, monitor, report_workflow
     else:
-        from compatibility import bichon_workflow, incident_workflow, mail_archiver_workflow, monitor, report_workflow
+        from compatibility import bichon_workflow, incident_workflow, mail_archiver_workflow, open_archiver_workflow, monitor, report_workflow
     directory = Path(root) / ".github/workflows"
     files = list(directory.glob("backend-compatibility-*"))
     expected = {WORKFLOW_NAME: expected_workflow(), report_workflow.WORKFLOW_NAME: report_workflow.expected_workflow(), monitor.WORKFLOW_NAME: monitor.expected_workflow(), incident_workflow.WORKFLOW_NAME: incident_workflow.expected_workflow()}
     expected[bichon_workflow.WORKFLOW_NAME] = bichon_workflow.expected_workflow()
     expected[mail_archiver_workflow.WORKFLOW_NAME] = mail_archiver_workflow.expected_workflow()
+    expected[open_archiver_workflow.WORKFLOW_NAME] = open_archiver_workflow.expected_workflow()
     metadata.require({path.name for path in files} == set(expected), "Unreviewed compatibility workflow")
     # Canonical comparison refuses type coercions, extra fields and unreviewed
     # commands, permissions, storage, secrets, triggers or runner changes.

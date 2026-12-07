@@ -9,6 +9,7 @@ import hashlib
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import re
 import secrets
@@ -39,6 +40,21 @@ UUID = r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 
 
 CANDIDATE_SCOPE = 'baseline_and_reviewed_candidate_adapter_comparison'
+
+
+RUN_LABEL = 'org.mailburrow.open-archiver-run'
+
+
+class Docker(runtime.Docker):
+    def __init__(self):
+        super().__init__()
+        self.run_scope = os.environ.get('MAILBURROW_OA_RUN_SCOPE')
+        require(self.run_scope is None or re.fullmatch('[0-9a-f]{32}', self.run_scope) is not None, 'open_archiver_run_scope_refused')
+
+    def call(self, *args, **options):
+        if args[:2] == ('container', 'create') and self.run_scope is not None:
+            args = (*args[:2], '--label', RUN_LABEL + '=' + self.run_scope, *args[2:])
+        return super().call(*args, **options)
 
 
 def selected_settings(settings, candidate):
@@ -201,7 +217,7 @@ def phase(docker, flutter, settings):
 
 def run(flutter, settings, candidate=None):
     selected = selected_settings(settings, candidate)
-    fingerprint = execution_inputs(settings, candidate); docker = runtime.Docker(); preflight.images(docker, settings)
+    fingerprint = execution_inputs(settings, candidate); docker = Docker(); preflight.images(docker, settings)
     if candidate is not None: preflight.images(docker, selected, allow_candidate=True)
     phases = {}
     for name, profile in (('baseline', settings), ('candidate' if candidate is not None else 'identical_image_control', selected)):

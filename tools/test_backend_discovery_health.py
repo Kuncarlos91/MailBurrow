@@ -127,9 +127,10 @@ class WorkflowTests(unittest.TestCase):
             (target.parent / report_workflow.WORKFLOW_NAME).write_text(json.dumps(report_workflow.expected_workflow()))
             (target.parent / monitor.WORKFLOW_NAME).write_text(json.dumps(monitor.expected_workflow()))
             target.write_text(json.dumps(workflow.expected_workflow()))
-            from compatibility import bichon_workflow, mail_archiver_workflow
+            from compatibility import bichon_workflow, mail_archiver_workflow, open_archiver_workflow
             (target.parent / bichon_workflow.WORKFLOW_NAME).write_text(json.dumps(bichon_workflow.expected_workflow()))
             (target.parent / mail_archiver_workflow.WORKFLOW_NAME).write_text(json.dumps(mail_archiver_workflow.expected_workflow()))
+            (target.parent / open_archiver_workflow.WORKFLOW_NAME).write_text(json.dumps(open_archiver_workflow.expected_workflow()))
             workflow.check_policy(root)
             for change in ("runner", "permission", "schedule", "cache", "artifact", "command", "checkout", "input", "alias"):
                 policy = workflow.expected_workflow()
