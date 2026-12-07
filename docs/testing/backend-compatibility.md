@@ -381,6 +381,20 @@ This empty preflight has **no populated mail, application reader key, Dart execu
 
 Configuration, reviewed source association and runner/validator/bounded-command code are fingerprinted before and after both phases. Exact nine-check receipts are required; a missing/skipped/type-changed receipt, failed baseline, input drift, process exit or cleanup failure cannot pass. Normal and catchable-interruption finalizers remove only nonce/name/image/config/ID-matched resources, with database namespace removal last and no broad prune. Uncatchable termination or daemon loss can prevent finalization. Errors expose fixed infrastructure diagnostics, never generated secrets, raw response bodies or exception prose. Investigate the failed environment/source check without widening pins or publishing raw container diagnostics. The preflight adds no hosted workflow, schedule, state writer, main inventory resolution or supported-version promotion. Application setup is unaffected.
 
+## Open Archiver 0.7.0 published-schema review
+
+[open_archiver_contracts.py](../../tools/compatibility/open_archiver_contracts.py) compares the five consumed operations in the pinned 0.6.2 reference with a [0.7.0 projection](../../config/backend-contracts/open-archiver-0.7.0.json). The [closed identity](../../config/open-archiver-contract-candidate.json) records stable release 467937238, source `545813b558d03690ee242e72cf594fe63b723c56`, the exact published `docs/api/openapi.json` byte count/hash, and projection/snapshot hashes. It performs no network or Docker operations.
+
+```sh
+python3 tools/compatibility/open_archiver_contracts.py
+# Optional: independently rebuild from a local copy of the exact pinned published JSON.
+python3 tools/compatibility/open_archiver_contracts.py --input /path/to/openapi.json
+```
+
+The selected structure has **ten additive changes, nine review findings and zero potentially breaking findings**. Optional search `cc`/`bcc` parameters account for the additive changes; source `selectionRules` and existing undocumented/unsupported schema details require review. Missing input, changed identity/snapshot/source bytes, malformed input or projection drift refuse execution. Exit 1 retains review-required results; exit 2 means input refusal. Output does not include raw schemas or exception prose.
+
+The generic comparator deliberately retains candidate provenance `local_unverified`: its main 0.6.2 profile is unchanged. This separate wrapper pins the reviewed candidate projection; `raw_source_rechecked` is true only when the optional exact local JSON is hashed and regenerated successfully. Neither provenance field establishes an image/binary, middleware authorization or runtime result. Compatibility stays **untested**, `candidate_version_tested` false, and live tests required. Main inventory, image execution allowlists, support claims, app setup and schedules are unchanged. This check adds no runnable 0.7.0 image or hosted workflow.
+
 ## Disposable Open Archiver adapter checks
 
 [open_archiver_recipe.py](../../tools/compatibility/open_archiver_recipe.py) starts the same pinned five-container **0.6.2** stack, completes its empty preflight, then direct-seeds two fictional sources, **60 messages** (40/20), **nine attachments** and 60 explicit search documents. It repeats on a completely fresh identical-image control. This requires Python 3, local Linux/amd64 Docker, OpenSSL, Flutter and already resolved app dependencies.
