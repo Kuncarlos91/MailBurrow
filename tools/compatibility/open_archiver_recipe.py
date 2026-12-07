@@ -23,7 +23,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from compatibility import open_archiver_preflight as preflight, open_archiver_fixtures as fixtures, consumer, open_archiver_image, open_archiver_contracts
+from compatibility import open_archiver_preflight as preflight, open_archiver_fixtures as fixtures, consumer, open_archiver_image, open_archiver_contracts, open_archiver_faults
 
 runtime, contracts, metadata = preflight.runtime, preflight.contracts, preflight.metadata
 require = preflight.require
@@ -31,7 +31,7 @@ MAX_WIRE = 2 * 1024 * 1024
 CHECKS = ['sources', 'browse', 'paging', 'search', 'date_and_sort', 'message', 'attachment',
           'authentication', 'source_isolation', 'tls_verification', 'capability_refusals']
 SCOPE = 'baseline_and_identical_image_adapter_control'
-RECEIPT = {'schema_version': 1, 'server_version': '0.6.2', 'checks': CHECKS}
+RECEIPT = {'schema_version': 2, 'fault_checks': open_archiver_faults.CHECKS, 'server_version': '0.6.2', 'checks': CHECKS}
 PHASE_RECEIPT = {'status': 'adapter_checks_passed', **RECEIPT, 'fixture_sources': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
 CONTEXT = {'reader_token', 'revoked_reader_token', 'own_source', 'other_source', 'own_message', 'own_attachment',
            'own_attachment_bytes', 'other_message', 'other_attachment_path', 'clockwork_message', 'oldest_message',
@@ -109,7 +109,7 @@ class Api:
 
 
 @contextlib.contextmanager
-def tls_bridge(api, directory, tokens):
+def tls_bridge(api, directory, tokens, *, faults=None):
     require(len(tokens) == 3 and all(token_ok(token) for token in tokens), 'open_archiver_context_refused')
     cert, key, config = directory / 'ca.pem', directory / 'tls-key.pem', directory / 'openssl.cnf'
     config.write_text('[req]\ndistinguished_name=dn\nx509_extensions=v3\nprompt=no\n[dn]\nCN=localhost\n[v3]\nsubjectAltName=IP:127.0.0.1,DNS:localhost\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,digitalSignature,keyEncipherment,keyCertSign,cRLSign\n')
@@ -126,9 +126,16 @@ def tls_bridge(api, directory, tokens):
         def do_GET(self):
             try:
                 keys = self.headers.get_all('X-API-KEY', [])
-                if len(keys) != 1 or keys[0] not in tokens or self.headers.get('Transfer-Encoding') is not None or self.headers.get('Content-Length', '0') != '0' or not allowed_read(self.command, self.path):
+                if len(keys) != 1 or self.headers.get('Transfer-Encoding') is not None or self.headers.get('Content-Length', '0') != '0' or not allowed_read(self.command, self.path):
                     self.send_error(403); return
-                status, body = api.raw(self.path, keys[0])
+                token = keys[0]
+                case = faults.case(token) if faults is not None else None
+                if case is not None:
+                    if faults.respond(self, case, api): return
+                    token = faults.reader
+                if token not in tokens:
+                    self.send_error(403); return
+                status, body = api.raw(self.path, token)
                 self.send_response(status)
                 self.send_header('Content-Length', str(len(body)))
                 self.send_header('Content-Type', 'application/octet-stream' if '/storage/download?' in self.path else 'application/json')
@@ -189,11 +196,12 @@ def execution_inputs(settings, candidate=None):
     source, _ = consumer.load_contracts()
     files = [Path(__file__), Path(fixtures.__file__), Path(fixtures.demo.__file__), metadata.ROOT / 'tools/export_demo_eml.py',
              Path(__file__).with_name('open_archiver_seed.cjs'), metadata.ROOT / 'test/integration/backends/open_archiver_live_test.dart',
+             Path(open_archiver_faults.__file__), metadata.ROOT / 'test/integration/backends/open_archiver_fault_checks.dart',
              Path(open_archiver_image.__file__), Path(open_archiver_contracts.__file__),
              open_archiver_image.CONFIG, open_archiver_contracts.CONFIG, open_archiver_contracts.SNAPSHOT,
              metadata.ROOT / 'pubspec.yaml', metadata.ROOT / 'pubspec.lock', *sorted((metadata.ROOT / 'lib').rglob('*.dart'))]
     require(all(not path.is_symlink() and path.resolve().is_relative_to(metadata.ROOT.resolve()) for path in files), 'open_archiver_input_refused')
-    return contracts.digest({'bootstrap': preflight.inputs(settings), 'selected_profile': selected_settings(settings, candidate), 'fixture': fixtures.data(), 'adapter_sources': source['adapter_sources'],
+    return contracts.digest({'bootstrap': preflight.inputs(settings), 'selected_profile': selected_settings(settings, candidate), 'fault_catalog': open_archiver_faults.CATALOG, 'fixture': fixtures.data(), 'adapter_sources': source['adapter_sources'],
                              'code': {str(path.relative_to(metadata.ROOT)): contracts.byte_digest(path.read_bytes()) for path in files}})
 
 
@@ -202,15 +210,17 @@ def phase(docker, flutter, settings):
     try:
         sandbox.start(); context = seed(sandbox, fixtures.data())
         require(set(context) == CONTEXT - {'server', 'ca_file', 'receipt'}, 'open_archiver_context_refused')
+        faults = open_archiver_faults.Faults(context['reader_token'], context['own_source'], context['own_message'], context['own_attachment'])
         with tempfile.TemporaryDirectory(prefix='mailburrow-oa-adapter-') as temporary:
             directory = Path(temporary)
-            with tls_bridge(Api(sandbox), directory, {context['reader_token'], context['revoked_reader_token'], 'fixture-invalid-reader'}) as (url, cert):
+            with tls_bridge(Api(sandbox), directory, {context['reader_token'], context['revoked_reader_token'], 'fixture-invalid-reader'}, faults=faults) as (url, cert):
                 context.update(server=url, ca_file=str(cert), receipt=str(directory / 'receipt.json'))
                 require(set(context) == CONTEXT, 'open_archiver_context_refused')
                 path = directory / 'context.json'; path.write_text(json.dumps(context)); path.chmod(0o600)
                 environment = runtime.adapter_environment(); environment['MAILBURROW_OA_CONTEXT'] = str(path)
                 runtime.execute([flutter, 'test', '--no-pub', 'test/integration/backends/open_archiver_live_test.dart'], timeout=240, env=environment, cwd=metadata.ROOT)
                 require(contracts.digest(metadata.load_json(directory / 'receipt.json')) == contracts.digest(receipt(settings)), 'open_archiver_receipt_refused')
+                faults.verify()
         return phase_receipt(settings)
     finally: sandbox.cleanup()
 
@@ -230,7 +240,7 @@ def run(flutter, settings, candidate=None):
             phases[name] = result
         except (runtime.RecipeError, OSError, KeyError, ValueError, TypeError, StopIteration, http.client.HTTPException):
             raise runtime.RunFailure('open_archiver_adapter_failed', name, stage, 'baseline' in phases) from None
-    return {'schema_version': 1, 'backend_id': 'open-archiver', 'version': settings['version'], 'scope': CANDIDATE_SCOPE if candidate else SCOPE, 'candidate_version': candidate,
+    return {'schema_version': 2, 'backend_id': 'open-archiver', 'version': settings['version'], 'scope': CANDIDATE_SCOPE if candidate else SCOPE, 'candidate_version': candidate,
             'structural_review': open_archiver_contracts.review()['comparison'] if candidate else None,
             'status': 'adapter_checks_passed', 'inputs_digest': fingerprint, 'phases': phases, 'cleanup': 'completed',
             'compatibility': 'untested', 'candidate_version_tested': candidate is not None}

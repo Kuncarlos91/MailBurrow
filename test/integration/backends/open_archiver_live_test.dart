@@ -9,6 +9,8 @@ import 'package:mailburrow/certificate_import.dart';
 import 'package:mailburrow/open_archiver_api.dart';
 import 'package:mailburrow/search_filters.dart';
 
+import 'open_archiver_fault_checks.dart';
+
 void main() {
   final contextPath = Platform.environment['MAILBURROW_OA_CONTEXT'];
   test(
@@ -173,9 +175,19 @@ void main() {
         }
         await expectLater(api.folders(own), throwsA(isA<UnsupportedError>()));
         await expectLater(api.stats(), throwsA(isA<UnsupportedError>()));
+        await checkOpenArchiverTransportFaults(
+          server: server,
+          trust: trust,
+          own: own,
+          messageId: context['own_message'] as String,
+          attachmentId: attachmentId,
+          attachmentSize: attachment.size,
+          directory: downloads,
+        );
         await receipt.writeAsString(
           jsonEncode({
-            'schema_version': 1,
+            'schema_version': 2,
+            'fault_checks': openArchiverFaultChecks,
             'server_version': serverVersion,
             'checks': [
               'sources',
