@@ -18,6 +18,12 @@
           "required": true,
           "type": "boolean",
           "default": false
+        },
+        "draft_matrix": {
+          "description": "Open a draft sampled-evidence matrix PR after successful checks; no support promotion",
+          "required": true,
+          "type": "boolean",
+          "default": false
         }
       }
     }
@@ -101,6 +107,35 @@
             "GITHUB_TOKEN": "${{ github.token }}"
           },
           "run": "python3 tools/compatibility/sampled_publication.py --backend bichon"
+        }
+      ]
+    },
+    "matrix": {
+      "needs": "comparison",
+      "if": "${{ github.event_name == 'workflow_dispatch' && github.repository_id == '1451770492' && github.repository_owner_id == '42720570' && github.actor_id == '42720570' && github.triggering_actor == 'Kuncarlos91' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.repository.private == false && inputs.draft_matrix == true && needs.comparison.result == 'success' }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 3,
+      "permissions": {
+        "contents": "write",
+        "actions": "read",
+        "pull-requests": "write"
+      },
+      "steps": [
+        {
+          "name": "Check out run source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 1
+          }
+        },
+        {
+          "name": "Create verified sampled matrix draft",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 tools/compatibility/matrix_drafts.py --backend bichon"
         }
       ]
     }
