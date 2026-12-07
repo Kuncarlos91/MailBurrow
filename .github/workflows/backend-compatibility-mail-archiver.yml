@@ -12,6 +12,12 @@
             "2611.3",
             "baseline-control"
           ]
+        },
+        "publish": {
+          "description": "Publish this sampled result to one managed issue; no support change",
+          "required": true,
+          "type": "boolean",
+          "default": false
         }
       }
     }
@@ -66,6 +72,35 @@
           "name": "Verify owned resource cleanup",
           "if": "${{ always() }}",
           "run": "python3 tools/compatibility/mail_archiver_workflow.py --cleanup"
+        }
+      ]
+    },
+    "report": {
+      "needs": "comparison",
+      "if": "${{ always() && (github.event_name == 'workflow_dispatch' && github.repository_id == '1451770492' && github.repository_owner_id == '42720570' && github.actor_id == '42720570' && github.triggering_actor == 'Kuncarlos91' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.repository.private == false) && inputs.publish == true && (needs.comparison.result == 'success' || needs.comparison.result == 'failure') }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 3,
+      "permissions": {
+        "contents": "read",
+        "actions": "read",
+        "issues": "write"
+      },
+      "steps": [
+        {
+          "name": "Check out run source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 1
+          }
+        },
+        {
+          "name": "Publish verified sampled result",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 tools/compatibility/sampled_publication.py --backend mail-archiver"
         }
       ]
     }
