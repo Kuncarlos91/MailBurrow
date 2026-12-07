@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** the populated Open Archiver recipe can explicitly compare fresh pinned 0.6.2/0.7.0 stacks with version-bound runtime/assets/migration checks and real Dart receipts. Structural review stays required and compatibility untested; default mode remains the baseline control.
+
 - **Development tools:** a separate Open Archiver 0.7.0 image inspector validates pinned metadata and packaged source assets in an unstarted isolated container. It preserves untested runtime/upgrade compatibility and leaves the live recipe allowlist unchanged.
 
 - **Development tools:** an offline pinned Open Archiver 0.7.0 published-schema comparison retains ten additive changes and nine review findings across the five consumed operations. Optional exact-source regeneration detects drift; compatibility and live candidate testing remain unverified.

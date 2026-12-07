@@ -22,7 +22,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from compatibility import open_archiver_preflight as preflight, open_archiver_fixtures as fixtures, consumer
+from compatibility import open_archiver_preflight as preflight, open_archiver_fixtures as fixtures, consumer, open_archiver_image, open_archiver_contracts
 
 runtime, contracts, metadata = preflight.runtime, preflight.contracts, preflight.metadata
 require = preflight.require
@@ -34,8 +34,23 @@ RECEIPT = {'schema_version': 1, 'server_version': '0.6.2', 'checks': CHECKS}
 PHASE_RECEIPT = {'status': 'adapter_checks_passed', **RECEIPT, 'fixture_sources': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
 CONTEXT = {'reader_token', 'revoked_reader_token', 'own_source', 'other_source', 'own_message', 'own_attachment',
            'own_attachment_bytes', 'other_message', 'other_attachment_path', 'clockwork_message', 'oldest_message',
-           'own_messages', 'server', 'ca_file', 'receipt'}
+           'own_messages', 'server', 'ca_file', 'receipt', 'server_version'}
 UUID = r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+
+
+CANDIDATE_SCOPE = 'baseline_and_reviewed_candidate_adapter_comparison'
+
+
+def selected_settings(settings, candidate):
+    preflight.validate_settings(settings)
+    require(candidate in (None, '0.7.0'), 'open_archiver_candidate_refused')
+    return settings if candidate is None else preflight.candidate_settings()
+
+
+def receipt(settings): return {**RECEIPT, 'server_version': settings['version']}
+
+
+def phase_receipt(settings): return {**PHASE_RECEIPT, 'server_version': settings['version']}
 
 
 def token_ok(token):
@@ -148,24 +163,26 @@ def seed(sandbox, value):
     require(sandbox.sql("DELETE FROM public.api_keys WHERE key_hash='" + digest + "' RETURNING name;") == b'fixture-revoked\n', 'open_archiver_revocation_refused')
     require(api.raw('/api/v1/ingestion-sources', credentials['revoked'])[0] == 401, 'open_archiver_revocation_refused')
     own, own_file = fixtures.sample(value, 1); other, _ = fixtures.sample(value, 2)
-    return {'reader_token': credentials['reader'], 'revoked_reader_token': credentials['revoked'], 'own_source': readers[0]['source'], 'other_source': readers[1]['source'],
+    return {'server_version': sandbox.settings['version'], 'reader_token': credentials['reader'], 'revoked_reader_token': credentials['revoked'], 'own_source': readers[0]['source'], 'other_source': readers[1]['source'],
             'own_message': own['message'], 'own_attachment': own['id'], 'own_attachment_bytes': own_file['content'],
             'other_message': other['message'], 'other_attachment_path': other['path'], 'clockwork_message': fixtures.identifier('message', 23),
             'oldest_message': fixtures.identifier('message', 16), 'own_messages': [fixtures.identifier('message', n) for n in range(1, 41)]}
 
 
-def execution_inputs(settings):
+def execution_inputs(settings, candidate=None):
     source, _ = consumer.load_contracts()
     files = [Path(__file__), Path(fixtures.__file__), Path(fixtures.demo.__file__), metadata.ROOT / 'tools/export_demo_eml.py',
              Path(__file__).with_name('open_archiver_seed.cjs'), metadata.ROOT / 'test/integration/backends/open_archiver_live_test.dart',
+             Path(open_archiver_image.__file__), Path(open_archiver_contracts.__file__),
+             open_archiver_image.CONFIG, open_archiver_contracts.CONFIG, open_archiver_contracts.SNAPSHOT,
              metadata.ROOT / 'pubspec.yaml', metadata.ROOT / 'pubspec.lock', *sorted((metadata.ROOT / 'lib').rglob('*.dart'))]
     require(all(not path.is_symlink() and path.resolve().is_relative_to(metadata.ROOT.resolve()) for path in files), 'open_archiver_input_refused')
-    return contracts.digest({'bootstrap': preflight.inputs(settings), 'fixture': fixtures.data(), 'adapter_sources': source['adapter_sources'],
+    return contracts.digest({'bootstrap': preflight.inputs(settings), 'selected_profile': selected_settings(settings, candidate), 'fixture': fixtures.data(), 'adapter_sources': source['adapter_sources'],
                              'code': {str(path.relative_to(metadata.ROOT)): contracts.byte_digest(path.read_bytes()) for path in files}})
 
 
 def phase(docker, flutter, settings):
-    sandbox = preflight.Sandbox(docker, settings)
+    sandbox = preflight.Sandbox(docker, settings, allow_candidate=settings['version'] == '0.7.0')
     try:
         sandbox.start(); context = seed(sandbox, fixtures.data())
         require(set(context) == CONTEXT - {'server', 'ca_file', 'receipt'}, 'open_archiver_context_refused')
@@ -177,40 +194,45 @@ def phase(docker, flutter, settings):
                 path = directory / 'context.json'; path.write_text(json.dumps(context)); path.chmod(0o600)
                 environment = runtime.adapter_environment(); environment['MAILBURROW_OA_CONTEXT'] = str(path)
                 runtime.execute([flutter, 'test', '--no-pub', 'test/integration/backends/open_archiver_live_test.dart'], timeout=240, env=environment, cwd=metadata.ROOT)
-                require(contracts.digest(metadata.load_json(directory / 'receipt.json')) == contracts.digest(RECEIPT), 'open_archiver_receipt_refused')
-        return dict(PHASE_RECEIPT)
+                require(contracts.digest(metadata.load_json(directory / 'receipt.json')) == contracts.digest(receipt(settings)), 'open_archiver_receipt_refused')
+        return phase_receipt(settings)
     finally: sandbox.cleanup()
 
 
-def run(flutter, settings):
-    fingerprint = execution_inputs(settings); docker = runtime.Docker(); preflight.images(docker, settings)
+def run(flutter, settings, candidate=None):
+    selected = selected_settings(settings, candidate)
+    fingerprint = execution_inputs(settings, candidate); docker = runtime.Docker(); preflight.images(docker, settings)
+    if candidate is not None: preflight.images(docker, selected, allow_candidate=True)
     phases = {}
-    for name in ('baseline', 'identical_image_control'):
+    for name, profile in (('baseline', settings), ('candidate' if candidate is not None else 'identical_image_control', selected)):
         stage = 'inputs'
         try:
-            require(execution_inputs(preflight.config()) == fingerprint, 'open_archiver_inputs_changed')
-            stage = 'execution'; result = phase(docker, flutter, settings)
-            require(contracts.digest(result) == contracts.digest(PHASE_RECEIPT), 'open_archiver_receipt_refused')
-            stage = 'inputs'; require(execution_inputs(preflight.config()) == fingerprint, 'open_archiver_inputs_changed')
+            require(execution_inputs(preflight.config(), candidate) == fingerprint, 'open_archiver_inputs_changed')
+            stage = 'execution'; result = phase(docker, flutter, profile)
+            require(contracts.digest(result) == contracts.digest(phase_receipt(profile)), 'open_archiver_receipt_refused')
+            stage = 'inputs'; require(execution_inputs(preflight.config(), candidate) == fingerprint, 'open_archiver_inputs_changed')
             phases[name] = result
         except (runtime.RecipeError, OSError, KeyError, ValueError, TypeError, StopIteration, http.client.HTTPException):
             raise runtime.RunFailure('open_archiver_adapter_failed', name, stage, 'baseline' in phases) from None
-    return {'schema_version': 1, 'backend_id': 'open-archiver', 'version': settings['version'], 'scope': SCOPE,
+    return {'schema_version': 1, 'backend_id': 'open-archiver', 'version': settings['version'], 'scope': CANDIDATE_SCOPE if candidate else SCOPE, 'candidate_version': candidate,
+            'structural_review': open_archiver_contracts.review()['comparison'] if candidate else None,
             'status': 'adapter_checks_passed', 'inputs_digest': fingerprint, 'phases': phases, 'cleanup': 'completed',
-            'compatibility': 'untested', 'candidate_version_tested': False}
+            'compatibility': 'untested', 'candidate_version_tested': candidate is not None}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__); parser.add_argument('--run', action='store_true'); parser.add_argument('--flutter', default='flutter')
+    parser.add_argument('--candidate', choices=['0.7.0'])
     args = parser.parse_args(argv); previous = {}
     try:
         settings = preflight.config()
+        selected_settings(settings, args.candidate)
         if not args.run:
-            print(json.dumps({'status': 'not_executed', 'scope': SCOPE, 'compatibility': 'untested', 'candidate_version_tested': False})); return 0
+            print(json.dumps({'status': 'not_executed', 'scope': CANDIDATE_SCOPE if args.candidate else SCOPE, 'candidate_version': args.candidate, 'compatibility': 'untested', 'candidate_version_tested': False})); return 0
         flutter = shutil.which(args.flutter); require(flutter is not None, 'flutter_unavailable')
         def interrupted(signum, frame): raise runtime.RecipeError('interrupted')
         for signum in (signal.SIGTERM, signal.SIGINT): previous[signum] = signal.signal(signum, interrupted)
-        print(json.dumps(run(flutter, settings), sort_keys=True)); return 0
+        print(json.dumps(run(flutter, settings, args.candidate), sort_keys=True)); return 0
     except (runtime.RecipeError, metadata.ValidationError, OSError, KeyError, ValueError, TypeError, http.client.HTTPException) as error:
         detail = {'phase': error.phase_name, 'stage': error.stage, 'baseline_passed': error.baseline_passed} if isinstance(error, runtime.RunFailure) else {}
         print(json.dumps({'status': 'infrastructure_failed', 'error': 'open_archiver_adapter_failed', 'compatibility': 'untested', **detail})); return 1

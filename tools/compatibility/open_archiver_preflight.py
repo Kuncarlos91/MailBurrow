@@ -84,7 +84,25 @@ def inputs(settings):
          'validator': Path(metadata.__file__), 'bounded_command': metadata.ROOT / 'tools/bounded_command.py'}.items()}})
 
 
-def images(docker, settings):
+def candidate_settings():
+    # Opt-in recipe profile only; the empty-preflight CLI remains baseline-only.
+    from compatibility import open_archiver_image
+    value = open_archiver_image.config()
+    baseline = json.loads(json.dumps(config()))
+    baseline.update(version=value['version'], source_commit=value['source_commit'], assets=value['assets'], migration_count=value['migration_count'], scope='fresh_reviewed_candidate_adapter')
+    baseline['images']['app'].update(image=value['image'], image_config=value['image_config'], version=value['node_version'])
+    return baseline
+
+
+def validate_settings(settings, allow_candidate=False):
+    require(type(allow_candidate) is bool, 'open_archiver_identity_refused')
+    allowed = [config()]
+    if allow_candidate: allowed.append(candidate_settings())
+    require(any(contracts.digest(settings) == contracts.digest(value) for value in allowed), 'open_archiver_identity_refused')
+
+
+def images(docker, settings, *, allow_candidate=False):
+    validate_settings(settings, allow_candidate)
     for role, expected in settings['images'].items():
         docker.call('pull', '--platform', settings['platform'], expected['image'], timeout=180)
         actual = docker.inspect('image', expected['image']); cfg = actual['Config']; labels = cfg.get('Labels') or {}
@@ -102,8 +120,8 @@ def images(docker, settings):
 
 
 class Sandbox:
-    def __init__(self, docker, settings):
-        require(contracts.digest(settings) == contracts.digest(config()), 'open_archiver_identity_refused')
+    def __init__(self, docker, settings, *, allow_candidate=False):
+        validate_settings(settings, allow_candidate)
         self.docker, self.settings = docker, settings
         self.nonce = uuid.uuid4().hex
         self.names = {role: 'mailburrow-oa-' + self.nonce + '-' + role for role in settings['images']}
@@ -200,11 +218,11 @@ class Sandbox:
             'PNPM_HOME': '/tmp/pnpm', 'TMPDIR': '/tmp'},
             ('/tmp:rw,uid=1000,gid=1000,mode=0700,size=134217728', '/var/data/open-archiver:rw,uid=1000,gid=1000,mode=0700,size=268435456'))
         actual = metadata.decode_json(self.docker.call('exec', self.ids['app'], 'node', '-e', ASSET_COMMAND))
-        require(contracts.digest(actual) == contracts.digest({'assets': self.settings['assets'], 'node': '22.23.4', 'version': '0.6.2'}), 'open_archiver_app_assets_refused')
+        require(contracts.digest(actual) == contracts.digest({'assets': self.settings['assets'], 'node': self.settings['images']['app']['version'], 'version': self.settings['version']}), 'open_archiver_app_assets_refused')
         self.wait(lambda: self.read('backend')[0] == 401)
         self.wait(lambda: self.read('frontend')[0] == 401)
         require(self.read('frontend', invalid_key=True)[0] == 401, 'open_archiver_invalid_key_accepted')
-        require(self.sql('SELECT COUNT(*) FROM drizzle.__drizzle_migrations;') == b'47\n', 'open_archiver_migration_refused')
+        require(self.sql('SELECT COUNT(*) FROM drizzle.__drizzle_migrations;') == (str(self.settings['migration_count']) + '\n').encode(), 'open_archiver_migration_refused')
         require(self.sql('SELECT (SELECT COUNT(*) FROM public.ingestion_sources), (SELECT COUNT(*) FROM public.archived_emails), (SELECT COUNT(*) FROM public.api_keys);') == b'0|0|0\n', 'open_archiver_archive_not_empty')
 
     def cleanup(self):
