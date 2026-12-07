@@ -15,7 +15,7 @@ import uuid
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from compatibility import open_archiver_recipe as recipe, contracts, validate as metadata, workflow
+from compatibility import open_archiver_recipe as recipe, contracts, validate as metadata, workflow, sampled_publication
 
 runtime = recipe.runtime
 ROOT = metadata.ROOT
@@ -34,7 +34,7 @@ SETTLE_SECONDS = 30
 
 
 def expected_workflow():
-    return {
+    policy = {
         'name': 'Open Archiver adapter comparison',
         'on': {'workflow_dispatch': {'inputs': {'mode': {
             'description': 'Fixed reviewed candidate or identical-image control',
@@ -61,13 +61,16 @@ def expected_workflow():
         }},
     }
 
+    return sampled_publication.attach_policy(policy, 'open-archiver')
+
 
 def context(environment, *, check_source=True):
     event = metadata.load_json(environment['GITHUB_EVENT_PATH'])
     workflow.authorize_context(environment, event)
-    inputs = event.get('inputs')
-    recipe.require(isinstance(inputs, dict) and set(inputs) == {'mode'} and
-                   isinstance(inputs['mode'], str) and inputs['mode'] in MODES, 'mode_refused')
+    try:
+        mode, _ = sampled_publication.inputs(event, MODES)
+    except ValueError:
+        recipe.require(False, 'mode_refused')
     recipe.require(re.fullmatch('[1-9][0-9]{0,19}', environment.get('GITHUB_RUN_ID', '')) is not None, 'run_identity_refused')
     if check_source:
         workflow.check_policy()
@@ -75,7 +78,7 @@ def context(environment, *, check_source=True):
         recipe.require(head == environment['GITHUB_SHA'], 'source_refused')
         # Dependencies/build outputs may be ignored; all tracked inputs must match.
         recipe.require(not runtime.execute(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=ROOT).strip(), 'dirty_source_refused')
-    return inputs['mode']
+    return mode
 
 
 def temporary_root(environment):
