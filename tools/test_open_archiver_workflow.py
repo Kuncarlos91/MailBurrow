@@ -236,7 +236,7 @@ class HostedTests(unittest.TestCase):
 
     def test_missing_skipped_extra_or_changed_receipts_fail_without_raw_output(self):
         correct = host.expected_result(recipe.preflight.config(), '0.7.0')
-        for change in ('extra', 'check', 'version', 'digest', 'cleanup', 'phase', 'boolean', 'schema', 'count', 'candidate'):
+        for change in ('extra', 'check', 'version', 'digest', 'cleanup', 'phase', 'boolean', 'schema', 'count', 'candidate', 'fault', 'fault_missing'):
             value = copy.deepcopy(correct)
             if change == 'extra': value['fixture-secret'] = 'fixture-sensitive-value'
             elif change == 'check': value['phases']['candidate']['checks'].pop()
@@ -244,8 +244,10 @@ class HostedTests(unittest.TestCase):
             elif change == 'digest': value['inputs_digest'] = 'sha256:' + '0' * 64
             elif change == 'cleanup': value['cleanup'] = 'failed'
             elif change == 'phase': del value['phases']['candidate']
-            elif change == 'schema': value['schema_version'] = 2
+            elif change == 'schema': value['schema_version'] = 1
             elif change == 'count': value['phases']['candidate']['fixture_sources'] = True
+            elif change == 'fault': value['phases']['candidate']['fault_checks'].pop()
+            elif change == 'fault_missing': del value['phases']['candidate']['fault_checks']
             elif change == 'candidate': value['candidate_version'] = None
             else: value['candidate_version_tested'] = 1
             rc, output = self.exercise(json.dumps(value).encode())

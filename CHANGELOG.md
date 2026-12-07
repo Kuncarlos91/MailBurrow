@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** Open Archiver populated comparisons now require fourteen injected transport faults per phase, with scoped real-reader controls, partial-download cleanup, live disconnect ledgers and schema-2 receipts. Compatibility stays untested; native/server fault behavior remains separate.
+
 - **Development tools:** an owner/main-only manual Open Archiver comparison workflow adds read-only uncached execution, exact receipt/source guards, run-scoped resource labels and independent bounded cleanup. No schedule, support promotion or hosted acceptance is implied.
 
 - **Development tools:** the populated Open Archiver recipe can explicitly compare fresh pinned 0.6.2/0.7.0 stacks with version-bound runtime/assets/migration checks and real Dart receipts. Structural review stays required and compatibility untested; default mode remains the baseline control.

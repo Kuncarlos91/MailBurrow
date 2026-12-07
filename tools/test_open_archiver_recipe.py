@@ -142,10 +142,10 @@ class RecipeTests(unittest.TestCase):
 
     def phase_context(self):
         context = {key: 'fixture-value' for key in p.CONTEXT - {'server', 'ca_file', 'receipt'}}
-        context.update(reader_token='a' * 64, revoked_reader_token='b' * 64)
+        context.update(reader_token='a' * 64, revoked_reader_token='b' * 64, own_source=p.fixtures.identifier('source',1), own_message=p.fixtures.identifier('message',1), own_attachment=p.fixtures.identifier('attachment',1))
         return context
 
-    def bridge_context(self, api, directory, tokens):
+    def bridge_context(self, api, directory, tokens, **options):
         @contextlib.contextmanager
         def bridge(): yield 'https://127.0.0.1:12345', directory / 'ca.pem'
         return bridge()
