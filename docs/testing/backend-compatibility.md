@@ -381,6 +381,19 @@ This empty preflight has **no populated mail, application reader key, Dart execu
 
 Configuration, reviewed source association and runner/validator/bounded-command code are fingerprinted before and after both phases. Exact nine-check receipts are required; a missing/skipped/type-changed receipt, failed baseline, input drift, process exit or cleanup failure cannot pass. Normal and catchable-interruption finalizers remove only nonce/name/image/config/ID-matched resources, with database namespace removal last and no broad prune. Uncatchable termination or daemon loss can prevent finalization. Errors expose fixed infrastructure diagnostics, never generated secrets, raw response bodies or exception prose. Investigate the failed environment/source check without widening pins or publishing raw container diagnostics. The preflight adds no hosted workflow, schedule, state writer, main inventory resolution or supported-version promotion. Application setup is unaffected.
 
+## Open Archiver 0.7.0 image inspection
+
+[open_archiver_image.py](../../tools/compatibility/open_archiver_image.py) checks a separate [closed image identity](../../config/open-archiver-image-candidate.json) without starting the application. Default preview is offline; `--inspect` pulls only the pinned Linux/amd64 manifest, checks its config/platform/Node metadata and vendor startup command, then copies three bounded regular files from a newly created, unstarted container. Packaged version, entrypoint and 48-entry migration journal must match exact reviewed source hashes. The container has network none, explicit nonroot user, read-only root, dropped capabilities, bounded resources, empty proxies, no mounts/ports/logs and ownership-verified removal. No entrypoint, migration, Node executable or application service is run.
+
+```sh
+python3 tools/compatibility/open_archiver_image.py
+python3 tools/compatibility/open_archiver_image.py --inspect
+```
+
+The candidate is source `545813b558d03690ee242e72cf594fe63b723c56`, manifest `sha256:5d48dacd775e62e6b2afd3d7036db35f8c503bf37c206c3b42cf0b4cb6eca00e`, config `sha256:8522ff8344ef0235bb05aee6e312fcd93e97170bcb00e66b9a90e0c3b53cbf3f`. Its image metadata reports Node **22.23.5**. The normal entrypoint is unchanged; the new migration `0047_keen_shotgun` adds nullable JSONB `ingestion_sources.selection_rules`. This is source review, not database-upgrade evidence. The image has no revision label: sampled assets and metadata provide an association, not independent build attestation. Tags are used only during review, never by this CLI. The baseline recipe and its runnable image allowlist remain unchanged.
+
+Missing/changed identities, platform/config/startup/assets, unsafe tar entries and cleanup errors refuse inspection with fixed diagnostics. Catchable interrupts invoke owned cleanup; daemon loss, late creation after a timed-out request and uncatchable termination remain separate cleanup limits. Run inspections sequentially on a shared daemon. Output keeps `container_started: false`, compatibility untested and candidate testing false. This adds no live candidate, app/setup/support-matrix or hosted workflow/schedule change.
+
 ## Open Archiver 0.7.0 published-schema review
 
 [open_archiver_contracts.py](../../tools/compatibility/open_archiver_contracts.py) compares the five consumed operations in the pinned 0.6.2 reference with a [0.7.0 projection](../../config/backend-contracts/open-archiver-0.7.0.json). The [closed identity](../../config/open-archiver-contract-candidate.json) records stable release 467937238, source `545813b558d03690ee242e72cf594fe63b723c56`, the exact published `docs/api/openapi.json` byte count/hash, and projection/snapshot hashes. It performs no network or Docker operations.
