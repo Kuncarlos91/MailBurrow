@@ -618,3 +618,18 @@ python3 -m unittest discover -s tools -p 'test_bichon_workflow.py'
 ```
 
 These unit tests simulate hosted authorization, receipts, subprocess failures and scoped cleanup. They do not establish that a hosted dispatch ran successfully. Application setup and interactive lab credentials are unaffected.
+
+## Shared sampled-result reports and review proposals
+
+[results.py](../../tools/compatibility/results.py) now supplies a common bounded summary for the Bichon, Mail-Archiver and Open Archiver comparison workflows. It validates the entire aggregate against the selected recipe's exact current expectation before crediting any live/fault/authorization counts. The table identifies both versions and each phase's covered groups, separate injected-fault counts and explicit authorization probes. It preserves structural review and **compatibility: untested**. A failed/missing result receives evidence_incomplete and zero passing coverage credit; no regression-versus-infrastructure diagnosis is invented without supporting evidence. Invalid/partial/old/type-changed receipts refuse rendering.
+
+```sh
+# Local, offline receipt validation. Omitting --input yields incomplete evidence.
+python3 tools/compatibility/results.py --backend open-archiver --mode 0.7.0 --source-sha <40-lowercase-hex-commit> --input /path/to/aggregate.json --markdown
+```
+
+Local receipts have receipt_validation_only provenance. A matching JSON document is not independent proof of a GitHub run or its source; workflow helpers retain their owner/event/source/cleanup guards before using this renderer. Raw receipt text, error prose and arbitrary report fields never enter the summary. The existing full compatibility result schema/validator is separate and is not bypassed or populated with fabricated immutable evidence.
+
+Each report includes a stable issue-proposal key scoped to backend/mode/platform/development adapter, plus an evidence fingerprint sensitive to receipt outcome, recipe inputs, coverage and structural review. Run time/URL and source-only changes do not churn the fingerprint when execution inputs are unchanged. This supports deduplicated create-or-update proposals; no issue is actually created here. Matrix proposals retain review_required or evidence_incomplete, support_change false and explicit remaining gates for complete contracts, native transport, released-adapter/device, upgrades, genuine expiry and support review. Neither report nor proposal changes inventory/support or publishes a PR.
+
+This integrates the report foundation into all three existing manual workflow summaries. Opt-in issue reconciliation/publication and actual draft matrix PRs remain separate work. No schedule, workflow permission, backend execution, app/setup or signing behavior changes.

@@ -223,7 +223,7 @@ class HostedTests(unittest.TestCase):
             self.assertIn('Mail-Archiver mode: ' + mode, output)
             self.assertEqual('--candidate' in self.child_args, mode == '2611.3')
             summary = (self.root / 'summary').read_text()
-            self.assertIn('eleven sampled groups', summary); self.assertIn('**untested**', summary)
+            self.assertIn('| 11 | 14 |', summary); self.assertIn('**untested**', summary)
             self.assertFalse((self.root / host.RECORD).exists())
 
     def test_missing_skipped_extra_or_changed_receipts_fail_without_raw_output(self):

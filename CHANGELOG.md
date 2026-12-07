@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** all three backend comparison workflows now share exact-receipt coverage reports, stable issue-proposal fingerprints and review-only matrix proposals. Incomplete evidence receives no passing credit; support claims, publication and schedules remain unchanged.
+
 - **Development tools:** Open Archiver populated comparisons now require fourteen injected transport faults per phase, with scoped real-reader controls, partial-download cleanup, live disconnect ledgers and schema-2 receipts. Compatibility stays untested; native/server fault behavior remains separate.
 
 - **Development tools:** an owner/main-only manual Open Archiver comparison workflow adds read-only uncached execution, exact receipt/source guards, run-scoped resource labels and independent bounded cleanup. No schedule, support promotion or hosted acceptance is implied.
