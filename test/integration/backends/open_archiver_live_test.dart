@@ -18,6 +18,7 @@ void main() {
       final context =
           jsonDecode(await contextFile.readAsString()) as Map<String, dynamic>;
       expect(context.keys.toSet(), {
+        'server_version',
         'reader_token',
         'revoked_reader_token',
         'own_source',
@@ -34,6 +35,8 @@ void main() {
         'ca_file',
         'receipt',
       });
+      final serverVersion = context['server_version'] as String;
+      expect(serverVersion, anyOf('0.6.2', '0.7.0'));
       final server = Uri.parse(context['server'] as String);
       expect(server.scheme, 'https');
       expect(server.host, '127.0.0.1');
@@ -173,7 +176,7 @@ void main() {
         await receipt.writeAsString(
           jsonEncode({
             'schema_version': 1,
-            'server_version': '0.6.2',
+            'server_version': serverVersion,
             'checks': [
               'sources',
               'browse',
