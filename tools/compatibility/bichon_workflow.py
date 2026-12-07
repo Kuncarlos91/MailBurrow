@@ -176,15 +176,10 @@ def expected_result(settings, mode):
 def write_summary(environment, mode, passed):
     # Render only constants, validated source/mode and known public digests.
     # Raw child output, including failure reports, never reaches logs or summaries.
-    summary = ('## Bichon sampled adapter checks\n\n'
-               f'Source: `{environment["GITHUB_SHA"]}`. Mode: `{mode}`.\n\n'
-               + ('Both fresh phases passed nine sampled groups and thirteen injected transport fault cases and five authorization controls each.\n\n' if passed else
-                  'Execution or receipt validation failed; compatibility remains unknown.\n\n')
-               + ('Generated schemas matched both reviewed image pins; seven operation IDs were compared. '
-                  'Structural result: **review_required**, including undocumented authentication and account-schema compositions.\n\n' if passed else '')
-               + 'Owned container and temporary-data cleanup verified. Compatibility: **untested**.\n\n'
-               'Development adapter only. Complete transport, released-adapter/device and in-place migration coverage remain unverified.\n')
-    recipe.require(len(summary.encode()) <= 4096, 'summary_limit')
+    from compatibility import results
+    receipt = expected_result(recipe.config(), mode) if passed else None
+    summary = results.markdown(results.build_report('bichon', mode, environment['GITHUB_SHA'], receipt))
+    summary += '\nIndependent owned-container and temporary-data cleanup verified.\n'
     root = temporary_root(environment)
     path = Path(environment['GITHUB_STEP_SUMMARY'])
     recipe.require(path.is_absolute() and path.resolve().is_relative_to(root) and not path.is_symlink() and path.is_file(), 'summary_path_refused')

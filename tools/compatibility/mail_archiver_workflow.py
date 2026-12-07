@@ -187,13 +187,10 @@ def expected_result(settings, mode):
 def write_summary(environment, mode, passed):
     # Render only constants, validated source/mode and known public digests.
     # Raw child output, including failure reports, never reaches logs or summaries.
-    summary = ('## Mail-Archiver sampled adapter checks\n\n'
-               f'Source: `{environment["GITHUB_SHA"]}`. Mode: `{mode}`.\n\n'
-               + ('Both fresh phases passed eleven sampled groups and fourteen injected transport faults each, with version-bound receipts and 2 fictional accounts, 60 messages and 9 attachments per phase.\n\n' if passed else
-                  'Execution or receipt validation failed; compatibility remains unknown.\n\n')
-               + 'Owned container and temporary-data cleanup verified. Compatibility: **untested**.\n\n'
-               'Development adapter only. Complete contracts/native transport, released-adapter/device and in-place migration coverage remain unverified.\n')
-    recipe.require(len(summary.encode()) <= 4096, 'summary_limit')
+    from compatibility import results
+    receipt = expected_result(recipe.preflight.config(), mode) if passed else None
+    summary = results.markdown(results.build_report('mail-archiver', mode, environment['GITHUB_SHA'], receipt))
+    summary += '\nIndependent owned-container and temporary-data cleanup verified.\n'
     root = temporary_root(environment)
     path = Path(environment['GITHUB_STEP_SUMMARY'])
     recipe.require(path.is_absolute() and path.resolve().is_relative_to(root) and not path.is_symlink() and path.is_file(), 'summary_path_refused')

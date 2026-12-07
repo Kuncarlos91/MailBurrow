@@ -178,7 +178,7 @@ class HostedTests(unittest.TestCase):
             self.assertIn('Bichon mode: ' + mode, output)
             self.assertEqual('--candidate' in self.child_args, mode == '2.4.6')
             summary = (self.root / 'summary').read_text()
-            self.assertIn('nine sampled groups', summary); self.assertIn('**untested**', summary)
+            self.assertIn('| 9 | 13 | 5 |', summary); self.assertIn('**untested**', summary)
             self.assertFalse((self.root / host.RECORD).exists())
 
     def test_missing_skipped_extra_or_changed_receipts_fail_without_raw_output(self):
