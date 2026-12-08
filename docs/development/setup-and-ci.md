@@ -4,13 +4,13 @@
 
 ## Flutter checks
 
-The `Flutter checks` workflow runs on pushes and pull requests, and can be started from the Actions tab with **Run workflow**.
+The `Flutter checks` workflow runs on pushes and pull requests, and can be started from the Actions tab with **Run workflow**. The tracked-file privacy job has a ten-minute total limit for the complete Python tooling suite followed by privacy, documentation and backend metadata checks. The full suite can exceed five minutes on hosted runners; all checks remain required.
 
 It uses Ubuntu 24.04 and Flutter 3.47.8 stable. It installs the committed lockfile, runs analysis with info-level findings treated as failures, and runs all Flutter tests. A lockfile mismatch fails rather than silently resolving different dependency versions. Update the SDK pin deliberately when upgrading Flutter.
 
 Only read access to repository contents is granted. No API keys, signing files, private server access or secrets are needed. This workflow does not build or sign APKs, publish releases or test iOS; see [iOS builds](#ios-builds).
 
-Actions are pinned to verified commit revisions. New pushes to the same branch or pull request cancel obsolete runs. The job has a 20-minute limit.
+Actions are pinned to verified commit revisions. New pushes to the same branch or pull request cancel obsolete runs. The Flutter analysis/test job has a 20-minute limit.
 
 Local equivalents, from the repository root:
 

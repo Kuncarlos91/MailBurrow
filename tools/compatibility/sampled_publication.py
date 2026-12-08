@@ -19,11 +19,16 @@ STATUSES = ('sampled_checks_passed', 'evidence_incomplete')
 
 def inputs(event, modes):
     value = event.get('inputs')
-    report.require(isinstance(value, dict) and {'mode'} <= set(value) <= {'mode', 'publish'})
+    report.require(isinstance(value, dict) and {'mode'} <= set(value) <= {'mode', 'publish', 'draft_matrix'})
     report.require(isinstance(value['mode'], str) and value['mode'] in modes)
-    opted = value.get('publish', False)
-    report.require(type(opted) is bool or (isinstance(opted, str) and opted in ('true', 'false')))
-    return value['mode'], opted is True or opted == 'true'
+    for name in ('publish', 'draft_matrix'):
+        boolean(value.get(name, False))
+    return value['mode'], boolean(value.get('publish', False))
+
+
+def boolean(value):
+    report.require(type(value) is bool or (isinstance(value, str) and value in ('true', 'false')))
+    return value is True or value == 'true'
 
 
 def attach_policy(policy, backend):
@@ -43,6 +48,21 @@ def attach_policy(policy, backend):
              'env': {'GITHUB_TOKEN': '${{ github.token }}'},
              'run': 'python3 tools/compatibility/sampled_publication.py --backend ' + backend},
         ]}
+    policy['on']['workflow_dispatch']['inputs']['draft_matrix'] = {
+        'description': 'Open a draft sampled-evidence matrix PR after successful checks; no support promotion',
+        'required': True, 'type': 'boolean', 'default': False}
+    policy['jobs']['matrix'] = {
+        'needs': 'comparison',
+        'if': '${{ ' + workflow.GUARD + " && inputs.draft_matrix == true && needs.comparison.result == 'success' }}",
+        'runs-on': 'ubuntu-24.04', 'timeout-minutes': 3,
+        'permissions': {'contents': 'write', 'actions': 'read', 'pull-requests': 'write'},
+        'steps': [
+            {'name': 'Check out run source', 'uses': workflow.CHECKOUT,
+             'with': {'persist-credentials': False, 'ref': '${{ github.sha }}', 'fetch-depth': 1}},
+            {'name': 'Create verified sampled matrix draft',
+             'env': {'GITHUB_TOKEN': '${{ github.token }}'},
+             'run': 'python3 tools/compatibility/matrix_drafts.py --backend ' + backend},
+        ]}
     return policy
 
 
@@ -53,7 +73,7 @@ class Client(report.IssueClient):
         return self._request('GET', state.PREFIX + suffix)
 
 
-def checked_context(environment, backend):
+def checked_context(environment, backend, *, opt_in='publish'):
     workflow.check_policy()
     event = m.load_json(environment['GITHUB_EVENT_PATH'])
     workflow.authorize_context(environment, event)
@@ -62,7 +82,8 @@ def checked_context(environment, backend):
     from compatibility import bichon_workflow, mail_archiver_workflow, open_archiver_workflow
     host = {'bichon': bichon_workflow, 'mail-archiver': mail_archiver_workflow, 'open-archiver': open_archiver_workflow}[backend]
     mode, opted = inputs(event, host.MODES)
-    report.require(opted, 'report_read_only')
+    report.require(opt_in in ('publish', 'draft_matrix'))
+    report.require(opted if opt_in == 'publish' else boolean(event['inputs'].get('draft_matrix', False)), 'report_read_only')
     run_id = environment.get('GITHUB_RUN_ID')
     report.require(isinstance(run_id, str) and re.fullmatch(r'[1-9][0-9]{0,19}', run_id))
     checkout = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=m.ROOT, check=True, capture_output=True, text=True).stdout.strip()

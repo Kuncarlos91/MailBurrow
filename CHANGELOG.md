@@ -4,6 +4,8 @@ All notable changes to MailBurrow are recorded here. Versions follow the app ver
 
 ## Unreleased
 
+- **Development tools:** all three manual backend comparisons offer separate default-off sampled matrix drafts. Successful source-bound checks may create an immutable single-file review PR; incomplete evidence cannot. Compatibility remains untested and released-support claims are unchanged.
+
 - **Development tools:** all three manual backend comparisons offer default-off managed result issues, with isolated issue-write permission, exact hosted execution/cleanup checks, bounded reconciliation, unchanged-result suppression and verified delivery. Support claims and schedules remain unchanged.
 
 - **Development tools:** all three backend comparison workflows now share exact-receipt coverage reports, stable issue-proposal fingerprints and review-only matrix proposals. Incomplete evidence receives no passing credit; support claims, publication and schedules remain unchanged.
