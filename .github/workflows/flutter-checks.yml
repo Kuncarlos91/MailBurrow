@@ -17,13 +17,13 @@ jobs:
   privacy-guard:
     name: Check tracked-file privacy
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Test privacy guard
+      - name: Test Python tooling
         run: python3 -m unittest discover -s tools -p 'test_*.py'
       - name: Check tracked and non-ignored files
         run: python3 tools/privacy_check.py
