@@ -1,6 +1,43 @@
 {
+  "entries": [
+    {
+      "adapter_track": "development",
+      "backend_id": "open-archiver",
+      "compatibility": "untested",
+      "fingerprint": "sha256:e0d77349c3f00dcb568c6aa13e2a87a7c3711cee60b72b6f6445fc37c94fbf08",
+      "mode": "0.7.0",
+      "phases": [
+        {
+          "authorization_probes": 0,
+          "fault_cases": 14,
+          "live_groups": 11,
+          "phase": "baseline",
+          "version": "0.6.2"
+        },
+        {
+          "authorization_probes": 0,
+          "fault_cases": 14,
+          "live_groups": 11,
+          "phase": "candidate",
+          "version": "0.7.0"
+        }
+      ],
+      "platform": "linux/amd64",
+      "remaining_gates": [
+        "complete_contracts",
+        "native_transport",
+        "released_adapter_device",
+        "existing_data_upgrade",
+        "genuine_expiry",
+        "support_review"
+      ],
+      "run_id": "48912778894",
+      "source_sha": "bdabc9e6a8bc1359b2a24668f130f7c14deded13",
+      "status": "review_required",
+      "structural_review": "review_required"
+    }
+  ],
   "schema_version": 1,
   "scope": "sampled_development_only",
-  "support_change": false,
-  "entries": []
+  "support_change": false
 }
