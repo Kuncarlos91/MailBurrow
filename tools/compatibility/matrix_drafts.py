@@ -20,6 +20,8 @@ from compatibility import discover, report, results, sampled_publication as samp
 PATH = 'config/backend-sampled-matrix.json'
 MESSAGE = 'Record sampled backend review evidence'
 MAX_BYTES = 32 * 1024
+PR_PAGE_SIZE = 20
+MAX_PR_PAGES = 40
 EMPTY = {'schema_version':1, 'scope':'sampled_development_only', 'support_change':False, 'entries':[]}
 
 
@@ -98,7 +100,7 @@ class Client(discover.GitHubSource):
         read=method=='GET' and (re.fullmatch(ref,suffix) or re.fullmatch('/git/(?:commits|blobs)/'+sha,suffix) or
             re.fullmatch('/contents/'+re.escape(PATH)+r'\?ref='+sha,suffix) or
             re.fullmatch('/compare/'+sha+r'\.\.\.'+sha,suffix) or
-            re.fullmatch(r'/pulls(?:/[1-9][0-9]*|\?state=all&per_page=100&page=(?:[1-9]|1[0-9]|20))',suffix))
+            re.fullmatch(r'/pulls(?:/[1-9][0-9]*|\?state=all&per_page=20&page=(?:[1-9]|[1-3][0-9]|40))',suffix))
         report.require(bool(read) or (self.writer and method=='POST' and suffix in ('/git/blobs','/git/trees','/git/commits','/git/refs','/pulls')), 'report_read_only')
         if read: report.require(payload is None)
         elif suffix=='/git/blobs':
@@ -193,9 +195,9 @@ def inspect_pr(client, pr, desired):
 def find(client, desired):
     document=text(desired);prefix=document['body'].splitlines()[0].rsplit(':sha256:',1)[0]+':'
     matches=[];seen=set()
-    for page in range(1,report.MAX_ISSUE_PAGES+1):
-        rows=client.call('GET',f'/pulls?state=all&per_page=100&page={page}')
-        report.require(isinstance(rows,list) and len(rows)<=100,'report_scan_incomplete')
+    for page in range(1,MAX_PR_PAGES+1):
+        rows=client.call('GET',f'/pulls?state=all&per_page={PR_PAGE_SIZE}&page={page}')
+        report.require(isinstance(rows,list) and len(rows)<=PR_PAGE_SIZE,'report_scan_incomplete')
         for row in rows:
             report.require(isinstance(row,dict) and report.positive(row.get('number')) and row['number'] not in seen,'report_scan_incomplete');seen.add(row['number'])
             body=row.get('body');report.require(body is None or isinstance(body,str))
@@ -213,7 +215,7 @@ def find(client, desired):
                     report.require(row['base'].get('ref')=='main' and row['head'].get('ref')==branch(old['fingerprint']))
                     continue
                 inspect_pr(client,row,desired);matches.append(row)
-        if len(rows)<100:break
+        if len(rows)<PR_PAGE_SIZE:break
     else:raise report.ReportError('report_scan_incomplete')
     report.require(len(matches)<=1,'report_issue_conflict')
     if not matches:return None
@@ -279,8 +281,9 @@ def main(argv=None):
         if receipt['pr_number'] is not None:summary+=f"\nDraft: https://github.com/{state.REPOSITORY}/pull/{receipt['pr_number']}\n"
         with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a',encoding='utf-8') as stream:stream.write(summary)
         print('Sampled matrix draft stage verified.');return 0
-    except (ValueError,TypeError,KeyError,OSError,subprocess.SubprocessError):
-        print('Sampled matrix draft refused; inspect any branch/PR before another dispatch. A remote write may have completed.',file=sys.stderr);return 1
+    except (ValueError,TypeError,KeyError,OSError,subprocess.SubprocessError) as error:
+        reason=error.code if isinstance(error,(discover.DiscoveryError,report.ReportError,state.StateError)) else 'invalid_or_unavailable'
+        print(f'Sampled matrix draft refused ({reason}); inspect any branch/PR before another dispatch. A remote write may have completed.',file=sys.stderr);return 1
 
 
 if __name__=='__main__':raise SystemExit(main())

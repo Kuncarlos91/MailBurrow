@@ -152,7 +152,7 @@ class DraftTests(unittest.TestCase):
         client=self.existing();second=copy.deepcopy(client.prs[0]);second['number']=2;second['id']=12;second['html_url']='https://github.com/Kuncarlos91/MailBurrow/pull/2';client.prs.append(second)
         with self.assertRaises(ValueError):d.publish(client,ENV,'bichon','2.4.6',NOW)
         self.assertFalse(client.writes)
-        client=Client();client.pages=[[{'number':100*page+i+1,'body':None} for i in range(100)] for page in range(20)]
+        client=Client();client.pages=[[{'number':d.PR_PAGE_SIZE*page+i+1,'body':None} for i in range(d.PR_PAGE_SIZE)] for page in range(d.MAX_PR_PAGES)]
         with self.assertRaises(ValueError):d.publish(client,ENV,'bichon','2.4.6',NOW)
         self.assertFalse(client.writes)
 
@@ -196,6 +196,25 @@ class DraftTests(unittest.TestCase):
                 self.assertEqual(p.inputs({'inputs':{'mode':host.MODES[0],'draft_matrix':choice}},host.MODES),(host.MODES[0],False))
             for choice in (1,None,[], 'yes'):
                 with self.assertRaises(ValueError):p.inputs({'inputs':{'mode':host.MODES[0],'draft_matrix':choice}},host.MODES)
+
+    def test_realistic_pr_objects_fit_small_pages_without_relaxing_decoder_limits(self):
+        rows=[{'number':n+1,'body':None,'fixture_metadata':{f'fixture_field_{i}':'fixture' for i in range(250)}} for n in range(100)]
+        with self.assertRaises(ValueError):d.m.decode_json(json.dumps(rows).encode())
+        for row in rows:row['body']='fixture '*3000
+        oversized=json.dumps(rows).encode()
+        self.assertGreater(len(oversized),d.m.MAX_BYTES)
+        with self.assertRaises(ValueError):d.m.decode_json(oversized)
+        client=d.Client();routes=[]
+        def response(method,path,payload=None):
+            self.assertEqual(method,'GET');self.assertIsNone(payload)
+            self.assertIn('per_page=20',path);routes.append(path)
+            page=int(path.rsplit('=',1)[1]);start=(page-1)*d.PR_PAGE_SIZE
+            return d.m.decode_json(json.dumps(rows[start:start+d.PR_PAGE_SIZE]).encode())
+        with patch.object(client,'_request',side_effect=response):
+            self.assertIsNone(d.find(client,d.entry('bichon','2.4.6','a'*40,'123')))
+        self.assertEqual(len(routes),6)
+        with self.assertRaises(ValueError):client.call('GET','/pulls?state=all&per_page=100&page=1')
+        with self.assertRaises(ValueError):client.call('GET','/pulls?state=all&per_page=20&page=41')
 
     def test_matrix_only_context_requires_its_own_opt_in(self):
         event={'repository':{'id':1451770492,'private':False,'full_name':'Kuncarlos91/MailBurrow','owner':{'id':42720570}},
@@ -244,5 +263,8 @@ class DraftTests(unittest.TestCase):
         with patch.object(p,'checked_context',side_effect=ValueError('fixture-sensitive')),contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(d.main(['--backend','bichon']),1)
         self.assertNotIn('fixture-sensitive',err.getvalue())
+        with patch.object(p,'checked_context',side_effect=d.discover.DiscoveryError('malformed_response')),contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(d.main(['--backend','bichon']),1)
+        self.assertIn('(malformed_response)',err.getvalue())
 
 if __name__=='__main__':unittest.main()
