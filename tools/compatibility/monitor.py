@@ -96,7 +96,7 @@ def render(result):
     text += "Coverage is limited to published repository advisory feeds, saved discovery state and manual workflow availability. An empty feed is not proof of no vulnerabilities. No affected-version or mail API compatibility verdict is made.\n\n"
     for row in result["discovery"]["sources"]:
         reasons = ", ".join(row["reasons"]) or "none"
-        text += f"Discovery `{row['backend_id']}`: reasons `{reasons}`; pending {row['pending_reports']}; overdue {row['overdue_reports']}.\n\n"
+        text += f"Discovery `{row['backend_id']}`: reasons `{reasons}`; historical {row['historical_observations']}; pending {row['pending_reports']}; overdue {row['overdue_reports']}.\n\n"
     for row in result["advisories"]:
         text += f"Advisories `{row['backend_id']}`: complete `{str(row['poll_complete']).lower()}`; count {len(row['advisories'])}; error `{row['error_code'] or 'none'}`; origin `{row['origin']}`.\n\n"
         repository = metadata.BACKENDS[row["backend_id"]][0]

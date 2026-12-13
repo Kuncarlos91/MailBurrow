@@ -21,13 +21,14 @@ def queues(releases, advisories, manifest, now):
     advisory_history.validate(advisories, manifest)
     rows = health.assess(releases, manifest, now)["sources"]
     current = discover._timestamp_value(now)
+    baseline = discover.reviewed_baseline()
     for row in rows:
         def source(snapshot):
             return next(item for item in snapshot["sources"] if item["backend_id"] == row["backend_id"])
 
         release = source(releases)
         pending = [(item["first_seen"], item["release_id"]) for item in release["candidates"]
-                   if item["reporting"]["reported_fingerprint"] != item["current_fingerprint"]]
+                   if discover.report_status(item, baseline) == "pending"]
         row["oldest_pending_at"] = min(pending)[0] if pending else None
         row["recent_pending_ids"] = [identity for _, identity in sorted(pending, reverse=True)[:10]]
         row["discovery_at"] = (release["last_success"] or {}).get("at")

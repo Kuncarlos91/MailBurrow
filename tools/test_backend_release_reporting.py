@@ -66,6 +66,24 @@ class ReportingTests(unittest.TestCase):
     def publish(self, plan=None, env=None, now=NOW):
         return report.publish(plan or self.plan, self.store, self.issues, env or ENV, now)
 
+    def test_scope_only_describes_discovery_and_preserves_exact_bound_legacy_body(self):
+        self.publish()
+        issue = self.issues.issues[1]
+        self.assertIn(report.DISCOVERY_SCOPE, issue["body"])
+        issue["body"] = issue["body"].replace(report.DISCOVERY_SCOPE, report.LEGACY_SCOPE)
+        value = copy.deepcopy(self.value)
+        with patch.object(report, "LEGACY_BODY_DIGEST", discover.digest(issue["body"])):
+            with self.assertRaises(report.ReportError):
+                report.inspect_issue(issue, value, self.manifest)
+            value["reporting"] = {"issue_number": 1, "reported_fingerprint": value["current_fingerprint"]}
+            self.assertEqual(report.inspect_issue(issue, value, self.manifest), value["current_fingerprint"])
+            issue["body"] += " "
+            with self.assertRaises(report.ReportError):
+                report.inspect_issue(issue, value, self.manifest)
+        issue["body"] = issue["body"][:-1]
+        with self.assertRaises(report.ReportError):
+            report.inspect_issue(issue, value, self.manifest)
+
     def test_one_exact_candidate_is_created_and_only_its_verified_reporting_is_acknowledged(self):
         receipt = self.publish()
         self.assertEqual(receipt["action"], "created")

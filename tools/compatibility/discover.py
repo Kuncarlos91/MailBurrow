@@ -427,8 +427,36 @@ def poll(manifest, state, source, now, backend_ids=None, include_prereleases=Fal
     return next_state
 
 
+# Fixed review set. Never infer a baseline from age, generation or the latest poll.
+BASELINE_DIGEST = "sha256:bd41be31a20f10beadab3183a5ee1aedf7949a5389eb89b73b8eaaea7bcb12cc"
+
+
+def reviewed_baseline():
+    value = metadata.load_json(metadata.ROOT / "config/backend-discovery-baseline.json")
+    metadata.require(digest(value) == BASELINE_DIGEST, "Discovery baseline differs from reviewed observations")
+    return value
+
+
+def report_status(candidate, baseline):
+    """Classify a validated candidate without changing its delivery binding."""
+    binding = candidate["reporting"]
+    current = candidate["current_fingerprint"]
+    if binding["reported_fingerprint"] == current:
+        return "reported"
+    # Distinct observations are retained even after a tag reverts. Never hide
+    # such a transition or interfere with recovery of an existing issue.
+    if (binding["issue_number"] is None
+            and candidate["first_seen"] == baseline["first_seen"]
+            and len(candidate["observations"]) == 1
+            and candidate["observations"][0]["origin"] == "github"
+            and baseline["observations"].get(candidate["issue_key"]) == current):
+        return "historical"
+    return "pending"
+
+
 def proposals(state, manifest):
     validate_state(state, manifest)
+    baseline = reviewed_baseline()
     by_id = {backend["id"]: backend for backend in manifest["backends"]}
     result = []
     for source in state["sources"]:
@@ -436,7 +464,7 @@ def proposals(state, manifest):
         for candidate in source["candidates"]:
             current = next(item for item in candidate["observations"] if item["fingerprint"] == candidate["current_fingerprint"])
             reporting = candidate["reporting"]
-            if reporting["reported_fingerprint"] == current["fingerprint"]:
+            if report_status(candidate, baseline) != "pending":
                 continue
             result.append({"issue_key": candidate["issue_key"], "issue_number": reporting["issue_number"], "action": "create" if reporting["issue_number"] is None else "update", "title": f"Compatibility candidate: {backend['id']} {backend['edition']} release {candidate['release_id']}", "fingerprint": current["fingerprint"], "status": "untested", "origin": current["origin"]})
     return result
