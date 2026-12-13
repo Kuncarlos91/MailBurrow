@@ -12,10 +12,16 @@ import re
 
 from . import discover, state as durable, validate as metadata
 
+# Preserve the exact previously acknowledged public report without allowing
+# arbitrary template downgrades or rewriting it on an unchanged observation.
+LEGACY_BODY_DIGEST = "sha256:2eab6d341ffaab2acb77ae695ad597e1d53de9116b244365b9691a8c45e316cb"
+LEGACY_SCOPE = "Mail API contracts and Dart adapters have not been tested for this candidate."
+DISCOVERY_SCOPE = "This discovery check does not test mail API contracts or Dart adapters."
+
 MAX_TRANSFER = 16 * 1024
 MAX_ISSUE_PAGES = 20
 BOT = {"id": 41898282, "login": "github-actions[bot]", "type": "Bot"}
-ERRORS = {"report_invalid", "report_expired", "report_stale", "report_source_unhealthy", "report_issue_conflict", "report_issue_modified", "report_issue_closed", "report_scan_incomplete", "report_read_only"}
+ERRORS = {"report_historical", "report_invalid", "report_expired", "report_stale", "report_source_unhealthy", "report_issue_conflict", "report_issue_modified", "report_issue_closed", "report_scan_incomplete", "report_read_only"}
 
 
 class ReportError(ValueError):
@@ -61,6 +67,7 @@ def candidate(snapshot, manifest, backend_id, release_id, now):
     matches = [row for row in source["candidates"] if row["release_id"] == release_id]
     require(len(matches) == 1)
     value = matches[0]
+    require(discover.report_status(value, discover.reviewed_baseline()) != "historical", "report_historical")
     require(value["last_seen"] == poll["at"] and all(row["origin"] == "github" for row in value["observations"]), "report_source_unhealthy")
     return value
 
@@ -110,7 +117,7 @@ def render(value, manifest, source_sha, run_id, fingerprint=None):
             f"Upstream: https://github.com/{backend['repository']}\n"
             f"Automation source: `{source_sha}`.\n"
             f"Discovery report: https://github.com/{durable.REPOSITORY}/actions/runs/{run_id}\n\n"
-            "This records public release metadata only. Mail API contracts and Dart adapters have not been tested for this candidate. No supported-version change or application release is implied.\n")
+            f"This records public release metadata only. {DISCOVERY_SCOPE} No supported-version change or application release is implied.\n")
     require(len(body.encode("utf-8")) <= 4096)
     return {"title": title, "body": body}
 
@@ -151,7 +158,12 @@ def inspect_issue(issue, value, manifest):
     source = re.findall(r"^Automation source: `([0-9a-f]{40})`\.$", body, re.MULTILINE)
     run = re.findall(r"^Discovery report: https://github\.com/Kuncarlos91/MailBurrow/actions/runs/([1-9][0-9]{0,19})$", body, re.MULTILINE)
     require(len(fingerprint) == len(source) == len(run) == 1 and fingerprint[0] in {row["fingerprint"] for row in value["observations"]}, "report_issue_modified")
-    require({"title": issue.get("title"), "body": body} == render(value, manifest, source[0], run[0], fingerprint[0]), "report_issue_modified")
+    expected = render(value, manifest, source[0], run[0], fingerprint[0])
+    if (value["reporting"]["issue_number"] == number
+            and value["reporting"]["reported_fingerprint"] == fingerprint[0]
+            and discover.digest(body) == LEGACY_BODY_DIGEST):
+        expected["body"] = expected["body"].replace(DISCOVERY_SCOPE, LEGACY_SCOPE)
+    require({"title": issue.get("title"), "body": body} == expected, "report_issue_modified")
     return fingerprint[0]
 
 

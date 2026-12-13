@@ -133,12 +133,13 @@ def run(environment):
     # Only fixed labels, validated enum identifiers, counts and error codes can
     # reach the public summary; never tags, release prose, raw API data or tokens.
     summary = "## Backend release discovery\n\n"
-    pending_proposals = discover.proposals(next_state, manifest)
+    counts = {row["backend_id"]: row for row in assessment["sources"]}
     for row in next_state["sources"]:
         backend = row["backend_id"]
         if backend in backends:
-            pending = sum(item["issue_key"].startswith(backend + ":") for item in pending_proposals)
-            summary += f"Backend: `{backend}`; Candidates: {len(row['candidates'])}; pending issue proposals: {pending}. Error code: `{row['last_error']['code'] if row['last_error'] else 'none'}`.\n\n"
+            pending = counts[backend]["pending_reports"]
+            historical = counts[backend]["historical_observations"]
+            summary += f"Backend: `{backend}`; Candidates: {len(row['candidates'])}; historical observations: {historical}; pending issue proposals: {pending}. Error code: `{row['last_error']['code'] if row['last_error'] else 'none'}`.\n\n"
     summary += (f"State assessment: `{assessment['status']}`. Scope: selected-source discovery state only.\n\n"
                 "The read job wrote no remote state or issues. No backend compatibility result was established.\n")
     if persistence_requested(event):

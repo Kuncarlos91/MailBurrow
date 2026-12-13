@@ -22,6 +22,7 @@ def assess(state, manifest, now, backend_ids=None):
     current_time = discover._timestamp_value(now)
     selected = set(backend_ids or metadata.BACKENDS)
     metadata.require(selected <= set(metadata.BACKENDS), "Unknown health source")
+    baseline = discover.reviewed_baseline()
     rows = []
     for source in state["sources"]:
         if source["backend_id"] not in selected:
@@ -44,7 +45,7 @@ def assess(state, manifest, now, backend_ids=None):
                 reasons.append("future_error")
         if state["inventory_digest"] != discover.digest(manifest):
             reasons.append("inventory_changed")
-        pending = overdue = 0
+        pending = overdue = historical = 0
         for candidate in source["candidates"]:
             first, last = (discover._timestamp_value(candidate[key]) for key in ("first_seen", "last_seen"))
             if first > current_time or last > current_time:
@@ -54,12 +55,15 @@ def assess(state, manifest, now, backend_ids=None):
                 reasons.append("fixture_only")
             if observation["inventory_digest"] != discover.digest(manifest):
                 reasons.append("inventory_changed")
-            if candidate["reporting"]["reported_fingerprint"] != candidate["current_fingerprint"]:
+            status = discover.report_status(candidate, baseline)
+            if status == "historical":
+                historical += 1
+            elif status == "pending":
                 pending += 1
                 overdue += (current_time - first).total_seconds() >= QUEUE_DAYS * 86400
         if overdue:
             reasons.append("queue_overdue")
-        rows.append({"backend_id": source["backend_id"], "status": "attention_needed" if reasons else "observed_sources_ok", "reasons": sorted(set(reasons)), "pending_reports": pending, "overdue_reports": overdue, "last_error_code": source["last_error"]["code"] if source["last_error"] else None})
+        rows.append({"backend_id": source["backend_id"], "status": "attention_needed" if reasons else "observed_sources_ok", "reasons": sorted(set(reasons)), "historical_observations": historical, "pending_reports": pending, "overdue_reports": overdue, "last_error_code": source["last_error"]["code"] if source["last_error"] else None})
     return {"schema_version": 1, "scope": "discovery_state_only", "status": "attention_needed" if any(row["reasons"] for row in rows) else "observed_sources_ok", "health_issue_key": "backend-compatibility-monitor-health", "sources": rows}
 
 
