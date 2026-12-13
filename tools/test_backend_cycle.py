@@ -27,7 +27,8 @@ class CycleTests(unittest.TestCase):
 
     def test_policy_restricts_runner_and_splits_permissions(self):
         policy = c.expected_workflow()
-        self.assertEqual(policy, c.validate.load_json(c.ROOT/'.github/workflows'/c.NAME))
+        from compatibility import entrypoints as e
+        self.assertEqual(e.monitor_policy(), c.validate.load_json(c.ROOT/'.github/workflows'/c.NAME))
         for name, job in policy['jobs'].items():
             self.assertEqual(job['runs-on'], 'ubuntu-24.04')
             self.assertIn('vars.MAILBURROW_FREE_ACTIONS_SHA == github.sha', job['if'])
@@ -159,7 +160,7 @@ class CycleTests(unittest.TestCase):
         for exclude in (None, 22, 23):
             client = Mock()
             client._request.side_effect = [dict(id=42, path=path, state='active'),
-                                           dict(total_count=1, workflow_runs=[run])]
+                                           dict(total_count=1, workflow_runs=[run]), dict(total_count=0, workflow_runs=[])]
             if exclude == 23:
                 row = c.watchdog.activity(client, c.NAME, c.discover._timestamp_value(NOW), exclude=exclude)
                 self.assertEqual(row['estimated_job_minutes'], 0)

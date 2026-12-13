@@ -44,6 +44,9 @@ def expected_workflow():
 def checked_context(environment):
     workflow.check_policy()
     event = metadata.load_json(environment["GITHUB_EVENT_PATH"])
+    from compatibility.entrypoints import monitor_event
+    if 'operation' in event.get('inputs', {}):
+        event = monitor_event(event, 'incidents')
     metadata.require(isinstance(event, dict) and isinstance(event.get("inputs"), dict) and set(event["inputs"]) == {"publish"}, "Unexpected incident inputs")
     value = event["inputs"]["publish"]
     metadata.require(type(value) is bool or (isinstance(value, str) and value in {"true", "false"}), "Invalid incident publication choice")

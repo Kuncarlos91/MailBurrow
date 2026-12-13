@@ -1,16 +1,32 @@
 {
-  "name": "Mail-Archiver adapter comparison",
+  "name": "Backend Compatibility Test",
   "on": {
     "workflow_dispatch": {
       "inputs": {
-        "mode": {
-          "description": "Fixed reviewed candidate or identical-image control",
-          "required": true,
+        "backend": {
+          "description": "Backend",
           "type": "choice",
-          "default": "2611.3",
+          "required": true,
+          "default": "bichon",
           "options": [
+            "bichon",
+            "mail-archiver",
+            "open-archiver"
+          ]
+        },
+        "mode": {
+          "description": "Version for selected backend (latest-reviewed uses the newest reviewed pin)",
+          "type": "choice",
+          "required": true,
+          "default": "latest-reviewed",
+          "options": [
+            "latest-reviewed",
+            "baseline-control",
+            "2.4.9",
+            "2.4.8",
+            "2.4.6",
             "2611.3",
-            "baseline-control"
+            "0.7.0"
           ]
         },
         "publish": {
@@ -32,7 +48,7 @@
     "contents": "read"
   },
   "concurrency": {
-    "group": "backend-compatibility-mail-archiver",
+    "group": "backend-compatibility-${{ inputs.backend }}",
     "cancel-in-progress": false
   },
   "jobs": {
@@ -55,7 +71,7 @@
         },
         {
           "name": "Validate owner, source and workflow policy",
-          "run": "python3 tools/compatibility/mail_archiver_workflow.py --prepare"
+          "run": "python3 tools/compatibility/entrypoints.py prepare"
         },
         {
           "name": "Set up Flutter",
@@ -72,14 +88,15 @@
         },
         {
           "name": "Run fixed fictional adapter checks",
-          "run": "python3 tools/compatibility/mail_archiver_workflow.py --run"
+          "run": "python3 tools/compatibility/entrypoints.py run"
         },
         {
           "name": "Verify owned resource cleanup",
           "if": "${{ always() }}",
-          "run": "python3 tools/compatibility/mail_archiver_workflow.py --cleanup"
+          "run": "python3 tools/compatibility/entrypoints.py cleanup"
         }
-      ]
+      ],
+      "name": "comparison (${{ inputs.backend }})"
     },
     "report": {
       "needs": "comparison",
@@ -106,7 +123,7 @@
           "env": {
             "GITHUB_TOKEN": "${{ github.token }}"
           },
-          "run": "python3 tools/compatibility/sampled_publication.py --backend mail-archiver"
+          "run": "python3 tools/compatibility/entrypoints.py report"
         }
       ]
     },
@@ -135,9 +152,10 @@
           "env": {
             "GITHUB_TOKEN": "${{ github.token }}"
           },
-          "run": "python3 tools/compatibility/matrix_drafts.py --backend mail-archiver"
+          "run": "python3 tools/compatibility/entrypoints.py matrix"
         }
       ]
     }
-  }
+  },
+  "run-name": "Test \u00b7 ${{ inputs.backend }} \u00b7 ${{ inputs.mode }}"
 }

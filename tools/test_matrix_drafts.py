@@ -176,7 +176,7 @@ class DraftTests(unittest.TestCase):
         self.assertFalse(client.writes)
 
     def test_other_backend_open_draft_does_not_block_independent_key(self):
-        client=self.existing();client.run['path']='.github/workflows/backend-compatibility-open-archiver.yml'
+        client=self.existing();client.job['name']='comparison (open-archiver)'
         self.assertEqual(d.publish(client,ENV,'open-archiver','0.7.0',NOW)['action'],'created')
         self.assertEqual(len(client.prs),2)
 

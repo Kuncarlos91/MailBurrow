@@ -125,6 +125,34 @@ def page(data, key, limit):
     return items
 
 
+RETIRED = {f".github/workflows/backend-compatibility-{suffix}.yml" for suffix in (
+    "dry-run", "monitor", "report", "incidents", "bichon", "mail-archiver", "open-archiver")}
+
+
+def retired_runs(get, start, now):
+    """Retain recent manual runs in the budget after their workflow files disappear."""
+    route = "runs?event=workflow_dispatch&created=" + start.strftime(STAMP) + ".." + now.strftime(STAMP)
+    seen, result = set(), []
+    total = None
+    for index in range(1, 11):
+        data = get(route + f"&per_page=20&page={index}")
+        if total is None:
+            total = data["total_count"]
+        state.require(type(total) is int and 0 <= total <= 200 and data["total_count"] == total)
+        rows = data["workflow_runs"]
+        state.require(isinstance(rows, list) and len(rows) == min(20, total - len(seen)))
+        for run in rows:
+            identity = positive(run["id"])
+            state.require(identity not in seen and isinstance(run["path"], str))
+            seen.add(identity)
+            if run["path"] in RETIRED:
+                state.require(run["event"] == "workflow_dispatch")
+                result.append(run)
+        if len(seen) == total:
+            return result
+    raise ValueError("Incomplete dispatch history")
+
+
 def activity(client, name, now, *, exclude=None):
     # Only policy-checked local filenames and validated numeric IDs select routes.
     def get(path):
@@ -138,6 +166,8 @@ def activity(client, name, now, *, exclude=None):
     start = now - WINDOW
     runs = page(get(route + "/runs?per_page=20&created=" + start.strftime(STAMP)
                     + ".." + now.strftime(STAMP)), "workflow_runs", 20)
+    if name == "backend-compatibility-cycle.yml":
+        runs += retired_runs(get, start, now)
     seen = set()
     minutes = failures = 0
     for run in runs:
@@ -149,8 +179,9 @@ def activity(client, name, now, *, exclude=None):
                           and run["status"] == "in_progress" and positive(run["run_attempt"]) == 1)
             seen.add(identity)
             continue
-        state.require(identity not in seen and run["path"] == path
-                      and positive(run["workflow_id"]) == positive(info["id"])
+        current = run["path"] == path and positive(run["workflow_id"]) == positive(info["id"])
+        state.require(identity not in seen and (current or (name == "backend-compatibility-cycle.yml"
+                      and run["path"] in RETIRED and run["event"] == "workflow_dispatch"))
                       and run["repository"]["id"] == state.REPOSITORY_ID
                       and run["status"] == "completed" and positive(run["run_attempt"]) == 1
                       and start <= discover._timestamp_value(run["created_at"]) <= now)

@@ -52,6 +52,9 @@ def expected_workflow():
 def checked_context(environment):
     workflow.check_policy()
     event = metadata.load_json(environment["GITHUB_EVENT_PATH"])
+    from compatibility.entrypoints import monitor_event
+    if 'operation' in event.get('inputs', {}):
+        event = monitor_event(event, 'release')
     metadata.require(isinstance(event, dict) and isinstance(event.get("inputs"), dict), "Invalid reporting event")
     inputs = event["inputs"]
     metadata.require(set(inputs) == {"backend", "release_id", "publish"}, "Unexpected reporting inputs")

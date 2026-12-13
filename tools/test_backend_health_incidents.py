@@ -30,7 +30,7 @@ class IncidentFixture(unittest.TestCase):
         for row in seed["sources"]: row["last_success"] = {"at": NOW, "origin": "github"}
         self.stores["discovery"]._commit(self.stores["discovery"].read(), seed, ENV["GITHUB_SHA"])
         self.issues = FakeIssues()
-        self.workflows = Workflows(monitor.WORKFLOW_NAME).inspect()
+        self.workflows = Workflows(monitor.WORKFLOWS[0]).inspect()
         self.polls = advisories.poll(self.manifest, AdvisoryPages(), NOW, list(metadata.BACKENDS))
         for git in self.git.values(): git.calls.clear()
 
@@ -84,7 +84,7 @@ class IncidentTests(IncidentFixture):
         receipt = self.publish(self.plan(LATER, env), LATER, env)
         self.assertEqual(self.issues.issues[1]["state"], "closed")
         self.ack(receipt, LATER, env)
-        self.workflows = Workflows(monitor.WORKFLOW_NAME).inspect()
+        self.workflows = Workflows(monitor.WORKFLOWS[0]).inspect()
         env = {**ENV, "GITHUB_RUN_ID": "125"}
         receipt = self.publish(self.plan(T3, env), T3, env)
         self.assertEqual(self.issues.issues[1]["state"], "open")
@@ -330,17 +330,18 @@ class IncidentWorkflowTests(IncidentFixture):
             path = root/".github/workflows"
             path.mkdir(parents=True)
             for source in (ROOT/".github/workflows").glob("backend-compatibility-*"): (path/source.name).write_bytes(source.read_bytes())
+            from compatibility import entrypoints as e
             for change in ("default", "combined", "schedule", "runner", "command", "storage", "guard", "input"):
-                bad = copy.deepcopy(policy)
+                bad = e.monitor_policy()
                 if change == "default": bad["on"]["workflow_dispatch"]["inputs"]["publish"]["default"] = True
-                elif change == "combined": bad["jobs"]["publish"]["permissions"]["contents"] = "write"
+                elif change == "combined": bad["jobs"]["incidents_publish"]["permissions"]["contents"] = "write"
                 elif change == "schedule": bad["on"]["schedule"] = [{"cron":"0 * * * *"}]
-                elif change == "runner": bad["jobs"]["preview"]["runs-on"] = "self-hosted"
-                elif change == "command": bad["jobs"]["publish"]["steps"][-1]["run"] += " ${{ inputs.publish }}"
-                elif change == "storage": bad["jobs"]["preview"]["steps"].append({"uses":"actions/upload-artifact@synthetic"})
-                elif change == "guard": bad["jobs"]["acknowledge"]["if"] = "true"
+                elif change == "runner": bad["jobs"]["incidents_preview"]["runs-on"] = "self-hosted"
+                elif change == "command": bad["jobs"]["incidents_publish"]["steps"][-1]["run"] += " ${{ inputs.publish }}"
+                elif change == "storage": bad["jobs"]["incidents_preview"]["steps"].append({"uses":"actions/upload-artifact@synthetic"})
+                elif change == "guard": bad["jobs"]["incidents_acknowledge"]["if"] = "true"
                 else: bad["on"]["workflow_dispatch"]["inputs"]["url"] = {"type":"string"}
-                (path/incident_workflow.WORKFLOW_NAME).write_text(json.dumps(bad))
+                (path/e.MONITOR).write_text(json.dumps(bad))
                 with self.assertRaises(ValueError): workflow.check_policy(root)
 
     def test_context_and_opt_in_refuse_before_clients_or_writes(self):
@@ -365,7 +366,7 @@ class IncidentWorkflowTests(IncidentFixture):
             with tempfile.TemporaryDirectory() as directory:
                 summary, output = Path(directory)/"summary", Path(directory)/"output"
                 env = {**ENV,"GITHUB_STEP_SUMMARY":str(summary),"GITHUB_OUTPUT":str(output)}
-                with patch.object(incident_workflow,"checked_context",return_value=opted), patch.object(incidents,"read_snapshots",return_value=snapshots), patch.object(incidents.HealthStore,"head",return_value=ENV["GITHUB_SHA"]), patch.object(incident_workflow.advisories,"poll",return_value=self.polls), patch.object(monitor,"WorkflowSource",return_value=Workflows(monitor.WORKFLOW_NAME)), patch.object(incident_workflow,"datetime") as clock, contextlib.redirect_stdout(io.StringIO()) as log:
+                with patch.object(incident_workflow,"checked_context",return_value=opted), patch.object(incidents,"read_snapshots",return_value=snapshots), patch.object(incidents.HealthStore,"head",return_value=ENV["GITHUB_SHA"]), patch.object(incident_workflow.advisories,"poll",return_value=self.polls), patch.object(monitor,"WorkflowSource",return_value=Workflows(monitor.WORKFLOWS[0])), patch.object(incident_workflow,"datetime") as clock, contextlib.redirect_stdout(io.StringIO()) as log:
                     clock.now.return_value=datetime(2026,12,1,1,0,tzinfo=timezone.utc)
                     self.assertEqual(incident_workflow.run(env,"preview"),1)
                 self.assertEqual(output.exists(), opted)
