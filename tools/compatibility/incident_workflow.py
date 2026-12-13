@@ -78,7 +78,7 @@ def run(environment, mode):
         if opted: output(environment, "plan", plan)
         attention = event["status"] == "attention_needed"
         summary = "## All-backend health incident preview\n\n" + incidents.render(event)["body"]
-        summary += "\nPreview made no remote writes. Publishing defaults off and requires an explicit owner choice. Advisory/discovery history is read only; GitHub delivery and durable acknowledgement use separate jobs. Schedules remain disabled.\n"
+        summary += "\nPreview made no remote writes. Publishing defaults off and requires an explicit owner choice. Advisory/discovery history is read only; GitHub delivery and durable acknowledgement use separate jobs. This preview does not assess scheduling.\n"
         log = {"backends": list(metadata.BACKENDS), "status": event["status"], "fingerprint": event["fingerprint"], "publish_requested": opted, "health_generation": snapshots["health"]["state"]["generation"]}
         print(json.dumps(log, sort_keys=True))
     else:

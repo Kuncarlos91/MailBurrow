@@ -59,9 +59,11 @@ def check_policy(root=metadata.ROOT):
         from . import bichon_workflow, incident_workflow, mail_archiver_workflow, open_archiver_workflow, monitor, report_workflow
     else:
         from compatibility import bichon_workflow, incident_workflow, mail_archiver_workflow, open_archiver_workflow, monitor, report_workflow
+    from compatibility import cycle
     directory = Path(root) / ".github/workflows"
     files = list(directory.glob("backend-compatibility-*"))
     expected = {WORKFLOW_NAME: expected_workflow(), report_workflow.WORKFLOW_NAME: report_workflow.expected_workflow(), monitor.WORKFLOW_NAME: monitor.expected_workflow(), incident_workflow.WORKFLOW_NAME: incident_workflow.expected_workflow()}
+    expected[cycle.NAME] = cycle.expected_workflow()
     expected[bichon_workflow.WORKFLOW_NAME] = bichon_workflow.expected_workflow()
     expected[mail_archiver_workflow.WORKFLOW_NAME] = mail_archiver_workflow.expected_workflow()
     expected[open_archiver_workflow.WORKFLOW_NAME] = open_archiver_workflow.expected_workflow()

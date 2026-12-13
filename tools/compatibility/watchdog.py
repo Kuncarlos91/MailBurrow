@@ -125,7 +125,7 @@ def page(data, key, limit):
     return items
 
 
-def activity(client, name, now):
+def activity(client, name, now, *, exclude=None):
     # Only policy-checked local filenames and validated numeric IDs select routes.
     def get(path):
         return client._request("GET", state.PREFIX + "/actions/" + path)
@@ -142,6 +142,13 @@ def activity(client, name, now):
     minutes = failures = 0
     for run in runs:
         identity = positive(run["id"])
+        if identity == exclude:
+            state.require(identity not in seen and run["path"] == path and run["repository"]["id"] == state.REPOSITORY_ID
+                          and positive(run["workflow_id"]) == positive(info["id"])
+                          and start <= discover._timestamp_value(run["created_at"]) <= now
+                          and run["status"] == "in_progress" and positive(run["run_attempt"]) == 1)
+            seen.add(identity)
+            continue
         state.require(identity not in seen and run["path"] == path
                       and positive(run["workflow_id"]) == positive(info["id"])
                       and run["repository"]["id"] == state.REPOSITORY_ID
@@ -172,7 +179,7 @@ def audit(now, token=None):
     workflow.check_policy()
     manifest = validate.load_json(validate.ROOT / "config/backend-compatibility.json")
     report = {"as_of": now.strftime(STAMP), "scope": "manual_snapshot", "billing_verified": False,
-              "scheduling_enabled": False, "workflows": {}, "weekly_target_minutes": CAP}
+              "scheduling_enabled": None, "workflows": {}, "weekly_target_minutes": CAP}
     attention = False
     try:
         releases = state.StateStore(state.StateClient(token), manifest).read()

@@ -67,11 +67,15 @@ def expected_workflow():
 
 def context(environment, *, check_source=True):
     event = metadata.load_json(environment['GITHUB_EVENT_PATH'])
-    workflow.authorize_context(environment, event)
-    try:
-        mode, _ = sampled_publication.inputs(event, MODES)
-    except ValueError:
-        recipe.require(False, 'mode_refused')
+    if environment.get('GITHUB_EVENT_NAME') == 'schedule':
+        from compatibility import cycle
+        mode = cycle.comparison_mode(environment, event, 'mail-archiver')
+    else:
+        workflow.authorize_context(environment, event)
+        try:
+            mode, _ = sampled_publication.inputs(event, MODES)
+        except ValueError:
+            recipe.require(False, 'mode_refused')
     recipe.require(re.fullmatch('[1-9][0-9]{0,19}', environment.get('GITHUB_RUN_ID', '')) is not None, 'run_identity_refused')
     if check_source:
         workflow.check_policy()

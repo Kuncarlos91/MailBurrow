@@ -66,11 +66,15 @@ def expected_workflow():
 
 def context(environment, *, check_source=True):
     event = metadata.load_json(environment['GITHUB_EVENT_PATH'])
-    workflow.authorize_context(environment, event)
-    try:
-        mode, _ = sampled_publication.inputs(event, MODES)
-    except ValueError:
-        recipe.require(False, 'mode_refused')
+    if environment.get('GITHUB_EVENT_NAME') == 'schedule':
+        from compatibility import cycle
+        mode = cycle.comparison_mode(environment, event, 'open-archiver')
+    else:
+        workflow.authorize_context(environment, event)
+        try:
+            mode, _ = sampled_publication.inputs(event, MODES)
+        except ValueError:
+            recipe.require(False, 'mode_refused')
     recipe.require(re.fullmatch('[1-9][0-9]{0,19}', environment.get('GITHUB_RUN_ID', '')) is not None, 'run_identity_refused')
     if check_source:
         workflow.check_policy()
@@ -207,6 +211,21 @@ def write_summary(environment, mode, passed):
     with path.open('a', encoding='utf-8') as stream: stream.write(summary)
 
 
+def failure_detail(raw):
+    # Never interpolate child-provided prose, exception text, paths or service output.
+    try:
+        value = metadata.decode_json(raw)
+        for phase in ('baseline', 'candidate', 'identical_image_control'):
+            for stage in ('inputs', 'execution', 'startup', 'fixture', 'expiry', 'adapter'):
+                if value == {'status': 'infrastructure_failed', 'compatibility': 'untested',
+                             'error': 'open_archiver_adapter_failed', 'phase': phase, 'stage': stage,
+                             'baseline_passed': phase != 'baseline'}:
+                    return phase + '/' + stage
+    except (ValueError, TypeError, UnicodeError):
+        pass
+    return 'unclassified'
+
+
 def run(environment):
     mode = context(environment)
     owned = read_record(environment, mode)
@@ -233,6 +252,8 @@ def run(environment):
         if status == 0:
             observed = metadata.decode_json(raw)
             passed = contracts.digest(observed) == contracts.digest(expected)
+        if not passed:
+            print('Comparison diagnostic: ' + (failure_detail(raw) if status else 'receipt_mismatch'))
         # Recheck tracked source as well as receipt-bound fixtures/adapter inputs.
         context(environment)
         recipe.require(recipe.execution_inputs(settings, None if mode == 'baseline-control' else mode) == expected['inputs_digest'], 'execution_inputs_changed')
