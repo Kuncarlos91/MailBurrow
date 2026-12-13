@@ -250,3 +250,5 @@ An independent default-off [sampled matrix draft option](testing/backend-compati
 The automatic Flutter-checks privacy/tooling job allows ten minutes for the complete Python suite plus privacy, docs and metadata validation. The full suite is labelled Python tooling; privacy enforcement remains a separate required step. This changes no manual comparison/signing grants or app behavior.
 
 The sampled matrix writer reads twenty PRs per page with an 800-record inventory cap, retaining strict response-size/complexity limits and fail-closed pagination. Refusal diagnostics expose fixed error codes only; no raw API body or exception text is printed.
+
+The [independent compatibility snapshot](testing/backend-compatibility.md#independent-compatibility-snapshot) checks saved release and advisory heartbeats, live upstream drift, overdue reports and recent public workflow activity from a trusted checkout. It makes GET requests only. Missing evidence requires attention and incomplete runner data suppresses the aggregate minute estimate. Scheduling, issue delivery and released support are unchanged.
