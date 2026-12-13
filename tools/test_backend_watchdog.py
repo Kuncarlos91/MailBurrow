@@ -125,9 +125,9 @@ class WatchdogTests(unittest.TestCase):
         def snapshot():
             read.side_effect = [dict(state=self.releases), dict(state=self.saved)]
             return w.audit(discover._timestamp_value(NOW))
-        activity.return_value = dict(active=True, unsuccessful=0, estimated_job_minutes=17)
+        activity.return_value = dict(active=True, unsuccessful=0, estimated_job_minutes=14)
         self.assertEqual(snapshot()["status"], "snapshot_ok")
-        with patch.object(w, "CAP", 119):
+        with patch.object(w, "CAP", 112):
             self.assertEqual(snapshot()["status"], "attention_needed")
         activity.return_value["active"] = False
         self.assertEqual(snapshot()["status"], "attention_needed")
@@ -136,4 +136,4 @@ class WatchdogTests(unittest.TestCase):
         self.assertIsNone(result["estimated_job_minutes"])
         self.assertFalse(result["billing_verified"])
         self.assertNotIn("fixture-sensitive", json.dumps(result))
-        self.assertEqual(len(result["workflows"]), 7)
+        self.assertEqual(len(result["workflows"]), 8)

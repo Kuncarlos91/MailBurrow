@@ -84,7 +84,7 @@ def assessment(snapshot, manifest, sources, workflows, now, selected, history_sn
     if any(row["state"] != "active" for row in workflows):
         reasons.append("workflow_unavailable")
     signal = {"discovery": discovery, "advisories": sources, "advisory_history_signal": history_signal, "workflows": workflows, "reasons": reasons}
-    return {"schema_version": 1, "scope": "published_repository_advisories_and_discovery_state", "checked_at": now, "scheduled_monitoring": "disabled_by_design", **signal,
+    return {"schema_version": 1, "scope": "published_repository_advisories_and_discovery_state", "checked_at": now, "scheduled_monitoring": "not_assessed", **signal,
         "advisory_history": {"generation_before": prior["generation"], "generation_proposed": next_history["generation"], "changes": history.compare(prior, next_history, selected)},
         "status": "attention_needed" if reasons else "observed_checks_ok",
         "health_proposal": {"issue_key": "backend-compatibility-monitor-health", "action": "create_or_update" if reasons else "none", "fingerprint": discover.digest(signal), "published": False}}
@@ -113,7 +113,7 @@ def render(result):
         text += f"History `{row['backend_id']}`: new {row['new']}, changed {row['changed']}, newly withdrawn {row['withdrawn']}, reappeared {row['reappeared']}, no longer listed {row['no_longer_listed']}; retained review-required {row['retained_review_required']}.\n\n"
     proposal = result["health_proposal"]
     text += f"Health issue proposal: `{proposal['issue_key']}`; action `{proposal['action']}`; fingerprint `{proposal['fingerprint']}`; published `false`.\n\n"
-    text += "The read job made no remote write or alert delivery. History saving requires an explicit choice and a separate writer. Schedules are disabled by design; this manual check is not an independently scheduled watchdog.\n"
+    text += "The read job made no remote write or alert delivery. History saving requires an explicit choice and a separate writer. Schedule activation is checked separately. This manual check is not an independently scheduled watchdog.\n"
     metadata.require(len(text.encode("utf-8")) <= 16 * 1024, "Monitor summary limit exceeded")
     return text
 

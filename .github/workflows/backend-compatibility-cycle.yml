@@ -1,0 +1,341 @@
+{
+  "name": "Backend compatibility cycle",
+  "on": {
+    "workflow_dispatch": {},
+    "schedule": [
+      {
+        "cron": "17 13 * * *"
+      },
+      {
+        "cron": "43 16 * * 1"
+      }
+    ]
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "env": {
+    "CYCLE_LEVEL": "${{ vars.MAILBURROW_MONITOR }}",
+    "FREE_ACTIONS_SHA": "${{ vars.MAILBURROW_FREE_ACTIONS_SHA }}"
+  },
+  "concurrency": {
+    "group": "backend-compatibility-dry-run",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "scan": {
+      "if": "${{ github.repository_id == '1451770492' && github.repository_owner_id == '42720570' && github.actor_id == '42720570' && github.triggering_actor == 'Kuncarlos91' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.repository.private == false && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.MAILBURROW_FREE_ACTIONS_SHA == github.sha && contains(fromJSON('[\"observe\",\"report\",\"compare\"]'), vars.MAILBURROW_MONITOR))) }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 5,
+      "permissions": {
+        "contents": "read",
+        "actions": "read"
+      },
+      "steps": [
+        {
+          "name": "Check out run source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 1
+          }
+        },
+        {
+          "id": "task",
+          "name": "Run guarded scan",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 tools/compatibility/cycle.py scan"
+        }
+      ],
+      "outputs": {
+        "releases": "${{ steps.task.outputs.releases }}",
+        "advisories": "${{ steps.task.outputs.advisories }}",
+        "room": "${{ steps.task.outputs.room }}",
+        "attention": "${{ steps.task.outputs.attention }}"
+      }
+    },
+    "save": {
+      "if": "${{ github.repository_id == '1451770492' && github.repository_owner_id == '42720570' && github.actor_id == '42720570' && github.triggering_actor == 'Kuncarlos91' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.repository.private == false && github.event_name == 'schedule' && vars.MAILBURROW_FREE_ACTIONS_SHA == github.sha && contains(fromJSON('[\"observe\",\"report\",\"compare\"]'), vars.MAILBURROW_MONITOR) && github.event.schedule == '17 13 * * *' }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 3,
+      "permissions": {
+        "contents": "write"
+      },
+      "steps": [
+        {
+          "name": "Check out run source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 1
+          }
+        },
+        {
+          "id": "task",
+          "name": "Run guarded save",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}",
+            "ROOM": "${{ needs.scan.outputs.room }}",
+            "RELEASES": "${{ needs.scan.outputs.releases }}",
+            "ADVISORIES": "${{ needs.scan.outputs.advisories }}"
+          },
+          "run": "python3 tools/compatibility/cycle.py save"
+        }
+      ],
+      "needs": [
+        "scan"
+      ],
+      "outputs": {
+        "plan": "${{ steps.task.outputs.plan }}",
+        "target": "${{ steps.task.outputs.target }}"
+      }
+    },
+    "notify": {
+      "if": "${{ github.repository_id == '1451770492' && github.repository_owner_id == '42720570' && github.actor_id == '42720570' && github.triggering_actor == 'Kuncarlos91' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.repository.private == false && github.event_name == 'schedule' && vars.MAILBURROW_FREE_ACTIONS_SHA == github.sha && contains(fromJSON('[\"observe\",\"report\",\"compare\"]'), vars.MAILBURROW_MONITOR) && github.event.schedule == '17 13 * * *' && (vars.MAILBURROW_MONITOR == 'report' || vars.MAILBURROW_MONITOR == 'compare') && needs.save.outputs.plan != '' }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 2,
+      "permissions": {
+        "contents": "read",
+        "issues": "write"
+      },
+      "steps": [
+        {
+          "name": "Check out run source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 1
+          }
+        },
+        {
+          "id": "task",
+          "name": "Run guarded notify",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}",
+            "PLAN": "${{ needs.save.outputs.plan }}"
+          },
+          "run": "python3 tools/compatibility/cycle.py notify"
+        }
+      ],
+      "needs": [
+        "save"
+      ],
+      "outputs": {
+        "receipt": "${{ steps.task.outputs.receipt }}"
+      }
+    },
+    "acknowledge": {
+      "if": "${{ github.repository_id == '1451770492' && github.repository_owner_id == '42720570' && github.actor_id == '42720570' && github.triggering_actor == 'Kuncarlos91' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.repository.private == false && github.event_name == 'schedule' && vars.MAILBURROW_FREE_ACTIONS_SHA == github.sha && contains(fromJSON('[\"observe\",\"report\",\"compare\"]'), vars.MAILBURROW_MONITOR) && github.event.schedule == '17 13 * * *' && (vars.MAILBURROW_MONITOR == 'report' || vars.MAILBURROW_MONITOR == 'compare') }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 2,
+      "permissions": {
+        "contents": "write",
+        "issues": "read"
+      },
+      "steps": [
+        {
+          "name": "Check out run source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 1
+          }
+        },
+        {
+          "id": "task",
+          "name": "Run guarded acknowledge",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}",
+            "PLAN": "${{ needs.save.outputs.plan }}",
+            "RECEIPT": "${{ needs.notify.outputs.receipt }}"
+          },
+          "run": "python3 tools/compatibility/cycle.py acknowledge"
+        }
+      ],
+      "needs": [
+        "save",
+        "notify"
+      ]
+    },
+    "attention": {
+      "needs": [
+        "scan",
+        "save"
+      ],
+      "if": "${{ github.repository_id == '1451770492' && github.repository_owner_id == '42720570' && github.actor_id == '42720570' && github.triggering_actor == 'Kuncarlos91' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.repository.private == false && github.event_name == 'schedule' && vars.MAILBURROW_FREE_ACTIONS_SHA == github.sha && contains(fromJSON('[\"observe\",\"report\",\"compare\"]'), vars.MAILBURROW_MONITOR) && github.event.schedule == '17 13 * * *' && (needs.scan.outputs.attention == 'yes' || (needs.save.outputs.target != '' && needs.scan.outputs.room != 'yes')) }}",
+      "permissions": {},
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 1,
+      "steps": [
+        {
+          "run": "echo \"::error::Review the compatibility scan for health signals or a deferred comparison.\"\nexit 1"
+        }
+      ]
+    },
+    "bichon": {
+      "if": "${{ github.repository_id == '1451770492' && github.repository_owner_id == '42720570' && github.actor_id == '42720570' && github.triggering_actor == 'Kuncarlos91' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.repository.private == false && github.event_name == 'schedule' && vars.MAILBURROW_FREE_ACTIONS_SHA == github.sha && contains(fromJSON('[\"observe\",\"report\",\"compare\"]'), vars.MAILBURROW_MONITOR) && github.event.schedule == '17 13 * * *' && vars.MAILBURROW_MONITOR == 'compare' && needs.scan.outputs.room == 'yes' && startsWith(needs.save.outputs.target, 'bichon/') }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 25,
+      "permissions": {
+        "contents": "read"
+      },
+      "steps": [
+        {
+          "name": "Check out run source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 1
+          }
+        },
+        {
+          "name": "Validate owner, source and workflow policy",
+          "run": "python3 tools/compatibility/bichon_workflow.py --prepare"
+        },
+        {
+          "name": "Set up Flutter",
+          "uses": "subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2",
+          "with": {
+            "flutter-version": "3.47.8",
+            "channel": "stable",
+            "cache": false
+          }
+        },
+        {
+          "name": "Resolve locked dependencies",
+          "run": "flutter pub get --enforce-lockfile"
+        },
+        {
+          "name": "Run fixed fictional adapter checks",
+          "run": "python3 tools/compatibility/bichon_workflow.py --run"
+        },
+        {
+          "name": "Verify owned resource cleanup",
+          "if": "${{ always() }}",
+          "run": "python3 tools/compatibility/bichon_workflow.py --cleanup"
+        }
+      ],
+      "needs": [
+        "scan",
+        "save",
+        "acknowledge"
+      ],
+      "env": {
+        "CYCLE_TARGET": "${{ needs.save.outputs.target }}"
+      }
+    },
+    "mail-archiver": {
+      "if": "${{ github.repository_id == '1451770492' && github.repository_owner_id == '42720570' && github.actor_id == '42720570' && github.triggering_actor == 'Kuncarlos91' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.repository.private == false && github.event_name == 'schedule' && vars.MAILBURROW_FREE_ACTIONS_SHA == github.sha && contains(fromJSON('[\"observe\",\"report\",\"compare\"]'), vars.MAILBURROW_MONITOR) && github.event.schedule == '17 13 * * *' && vars.MAILBURROW_MONITOR == 'compare' && needs.scan.outputs.room == 'yes' && startsWith(needs.save.outputs.target, 'mail-archiver/') }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 25,
+      "permissions": {
+        "contents": "read"
+      },
+      "steps": [
+        {
+          "name": "Check out run source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 1
+          }
+        },
+        {
+          "name": "Validate owner, source and workflow policy",
+          "run": "python3 tools/compatibility/mail_archiver_workflow.py --prepare"
+        },
+        {
+          "name": "Set up Flutter",
+          "uses": "subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2",
+          "with": {
+            "flutter-version": "3.47.8",
+            "channel": "stable",
+            "cache": false
+          }
+        },
+        {
+          "name": "Resolve locked dependencies",
+          "run": "flutter pub get --enforce-lockfile"
+        },
+        {
+          "name": "Run fixed fictional adapter checks",
+          "run": "python3 tools/compatibility/mail_archiver_workflow.py --run"
+        },
+        {
+          "name": "Verify owned resource cleanup",
+          "if": "${{ always() }}",
+          "run": "python3 tools/compatibility/mail_archiver_workflow.py --cleanup"
+        }
+      ],
+      "needs": [
+        "scan",
+        "save",
+        "acknowledge"
+      ],
+      "env": {
+        "CYCLE_TARGET": "${{ needs.save.outputs.target }}"
+      }
+    },
+    "open-archiver": {
+      "if": "${{ github.repository_id == '1451770492' && github.repository_owner_id == '42720570' && github.actor_id == '42720570' && github.triggering_actor == 'Kuncarlos91' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.repository.private == false && github.event_name == 'schedule' && vars.MAILBURROW_FREE_ACTIONS_SHA == github.sha && contains(fromJSON('[\"observe\",\"report\",\"compare\"]'), vars.MAILBURROW_MONITOR) && github.event.schedule == '17 13 * * *' && vars.MAILBURROW_MONITOR == 'compare' && needs.scan.outputs.room == 'yes' && startsWith(needs.save.outputs.target, 'open-archiver/') }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 25,
+      "permissions": {
+        "contents": "read"
+      },
+      "steps": [
+        {
+          "name": "Check out run source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 1
+          }
+        },
+        {
+          "name": "Validate owner, source and workflow policy",
+          "run": "python3 tools/compatibility/open_archiver_workflow.py --prepare"
+        },
+        {
+          "name": "Set up Flutter",
+          "uses": "subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2",
+          "with": {
+            "flutter-version": "3.47.8",
+            "channel": "stable",
+            "cache": false
+          }
+        },
+        {
+          "name": "Resolve locked dependencies",
+          "run": "flutter pub get --enforce-lockfile"
+        },
+        {
+          "name": "Run fixed fictional adapter checks",
+          "run": "python3 tools/compatibility/open_archiver_workflow.py --run"
+        },
+        {
+          "name": "Verify owned resource cleanup",
+          "if": "${{ always() }}",
+          "run": "python3 tools/compatibility/open_archiver_workflow.py --cleanup"
+        }
+      ],
+      "needs": [
+        "scan",
+        "save",
+        "acknowledge"
+      ],
+      "env": {
+        "CYCLE_TARGET": "${{ needs.save.outputs.target }}"
+      }
+    }
+  }
+}

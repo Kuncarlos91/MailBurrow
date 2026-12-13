@@ -185,6 +185,8 @@ def expiry_probe(sandbox, api, credentials, reader):
         require(observed in (live, expired) and time.monotonic() <= deadline, 'open_archiver_expiry_unverified')
         if observed == expired:
             break
+    # Allow for server timestamp rounding. Never retry or accept a successful expired read.
+    time.sleep(2)
     require(api.raw(path, token)[0] == 401 and api.raw(path, credentials['reader'])[0] == 200
             and sandbox.sql(query).strip() == expired, 'open_archiver_expiry_refused')
 
@@ -260,9 +262,18 @@ def check_adapter(sandbox, context, flutter):
 def phase(docker, flutter, settings):
     sandbox = preflight.Sandbox(docker, settings, allow_candidate=settings['version'] == '0.7.0')
     try:
-        sandbox.start(); context = seed(sandbox, fixtures.data())
+        stage = 'startup'
+        sandbox.start()
+        stage = 'fixture'
+        context = seed(sandbox, fixtures.data())
+        stage = 'adapter'
         return check_adapter(sandbox, context, flutter)
-    finally: sandbox.cleanup()
+    except runtime.RecipeError as error:
+        if error.code.startswith('open_archiver_expiry_'):
+            stage = 'expiry'
+        raise runtime.RunFailure('open_archiver_adapter_failed', 'local', stage, False) from None
+    finally:
+        sandbox.cleanup()
 
 
 def run(flutter, settings, candidate=None):
@@ -278,7 +289,9 @@ def run(flutter, settings, candidate=None):
             require(contracts.digest(result) == contracts.digest(phase_receipt(profile)), 'open_archiver_receipt_refused')
             stage = 'inputs'; require(execution_inputs(preflight.config(), candidate) == fingerprint, 'open_archiver_inputs_changed')
             phases[name] = result
-        except (runtime.RecipeError, OSError, KeyError, ValueError, TypeError, StopIteration, http.client.HTTPException):
+        except (runtime.RecipeError, OSError, KeyError, ValueError, TypeError, StopIteration, http.client.HTTPException) as error:
+            if isinstance(error, runtime.RunFailure):
+                stage = error.stage
             raise runtime.RunFailure('open_archiver_adapter_failed', name, stage, 'baseline' in phases) from None
     return {'schema_version': 3, 'backend_id': 'open-archiver', 'version': settings['version'], 'scope': CANDIDATE_SCOPE if candidate else SCOPE, 'candidate_version': candidate,
             'structural_review': open_archiver_contracts.review()['comparison'] if candidate else None,
