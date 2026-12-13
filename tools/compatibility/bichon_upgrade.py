@@ -41,20 +41,24 @@ class Archive:
                 and value.get('Options') == OPTIONS, 'volume_identity_refused')
 
     @contextmanager
-    def opened(self):
+    def allocated(self):
         require(not self.present(), 'volume_collision')
         try:
             args = [part for k, v in OPTIONS.items() for part in ('--opt', k + '=' + v)]
             self.docker.call('volume', 'create', '--driver', 'local', '--label',
                              recipe.LABEL + '=' + self.nonce, *args, self.name)
             self.verify()
-            with container(self, recipe.IMAGE, holder=True):
-                yield
+            yield
         finally:
             if self.present():
                 self.verify()
                 self.docker.call('volume', 'rm', self.name)
                 require(not self.present(), 'cleanup_failed')
+
+    @contextmanager
+    def opened(self):
+        with self.allocated(), container(self, recipe.IMAGE, holder=True):
+            yield
 
 
 class Server(recipe.Sandbox):

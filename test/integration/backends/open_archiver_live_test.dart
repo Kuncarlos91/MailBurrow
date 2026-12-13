@@ -23,6 +23,7 @@ void main() {
         'server_version',
         'reader_token',
         'revoked_reader_token',
+        'expired_reader_token',
         'own_source',
         'other_source',
         'own_message',
@@ -71,6 +72,7 @@ void main() {
       for (final key in [
         'fixture-invalid-reader',
         context['revoked_reader_token'] as String,
+        context['expired_reader_token'] as String,
       ]) {
         final refused = OpenArchiverApi(server, key, trust: trust);
         try {
@@ -186,7 +188,8 @@ void main() {
         );
         await receipt.writeAsString(
           jsonEncode({
-            'schema_version': 2,
+            'schema_version': 3,
+            'expired_reader_refused': true,
             'fault_checks': openArchiverFaultChecks,
             'server_version': serverVersion,
             'checks': [

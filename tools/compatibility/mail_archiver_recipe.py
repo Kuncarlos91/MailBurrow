@@ -340,23 +340,29 @@ def execution_inputs(settings, candidate=None):
                                       'harness': metadata.ROOT / 'test/integration/backends/mail_archiver_live_test.dart'}.items()})}
 
 
+def check_adapter(sandbox, context, flutter):
+    settings = sandbox.settings
+    context = dict(context)
+    require(set(context) == CONTEXT - {'server', 'ca_file', 'receipt'}, 'adapter_context_refused')
+    faults = mail_archiver_faults.Faults(context['reader_token'], context['own_account'], context['own_message'], context['own_attachment'])
+    with tempfile.TemporaryDirectory(prefix='mailburrow-ma-adapter-') as temporary:
+        directory = Path(temporary)
+        with tls_bridge(Api(sandbox), directory, {context['reader_token'], context['revoked_reader_token'], context['expired_reader_token'], 'fixture-invalid-reader'}, faults=faults) as (url, cert):
+            context.update(server=url, ca_file=str(cert), receipt=str(directory / 'receipt.json'))
+            require(set(context) == CONTEXT, 'adapter_context_refused')
+            path = directory / 'context.json'; path.write_text(json.dumps(context)); path.chmod(0o600)
+            environment = runtime.adapter_environment(); environment['MAILBURROW_MA_CONTEXT'] = str(path)
+            runtime.execute([flutter, 'test', '--no-pub', 'test/integration/backends/mail_archiver_live_test.dart'], timeout=240, env=environment, cwd=metadata.ROOT)
+            require(contracts.digest(metadata.load_json(directory / 'receipt.json')) == contracts.digest(receipt(settings['version'])), 'adapter_receipt_missing_or_invalid')
+            faults.verify()
+    return phase_receipt(settings)
+
+
 def phase(docker, flutter, settings):
     sandbox = AdapterSandbox(docker, settings)
     try:
         sandbox.start(); context = seed(sandbox, fixtures.data())
-        require(set(context) == CONTEXT - {'server', 'ca_file', 'receipt'}, 'adapter_context_refused')
-        faults = mail_archiver_faults.Faults(context['reader_token'], context['own_account'], context['own_message'], context['own_attachment'])
-        with tempfile.TemporaryDirectory(prefix='mailburrow-ma-adapter-') as temporary:
-            directory = Path(temporary)
-            with tls_bridge(Api(sandbox), directory, {context['reader_token'], context['revoked_reader_token'], context['expired_reader_token'], 'fixture-invalid-reader'}, faults=faults) as (url, cert):
-                context.update(server=url, ca_file=str(cert), receipt=str(directory / 'receipt.json'))
-                require(set(context) == CONTEXT, 'adapter_context_refused')
-                path = directory / 'context.json'; path.write_text(json.dumps(context)); path.chmod(0o600)
-                environment = runtime.adapter_environment(); environment['MAILBURROW_MA_CONTEXT'] = str(path)
-                runtime.execute([flutter, 'test', '--no-pub', 'test/integration/backends/mail_archiver_live_test.dart'], timeout=240, env=environment, cwd=metadata.ROOT)
-                require(contracts.digest(metadata.load_json(directory / 'receipt.json')) == contracts.digest(receipt(settings['version'])), 'adapter_receipt_missing_or_invalid')
-                faults.verify()
-        return phase_receipt(settings)
+        return check_adapter(sandbox, context, flutter)
     finally: sandbox.cleanup()
 
 
