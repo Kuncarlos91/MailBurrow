@@ -21,6 +21,7 @@ void main() {
       expect(context.keys.toSet(), {
         'reader_token',
         'revoked_reader_token',
+        'expired_reader_token',
         'own_account',
         'other_account',
         'own_message',
@@ -70,6 +71,7 @@ void main() {
       for (final refusedToken in [
         'fixture-invalid-reader',
         context['revoked_reader_token'] as String,
+        context['expired_reader_token'] as String,
       ]) {
         final refused = ArchiveApi(server, refusedToken, trust: trust);
         try {
@@ -235,7 +237,8 @@ void main() {
         );
         await receipt.writeAsString(
           jsonEncode({
-            'schema_version': 3,
+            'schema_version': 4,
+            'expired_reader_refused': true,
             'server_version': serverVersion,
             'fault_checks': mailArchiverFaultChecks,
             'checks': [

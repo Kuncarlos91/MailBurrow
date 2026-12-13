@@ -19,6 +19,7 @@ import ssl
 import sys
 import tempfile
 import threading
+import time
 from urllib.parse import parse_qsl, urlsplit
 
 if not __package__:
@@ -37,7 +38,7 @@ CANDIDATES = {'2611.3': {'version': '2611.3', 'release_id': 459216810, 'prerelea
                        'source_commit': 'c9c3a9604810949f587472316476a2f38d9da5ee',
                        'image': 's1t5/mailarchiver@sha256:642fb37f25ef87778a3e69364993c0c8d639079c481560c4398df2fc04641211',
                        'image_config': 'sha256:e108449f0c09443912ba1394e276e711157cc7cb98c41b16bc4f9e313064e505', 'uid': 1654}}
-CONTEXT = {'reader_token', 'revoked_reader_token', 'own_account', 'other_account', 'own_message', 'own_attachment',
+CONTEXT = {'reader_token', 'expired_reader_token', 'revoked_reader_token', 'own_account', 'other_account', 'own_message', 'own_attachment',
            'own_attachment_bytes', 'other_message', 'other_attachment', 'server', 'ca_file', 'receipt', 'server_version'}
 
 
@@ -81,12 +82,12 @@ def validate_settings(settings):
 
 def receipt(version):
     require(version in ('2611.2', *CANDIDATES), 'adapter_profile_refused')
-    return {'schema_version': 3, 'server_version': version, 'checks': CHECKS, 'fault_checks': mail_archiver_faults.CHECKS}
+    return {'schema_version': 4, 'expired_reader_refused': True, 'server_version': version, 'checks': CHECKS, 'fault_checks': mail_archiver_faults.CHECKS}
 
 
 def phase_receipt(settings):
     return {'status': 'adapter_checks_passed', 'server_version': settings['version'], 'checks': CHECKS, 'fault_checks': mail_archiver_faults.CHECKS,
-            'fixture_accounts': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
+            'expired_reader_refused': True, 'fixture_accounts': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
 
 
 def transport_config():
@@ -210,7 +211,7 @@ class Api:
 
 @contextlib.contextmanager
 def tls_bridge(api, directory, tokens, *, faults=None):
-    require(len(tokens) == 3 and all(re.fullmatch('[A-Za-z0-9_-]{11,100}', token) for token in tokens), 'adapter_context_refused')
+    require(len(tokens) == 4 and all(re.fullmatch('[A-Za-z0-9_-]{11,100}', token) for token in tokens), 'adapter_context_refused')
     cert, key, config = directory / 'ca.pem', directory / 'tls-key.pem', directory / 'openssl.cnf'
     config.write_text('[req]\ndistinguished_name=dn\nx509_extensions=v3\nprompt=no\n[dn]\nCN=localhost\n[v3]\nsubjectAltName=IP:127.0.0.1,DNS:localhost\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,digitalSignature,keyEncipherment,keyCertSign,cRLSign\n')
     runtime.execute(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-config', str(config), '-keyout', str(key), '-out', str(cert)])
@@ -256,6 +257,42 @@ def tls_bridge(api, directory, tokens, *, faults=None):
     finally: server.server_close()
 
 
+def expiry_probe(sandbox, api, credentials):
+    """Let a separate fictional key expire on the real database clock."""
+    token = 'ma_' + secrets.token_urlsafe(32)
+    require(token not in credentials.values() and re.fullmatch('ma_[A-Za-z0-9_-]{11,90}', token),
+            'expiry_identity_refused')
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    owner = hashlib.sha256(credentials['reader'].encode()).hexdigest()
+    created = sandbox.sql(f"""INSERT INTO mail_archiver."ApiKeys"
+        ("UserId","Name","KeyPrefix","KeyHash","CreatedAt","ExpiresAt")
+        SELECT "UserId",'fixture-expiry','{token[:11]}','{digest}',NOW(),NOW()+INTERVAL '15 seconds'
+        FROM mail_archiver."ApiKeys" WHERE "KeyHash"='{owner}' AND "Name"='fixture-reader'
+        AND "RevokedAt" IS NULL AND "ExpiresAt">NOW() RETURNING "Id";""").strip()
+    require(created.isdigit(), 'expiry_fixture_refused')
+    status, raw = api.raw('GET', '/api/v1/accounts', token)
+    require(status == 200, 'expiry_positive_control_failed')
+    accounts = metadata.decode_json(raw)
+    require(isinstance(accounts, list) and len(accounts) == 1 and str(accounts[0]['id']) == '1',
+            'expiry_scope_refused')
+    # A missing, revoked or replaced key must never satisfy the expiry test.
+    state = f"""SELECT CASE WHEN "ExpiresAt" > clock_timestamp() THEN 'live' ELSE 'expired' END
+        FROM mail_archiver."ApiKeys" WHERE "KeyHash"='{digest}' AND "Id"={int(created)}
+        AND "RevokedAt" IS NULL AND "ExpiresAt"="CreatedAt"+INTERVAL '15 seconds';"""
+    require(sandbox.sql(state).strip() == b'live', 'expiry_window_missed')
+    deadline = time.monotonic() + 25
+    while True:
+        time.sleep(1)
+        observed = sandbox.sql(state).strip()
+        require(observed in (b'live', b'expired') and time.monotonic() <= deadline, 'expiry_unverified')
+        if observed == b'expired':
+            break
+    require(api.raw('GET', '/api/v1/accounts', token)[0] == 401
+            and api.raw('GET', '/api/v1/accounts', credentials['reader'])[0] == 200
+            and sandbox.sql(state).strip() == b'expired', 'expiry_refusal_unverified')
+    return token
+
+
 def seed(sandbox, value):
     credentials = {role: 'ma_' + secrets.token_urlsafe(32) for role in ('reader', 'other', 'revoked')}
     counts = metadata.decode_json(sandbox.sql(fixtures.seed_sql(value, credentials, version=sandbox.settings['version'])))
@@ -283,7 +320,8 @@ def seed(sandbox, value):
     digest = hashlib.sha256(credentials['revoked'].encode()).hexdigest()
     require(sandbox.sql('UPDATE mail_archiver."ApiKeys" SET "RevokedAt"=NOW() WHERE "KeyHash"=\'' + digest + '\' RETURNING "Id";').strip().isdigit(), 'adapter_revocation_refused')
     require(api.raw('GET', '/api/v1/accounts', credentials['revoked'])[0] == 401, 'adapter_revocation_refused')
-    return {'server_version': sandbox.settings['version'], 'reader_token': credentials['reader'], 'revoked_reader_token': credentials['revoked'], 'own_account': '1', 'other_account': '2',
+    expired = expiry_probe(sandbox, api, credentials)
+    return {'expired_reader_token': expired, 'server_version': sandbox.settings['version'], 'reader_token': credentials['reader'], 'revoked_reader_token': credentials['revoked'], 'own_account': '1', 'other_account': '2',
             'own_message': str(own['message_id']), 'own_attachment': str(own['id']), 'own_attachment_bytes': own_content['content'],
             'other_message': str(other['message_id']), 'other_attachment': str(other['id'])}
 
@@ -310,7 +348,7 @@ def phase(docker, flutter, settings):
         faults = mail_archiver_faults.Faults(context['reader_token'], context['own_account'], context['own_message'], context['own_attachment'])
         with tempfile.TemporaryDirectory(prefix='mailburrow-ma-adapter-') as temporary:
             directory = Path(temporary)
-            with tls_bridge(Api(sandbox), directory, {context['reader_token'], context['revoked_reader_token'], 'fixture-invalid-reader'}, faults=faults) as (url, cert):
+            with tls_bridge(Api(sandbox), directory, {context['reader_token'], context['revoked_reader_token'], context['expired_reader_token'], 'fixture-invalid-reader'}, faults=faults) as (url, cert):
                 context.update(server=url, ca_file=str(cert), receipt=str(directory / 'receipt.json'))
                 require(set(context) == CONTEXT, 'adapter_context_refused')
                 path = directory / 'context.json'; path.write_text(json.dumps(context)); path.chmod(0o600)
@@ -338,7 +376,7 @@ def run(flutter, settings, candidate=None):
             phases[name] = value
         except (runtime.RecipeError, ValueError, OSError, TypeError, KeyError, StopIteration, http.client.HTTPException):
             raise runtime.RunFailure('mail_archiver_adapter_failed', name, stage, 'baseline' in phases) from None
-    return {'schema_version': 3, 'backend_id': 'mail-archiver', 'scope': CANDIDATE_SCOPE if candidate is not None else SCOPE, 'version': settings['version'],
+    return {'schema_version': 4, 'backend_id': 'mail-archiver', 'scope': CANDIDATE_SCOPE if candidate is not None else SCOPE, 'version': settings['version'],
             'candidate_version': candidate, 'inputs': inputs, 'phases': phases, 'cleanup': 'completed',
             'compatibility': 'untested', 'candidate_version_tested': candidate is not None}
 

@@ -11,7 +11,7 @@ import re
 import ssl
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -20,13 +20,13 @@ from test_mail_archiver_preflight import FakeDocker as BootstrapDocker
 
 
 def context():
-    return {'server_version': '2611.2', 'reader_token': 'fixture-active-reader', 'revoked_reader_token': 'fixture-revoked-reader',
+    return {'server_version': '2611.2', 'reader_token': 'fixture-active-reader', 'revoked_reader_token': 'fixture-revoked-reader', 'expired_reader_token': 'fixture-expired-reader',
             'own_account': '1', 'other_account': '2', 'own_message': '3', 'own_attachment': '1',
             'own_attachment_bytes': 'Zml4dHVyZQ==', 'other_message': '43', 'other_attachment': '7'}
 
 
 def phase_receipt():
-    return {'status': 'adapter_checks_passed', 'server_version': '2611.2', 'checks': recipe.CHECKS, 'fault_checks': recipe.mail_archiver_faults.CHECKS, 'fixture_accounts': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
+    return {'status': 'adapter_checks_passed', 'server_version': '2611.2', 'checks': recipe.CHECKS, 'fault_checks': recipe.mail_archiver_faults.CHECKS, 'expired_reader_refused': True, 'fixture_accounts': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
 
 
 class Sandbox:
@@ -291,7 +291,7 @@ class RecipeTests(unittest.TestCase):
                 if '/attachments/' in path: return 200, base64.b64decode(other_content['content'] if foreign else own_content['content'])
                 return 200, b'{}'
         sandbox = FixtureSandbox(); api = Api(sandbox)
-        with patch.object(recipe, 'Api', return_value=api), patch.object(recipe.secrets, 'token_urlsafe', side_effect=['fixture-active', 'fixture-other', 'fixture-revoked']): result = recipe.seed(sandbox, value)
+        with patch.object(recipe, 'expiry_probe', return_value='fixture-expired-reader'), patch.object(recipe, 'Api', return_value=api), patch.object(recipe.secrets, 'token_urlsafe', side_effect=['fixture-active', 'fixture-other', 'fixture-revoked']): result = recipe.seed(sandbox, value)
         self.assertEqual(set(result), recipe.CONTEXT - {'server', 'ca_file', 'receipt'})
         self.assertNotIn('ma_fixture-other', json.dumps(result))
         self.assertIn((f"/api/v1/emails/{other['message_id']}/attachments/{other['id']}", 'ma_fixture-other'), api.calls)
@@ -309,7 +309,7 @@ class RecipeTests(unittest.TestCase):
             def raw(self, *args): self.calls.append(args); return 200, b'[]'
         api = Api()
         with tempfile.TemporaryDirectory() as temporary:
-            with recipe.tls_bridge(api, Path(temporary), {'fixture-reader', 'fixture-revoked', 'fixture-invalid'}) as (url, cert):
+            with recipe.tls_bridge(api, Path(temporary), {'fixture-reader', 'fixture-revoked', 'fixture-expired', 'fixture-invalid'}) as (url, cert):
                 with self.assertRaises(URLError): urlopen(Request(url + '/api/v1/accounts', headers={'Authorization': 'Bearer fixture-reader'}), timeout=5)
                 trust = ssl.create_default_context(cafile=cert)
                 for path in ('/api/v1/accounts', '/api/v1/emails/43/attachments/7'):
@@ -348,7 +348,7 @@ class RecipeTests(unittest.TestCase):
         self.assertNotIn('fixture-control-reader', json.dumps(captured['context']))
 
     def test_missing_skipped_changed_receipts_or_interruption_cannot_pass_and_cleanup_runs(self):
-        for value in (None, {**recipe.receipt('2611.2'), 'schema_version': True}, {**recipe.receipt('2611.2'), 'checks': recipe.CHECKS[:-1]}, recipe.receipt('2611.3')):
+        for value in (None, {**recipe.receipt('2611.2'), 'expired_reader_refused': False}, {**recipe.receipt('2611.2'), 'schema_version': True}, {**recipe.receipt('2611.2'), 'checks': recipe.CHECKS[:-1]}, recipe.receipt('2611.3')):
             with self.assertRaises((OSError, recipe.runtime.RecipeError)): self.exercise_phase(value)
         for error in (recipe.runtime.RecipeError('command_failed'), KeyboardInterrupt()):
             with self.assertRaises(type(error)): self.exercise_phase(None, failure=error)
@@ -386,3 +386,32 @@ class RecipeTests(unittest.TestCase):
         for changed in ('mail_archiver_recipe.py', 'mail_archiver_fixtures.py', 'mail_archiver_live_test.dart', 'mail_archiver_faults.py', 'mail_archiver_fault_checks.dart'):
             with patch.object(Path, 'read_bytes', lambda path: read(path) + b'\n// fixture-change\n' if path.name == changed else read(path)):
                 self.assertNotEqual(recipe.execution_inputs(settings), before)
+
+
+class ExpiryTests(unittest.TestCase):
+    @patch.object(recipe.time, 'sleep')
+    def test_distinct_live_then_expired_key_and_surviving_control(self, sleep):
+        sandbox, api = Mock(), Mock()
+        sandbox.sql.side_effect = [b'4', b'live', b'live', b'expired', b'expired']
+        api.raw.side_effect = [(200, b'[{"id":1}]'), (401, b''), (200, b'')]
+        token = recipe.expiry_probe(sandbox, api, {'reader': 'fixture-reader'})
+        self.assertEqual([call.args[2] for call in api.raw.call_args_list], [token, token, 'fixture-reader'])
+        self.assertEqual(sleep.call_count, 2)
+        for call in sandbox.sql.call_args_list:
+            self.assertNotIn(token, call.args[0])
+            self.assertIn('"RevokedAt" IS NULL', call.args[0])
+            self.assertNotIn('UPDATE ', call.args[0])
+
+    @patch.object(recipe.time, 'sleep')
+    def test_refuses_missing_revoked_premature_or_still_usable_keys(self, sleep):
+        for states, statuses in [
+                ([b'', b'expired'], (200, 401, 200)), ([b'expired'], (200, 401, 200)),
+                ([b'live', b''], (200, 401, 200)), ([b'live', b'expired', b''], (200, 401, 200)),
+                ([b'live', b'expired', b'expired'], (401, 401, 200)),
+                ([b'live', b'expired', b'expired'], (200, 200, 200)),
+                ([b'live', b'expired', b'expired'], (200, 401, 401))]:
+            sandbox, api = Mock(), Mock()
+            sandbox.sql.side_effect = [b'4', *states]
+            api.raw.side_effect = [(status, b'[{"id":1}]') for status in statuses]
+            with self.subTest(states=states, statuses=statuses), self.assertRaises(recipe.runtime.RecipeError):
+                recipe.expiry_probe(sandbox, api, {'reader': 'fixture-reader'})

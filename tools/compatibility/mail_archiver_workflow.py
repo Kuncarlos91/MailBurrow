@@ -181,7 +181,7 @@ def expected_result(settings, mode):
     selected = recipe.version_settings(settings, candidate or settings['version'])
     phases = {'baseline': recipe.phase_receipt(settings),
               'candidate' if candidate else 'identical_image_control': recipe.phase_receipt(selected)}
-    return {'schema_version': 3, 'backend_id': 'mail-archiver',
+    return {'schema_version': 4, 'backend_id': 'mail-archiver',
             'scope': recipe.CANDIDATE_SCOPE if candidate else recipe.SCOPE, 'version': settings['version'],
             'candidate_version': candidate, 'inputs': recipe.execution_inputs(settings, candidate), 'phases': phases,
             'cleanup': 'completed', 'compatibility': 'untested', 'candidate_version_tested': candidate is not None}
@@ -193,6 +193,8 @@ def write_summary(environment, mode, passed):
     from compatibility import results
     receipt = expected_result(recipe.preflight.config(), mode) if passed else None
     summary = results.markdown(results.build_report('mail-archiver', mode, environment['GITHUB_SHA'], receipt))
+    if passed:
+        summary += '\nEach phase verified a live reader before expiration and HTTP 401 after expiration without revocation.\n'
     summary += '\nIndependent owned-container and temporary-data cleanup verified.\n'
     root = temporary_root(environment)
     path = Path(environment['GITHUB_STEP_SUMMARY'])

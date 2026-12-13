@@ -132,6 +132,13 @@ class Sandbox:
         self.container = 'mailburrow-bichon-' + self.nonce
         self.container_started = False
 
+    def data_options(self):
+        return ('--tmpfs', '/data:rw,uid=1000,gid=1000,mode=0700,size=2147483648',
+                '--env', 'BICHON_ENCRYPT_PASSWORD=' + secrets.token_urlsafe(32))
+
+    def command(self):
+        return (self.image,)
+
     def start(self):
         # Set ownership markers before creating resources, including ambiguous failures.
         self.container_started = True
@@ -141,10 +148,10 @@ class Sandbox:
                          '--user', '1000:1000', '--read-only',
                          '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--no-healthcheck',
                          '--memory', '1536m', '--cpus', '2', '--pids-limit', '256', '--log-driver', 'none',
-                         '--tmpfs', '/data:rw,uid=1000,gid=1000,mode=0700,size=2147483648',
+                         *self.data_options(),
                          '--tmpfs', '/tmp:rw,uid=1000,gid=1000,mode=0700,size=67108864',
-                         '--env', 'BICHON_ROOT_DIR=/data', '--env', 'BICHON_ENCRYPT_PASSWORD=' + secrets.token_urlsafe(32),
-                         '--env', 'BICHON_LOG_LEVEL=error', self.image)
+                         '--env', 'BICHON_ROOT_DIR=/data',
+                         '--env', 'BICHON_LOG_LEVEL=error', *self.command())
         self.docker.call('container', 'start', self.container)
         details = self.docker.inspect('container', self.container)
         require(details['HostConfig']['NetworkMode'] == 'none' and not details['HostConfig']['PortBindings'], 'network_isolation_refused')
@@ -355,6 +362,26 @@ def capture_contract(sandbox):
     return bichon_contracts.verify(raw[:-4], sandbox.image)
 
 
+def check_adapter(sandbox, api, context, flutter, settings):
+    context = dict(context)
+    require(set(context) == {'reader_token', 'revoked_reader_token', 'own_account', 'other_account', 'other_message'}, 'adapter_context_refused')
+    contract = capture_contract(sandbox)
+    with tempfile.TemporaryDirectory(prefix='mailburrow-disposable-') as tmp:
+        directory = Path(tmp)
+        faults = bichon_faults.Faults(context['reader_token'])
+        with tls_proxy(api, directory, faults=faults) as (url, cert):
+            context.update(server=url, ca_file=str(cert), receipt=str(directory / 'receipt.json'))
+            context_file = directory / 'context.json'
+            context_file.write_text(json.dumps(context)); context_file.chmod(0o600)
+            environment = adapter_environment()
+            environment['MAILBURROW_DISPOSABLE_CONTEXT'] = str(context_file)
+            execute([flutter, 'test', '--no-pub', 'test/integration/backends/bichon_live_test.dart'], timeout=settings['adapter_seconds'], env=environment, cwd=ROOT)
+            receipt = metadata.load_json(directory / 'receipt.json')
+            require(contracts.digest(receipt) == contracts.digest({'schema_version': 3, 'checks': CHECKS, 'fault_checks': bichon_faults.CHECKS, 'revoked_reader_refused': True}), 'adapter_receipt_missing_or_invalid')
+            faults.verify()
+    return contract
+
+
 def phase(docker, flutter, settings, image=IMAGE, password_setup='session'):
     expected_setup = 'session' if image == IMAGE else next((row['password_setup'] for row in CANDIDATES.values() if row['image'] == image), None)
     require(expected_setup == password_setup, 'bootstrap_policy_refused')
@@ -363,21 +390,7 @@ def phase(docker, flutter, settings, image=IMAGE, password_setup='session'):
         sandbox.start()
         api = Api(sandbox)
         context = bootstrap(api, settings['readiness_seconds'], password_setup=password_setup)
-        require(set(context) == {'reader_token', 'revoked_reader_token', 'own_account', 'other_account', 'other_message'}, 'adapter_context_refused')
-        contract = capture_contract(sandbox)
-        with tempfile.TemporaryDirectory(prefix='mailburrow-disposable-') as tmp:
-            directory = Path(tmp)
-            faults = bichon_faults.Faults(context['reader_token'])
-            with tls_proxy(api, directory, faults=faults) as (url, cert):
-                context.update(server=url, ca_file=str(cert), receipt=str(directory / 'receipt.json'))
-                context_file = directory / 'context.json'
-                context_file.write_text(json.dumps(context)); context_file.chmod(0o600)
-                environment = adapter_environment()
-                environment['MAILBURROW_DISPOSABLE_CONTEXT'] = str(context_file)
-                execute([flutter, 'test', '--no-pub', 'test/integration/backends/bichon_live_test.dart'], timeout=settings['adapter_seconds'], env=environment, cwd=ROOT)
-                receipt = metadata.load_json(directory / 'receipt.json')
-                require(contracts.digest(receipt) == contracts.digest({'schema_version': 3, 'checks': CHECKS, 'fault_checks': bichon_faults.CHECKS, 'revoked_reader_refused': True}), 'adapter_receipt_missing_or_invalid')
-                faults.verify()
+        contract = check_adapter(sandbox, api, context, flutter, settings)
         return {'checks': CHECKS, 'fault_checks': bichon_faults.CHECKS, 'authorization_checks': bichon_authorization.CHECKS, 'contract': contract, 'status': 'adapter_checks_passed'}
     finally: sandbox.cleanup()
 

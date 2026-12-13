@@ -147,7 +147,7 @@ class FaultTests(unittest.TestCase):
                 return 200, b'[]'
         api = ReaderApi(); layer = new_faults()
         with tempfile.TemporaryDirectory() as temporary:
-            with recipe.tls_bridge(api, Path(temporary), {'fixture-reader', 'fixture-revoked', 'fixture-invalid'}, faults=layer) as (url, cert):
+            with recipe.tls_bridge(api, Path(temporary), {'fixture-reader', 'fixture-revoked', 'fixture-expired', 'fixture-invalid'}, faults=layer) as (url, cert):
                 context = ssl.create_default_context(cafile=str(cert))
                 request = Request(url + '/api/v1/accounts', headers={'Authorization': 'Bearer fixture-fault-search_cancellation'})
                 with urlopen(request, context=context, timeout=3) as response: self.assertEqual(response.read(), b'[]')
