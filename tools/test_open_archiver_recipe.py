@@ -8,12 +8,42 @@ from pathlib import Path
 import tempfile
 import ssl
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from compatibility import open_archiver_recipe as p
 
 
 class RecipeTests(unittest.TestCase):
+    def probe(self, *, initial=200, final=401, active=200, source='own', replace=None):
+        sandbox, api = Mock(), Mock()
+        credentials = dict(expiry='c'*64, reader='a'*64)
+        reader = dict(id=p.fixtures.identifier('reader', 1), source='own')
+        body = json.dumps([{'id': source}]).encode()
+        api.raw.side_effect = [(initial, body), (final, b''), (active, body)]
+        states = [b'1/123.0', b'1/123.0/live', b'1/123.0/live', b'1/123.0/expired', b'1/123.0/expired']
+        if replace:
+            states[replace[0]] = replace[1]
+        sandbox.sql.side_effect = states
+        with patch.object(p.time, 'sleep'):
+            p.expiry_probe(sandbox, api, credentials, reader)
+        self.assertEqual([call.args[1] for call in api.raw.call_args_list], ['c'*64, 'c'*64, 'a'*64])
+        self.assertNotIn('c'*64, str(sandbox.sql.call_args_list))
+
+    def test_expiry_waits_for_same_row_and_keeps_active_reader(self):
+        self.probe()
+
+    def test_expiry_rejects_wrong_scope_early_refusal_and_changed_records(self):
+        for kwargs in [dict(initial=401), dict(final=200), dict(active=401), dict(source='foreign'),
+                       dict(replace=(0, b'')), dict(replace=(1, b'1/123.0/expired')),
+                       dict(replace=(3, b'2/123.0/expired')), dict(replace=(4, b'')),
+                       dict(replace=(4, b'1/124.0/expired'))]:
+            with self.subTest(kwargs=kwargs), self.assertRaises(p.runtime.RecipeError):
+                self.probe(**kwargs)
+
+    def test_expiry_timeout_does_not_pass(self):
+        with patch.object(p.time, 'monotonic', side_effect=[0, 26]), self.assertRaises(p.runtime.RecipeError):
+            self.probe()
+
     def test_fixture_relations_and_raw_do_not_embed_attachments(self):
         value = p.fixtures.data()
         self.assertEqual(len(value['messages']), 60)
@@ -78,7 +108,7 @@ class RecipeTests(unittest.TestCase):
         api = Mock(); api.raw.return_value = (200, b'[]')
         token = 'a' * 64
         with tempfile.TemporaryDirectory() as tmp:
-            with p.tls_bridge(api, Path(tmp), {token, 'b' * 64, 'fixture-invalid-reader'}) as (url, cert):
+            with p.tls_bridge(api, Path(tmp), {token, 'b' * 64, 'c' * 64, 'fixture-invalid-reader'}) as (url, cert):
                 parsed = p.urlsplit(url)
                 def request(method, target, headers=None, body=None):
                     connection = http.client.HTTPSConnection(parsed.hostname, parsed.port, context=ssl.create_default_context(cafile=str(cert)), timeout=10)
@@ -91,7 +121,7 @@ class RecipeTests(unittest.TestCase):
                 self.assertEqual(request('GET', '/api/v1/ingestion-sources', body=b'fixture-body'), 403)
                 self.assertEqual(request('GET', '/api/v1/users'), 403)
                 self.assertEqual(request('DELETE', '/api/v1/ingestion-sources'), 501)
-                self.assertEqual(request('GET', '/api/v1/ingestion-sources', {'X-API-KEY': 'c' * 64}), 403)
+                self.assertEqual(request('GET', '/api/v1/ingestion-sources', {'X-API-KEY': 'd' * 64}), 403)
                 connection = http.client.HTTPSConnection(parsed.hostname, parsed.port, context=ssl.create_default_context(cafile=str(cert)), timeout=10)
                 try:
                     connection.putrequest('GET', '/api/v1/ingestion-sources')
@@ -142,7 +172,7 @@ class RecipeTests(unittest.TestCase):
 
     def phase_context(self):
         context = {key: 'fixture-value' for key in p.CONTEXT - {'server', 'ca_file', 'receipt'}}
-        context.update(reader_token='a' * 64, revoked_reader_token='b' * 64, own_source=p.fixtures.identifier('source',1), own_message=p.fixtures.identifier('message',1), own_attachment=p.fixtures.identifier('attachment',1))
+        context.update(reader_token='a' * 64, revoked_reader_token='b' * 64, expired_reader_token='c' * 64, own_source=p.fixtures.identifier('source',1), own_message=p.fixtures.identifier('message',1), own_attachment=p.fixtures.identifier('attachment',1))
         return context
 
     def bridge_context(self, api, directory, tokens, **options):
@@ -167,7 +197,7 @@ class RecipeTests(unittest.TestCase):
     def test_skipped_child_missing_wrong_receipt_and_cleanup_failure_cannot_pass(self):
         from unittest.mock import Mock
         for receipt in (None, {}, {**p.RECEIPT, 'checks': []}, p.RECEIPT):
-            sandbox = Mock()
+            sandbox = Mock(settings=p.preflight.config())
             if receipt == p.RECEIPT: sandbox.cleanup.side_effect = p.runtime.RecipeError('fixture-cleanup-failed')
             def execute(args, **options):
                 context = json.loads(Path(options['env']['MAILBURROW_OA_CONTEXT']).read_text())

@@ -185,7 +185,7 @@ def expected_result(settings, mode):
     selected = recipe.selected_settings(settings, candidate)
     phases = {'baseline': recipe.phase_receipt(settings),
               'candidate' if candidate else 'identical_image_control': recipe.phase_receipt(selected)}
-    return {'schema_version': 2, 'backend_id': 'open-archiver', 'status': 'adapter_checks_passed',
+    return {'schema_version': 3, 'backend_id': 'open-archiver', 'status': 'adapter_checks_passed',
             'scope': recipe.CANDIDATE_SCOPE if candidate else recipe.SCOPE, 'version': settings['version'],
             'candidate_version': candidate, 'inputs_digest': recipe.execution_inputs(settings, candidate), 'phases': phases,
             'structural_review': recipe.open_archiver_contracts.review()['comparison'] if candidate else None,
@@ -198,6 +198,8 @@ def write_summary(environment, mode, passed):
     from compatibility import results
     receipt = expected_result(recipe.preflight.config(), mode) if passed else None
     summary = results.markdown(results.build_report('open-archiver', mode, environment['GITHUB_SHA'], receipt))
+    if passed:
+        summary += '\nBoth phases verified a restricted reader before expiry and HTTP 401 after expiry with the original key record intact.\n'
     summary += '\nIndependent owned-container and temporary-data cleanup verified.\n'
     root = temporary_root(environment)
     path = Path(environment['GITHUB_STEP_SUMMARY'])

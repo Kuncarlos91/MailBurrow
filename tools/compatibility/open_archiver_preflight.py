@@ -128,6 +128,12 @@ class Sandbox:
         self.started, self.ids = [], {}
         self.deadline = time.monotonic() + settings['readiness_seconds']
 
+    def mount_args(self, role, mounts):
+        return [part for mount in mounts for part in ('--tmpfs', mount)]
+
+    def mounts_valid(self, role, mounts):
+        return all(m['Type'] == 'tmpfs' for m in mounts) and (role != 'transport' or not mounts)
+
     def create(self, role, environment, mounts=(), command=(), *, entrypoint=None):
         identity = self.settings['images'][role]; name = self.names[role]
         network = 'none' if role == 'database' else 'container:' + self.ids['database']
@@ -139,7 +145,7 @@ class Sandbox:
                 '--user', str(identity['uid']) + ':' + str(identity['gid']), '--read-only', '--cap-drop', 'ALL',
                 '--security-opt', 'no-new-privileges', '--no-healthcheck', '--log-driver', 'none',
                 '--memory', memory, '--cpus', cpus, '--pids-limit', pids, '--ulimit', 'core=0']
-        for mount in mounts: args += ['--tmpfs', mount]
+        args += self.mount_args(role, mounts)
         for key, value in {**environment, **{name: '' for name in PROXIES}}.items(): args += ['--env', key + '=' + value]
         if entrypoint: args += ['--entrypoint', entrypoint]
         self.started.append(role)
@@ -155,7 +161,7 @@ class Sandbox:
                 host['Memory'] == int(memory[:-1]) * 1024 * 1024 and host['NanoCpus'] == int(float(cpus) * 1000000000) and
                 host['PidsLimit'] == int(pids) and host['LogConfig']['Type'] == 'none' and
                 actual['Config'].get('Healthcheck', {}).get('Test') == ['NONE'] and all(variables.get(name) == '' for name in PROXIES) and
-                all(m['Type'] == 'tmpfs' for m in actual['Mounts']) and (role != 'transport' or not actual['Mounts']), 'open_archiver_isolation_refused')
+                self.mounts_valid(role, actual['Mounts']), 'open_archiver_isolation_refused')
         self.ids[role] = actual['Id']
 
     def sql(self, statement):
@@ -217,13 +223,16 @@ class Sandbox:
             'TIKA_URL': 'http://127.0.0.1:9998', 'LOG_LEVEL': 'silent', 'XDG_CACHE_HOME': '/tmp/cache',
             'PNPM_HOME': '/tmp/pnpm', 'TMPDIR': '/tmp'},
             ('/tmp:rw,uid=1000,gid=1000,mode=0700,size=134217728', '/var/data/open-archiver:rw,uid=1000,gid=1000,mode=0700,size=268435456'))
+        self.verify_app()
+        require(self.sql('SELECT (SELECT COUNT(*) FROM public.ingestion_sources), (SELECT COUNT(*) FROM public.archived_emails), (SELECT COUNT(*) FROM public.api_keys);') == b'0|0|0\n', 'open_archiver_archive_not_empty')
+
+    def verify_app(self):
         actual = metadata.decode_json(self.docker.call('exec', self.ids['app'], 'node', '-e', ASSET_COMMAND))
         require(contracts.digest(actual) == contracts.digest({'assets': self.settings['assets'], 'node': self.settings['images']['app']['version'], 'version': self.settings['version']}), 'open_archiver_app_assets_refused')
         self.wait(lambda: self.read('backend')[0] == 401)
         self.wait(lambda: self.read('frontend')[0] == 401)
         require(self.read('frontend', invalid_key=True)[0] == 401, 'open_archiver_invalid_key_accepted')
         require(self.sql('SELECT COUNT(*) FROM drizzle.__drizzle_migrations;') == (str(self.settings['migration_count']) + '\n').encode(), 'open_archiver_migration_refused')
-        require(self.sql('SELECT (SELECT COUNT(*) FROM public.ingestion_sources), (SELECT COUNT(*) FROM public.archived_emails), (SELECT COUNT(*) FROM public.api_keys);') == b'0|0|0\n', 'open_archiver_archive_not_empty')
 
     def cleanup(self):
         failed = False

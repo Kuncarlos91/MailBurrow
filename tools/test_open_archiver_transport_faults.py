@@ -148,7 +148,7 @@ class FaultTests(unittest.TestCase):
         token='a'*64
         layer.reader=token
         with tempfile.TemporaryDirectory() as tmp:
-            with recipe.tls_bridge(api,Path(tmp),{token,'b'*64,'fixture-invalid-reader'},faults=layer) as (url,cert):
+            with recipe.tls_bridge(api,Path(tmp),{token,'b'*64,'c'*64,'fixture-invalid-reader'},faults=layer) as (url,cert):
                 context=ssl.create_default_context(cafile=str(cert))
                 request=Request(url+'/api/v1/ingestion-sources',headers={'X-API-KEY':'fixture-fault-search_cancellation'})
                 with urlopen(request,context=context,timeout=3) as response:self.assertEqual(response.read(),b'[]')

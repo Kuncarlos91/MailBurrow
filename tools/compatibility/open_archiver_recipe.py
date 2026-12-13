@@ -19,6 +19,7 @@ import ssl
 import sys
 import tempfile
 import threading
+import time
 from urllib.parse import parse_qsl, urlsplit
 
 if not __package__:
@@ -31,9 +32,9 @@ MAX_WIRE = 2 * 1024 * 1024
 CHECKS = ['sources', 'browse', 'paging', 'search', 'date_and_sort', 'message', 'attachment',
           'authentication', 'source_isolation', 'tls_verification', 'capability_refusals']
 SCOPE = 'baseline_and_identical_image_adapter_control'
-RECEIPT = {'schema_version': 2, 'fault_checks': open_archiver_faults.CHECKS, 'server_version': '0.6.2', 'checks': CHECKS}
+RECEIPT = {'schema_version': 3, 'expired_reader_refused': True, 'fault_checks': open_archiver_faults.CHECKS, 'server_version': '0.6.2', 'checks': CHECKS}
 PHASE_RECEIPT = {'status': 'adapter_checks_passed', **RECEIPT, 'fixture_sources': 2, 'fixture_messages': 60, 'fixture_attachments': 9}
-CONTEXT = {'reader_token', 'revoked_reader_token', 'own_source', 'other_source', 'own_message', 'own_attachment',
+CONTEXT = {'reader_token', 'expired_reader_token', 'revoked_reader_token', 'own_source', 'other_source', 'own_message', 'own_attachment',
            'own_attachment_bytes', 'other_message', 'other_attachment_path', 'clockwork_message', 'oldest_message',
            'own_messages', 'server', 'ca_file', 'receipt', 'server_version'}
 UUID = r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
@@ -110,7 +111,7 @@ class Api:
 
 @contextlib.contextmanager
 def tls_bridge(api, directory, tokens, *, faults=None):
-    require(len(tokens) == 3 and all(token_ok(token) for token in tokens), 'open_archiver_context_refused')
+    require(len(tokens) == 4 and all(token_ok(token) for token in tokens), 'open_archiver_context_refused')
     cert, key, config = directory / 'ca.pem', directory / 'tls-key.pem', directory / 'openssl.cnf'
     config.write_text('[req]\ndistinguished_name=dn\nx509_extensions=v3\nprompt=no\n[dn]\nCN=localhost\n[v3]\nsubjectAltName=IP:127.0.0.1,DNS:localhost\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,digitalSignature,keyEncipherment,keyCertSign,cRLSign\n')
     runtime.execute(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-config', str(config), '-keyout', str(key), '-out', str(cert)])
@@ -156,15 +157,47 @@ def tls_bridge(api, directory, tokens, *, faults=None):
     finally: server.server_close()
 
 
+def expiry_probe(sandbox, api, credentials, reader):
+    """Set a short future deadline on a separate fixture, then let PostgreSQL time advance."""
+    token = credentials['expiry']
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    require(reader['id'] == fixtures.identifier('reader', 1), 'open_archiver_expiry_owner_refused')
+    where = f"name='fixture-expiry' AND user_id='{reader['id']}' AND key_hash='{digest}'"
+    # Bind the observation to both row identity and the original expiry timestamp.
+    identity = "id::text || '/' || extract(epoch from expires_at)::text"
+    record = sandbox.sql(f"UPDATE public.api_keys SET expires_at=NOW()+INTERVAL '15 seconds' "
+                         f"WHERE {where} AND expires_at>NOW() RETURNING {identity};").strip()
+    require(re.fullmatch(rb'[0-9a-f-]+/[0-9]+(?:\.[0-9]+)?', record), 'open_archiver_expiry_fixture_refused')
+    path = '/api/v1/ingestion-sources'
+    status, body = api.raw(path, token)
+    require(status == 200, 'open_archiver_expiry_positive_failed')
+    sources = metadata.decode_json(body)
+    require(isinstance(sources, list) and len(sources) == 1 and sources[0]['id'] == reader['source'],
+            'open_archiver_expiry_scope_refused')
+    query = (f"SELECT {identity} || CASE WHEN expires_at > clock_timestamp() THEN '/live' ELSE '/expired' END "
+             f"FROM public.api_keys WHERE {where};")
+    live, expired = record + b'/live', record + b'/expired'
+    require(sandbox.sql(query).strip() == live, 'open_archiver_expiry_window_missed')
+    deadline = time.monotonic() + 25
+    while True:
+        time.sleep(1)
+        observed = sandbox.sql(query).strip()
+        require(observed in (live, expired) and time.monotonic() <= deadline, 'open_archiver_expiry_unverified')
+        if observed == expired:
+            break
+    require(api.raw(path, token)[0] == 401 and api.raw(path, credentials['reader'])[0] == 200
+            and sandbox.sql(query).strip() == expired, 'open_archiver_expiry_refused')
+
+
 def seed(sandbox, value):
     require(contracts.digest(value) == contracts.digest(fixtures.data()), 'open_archiver_fixture_refused')
-    credentials = {role: secrets.token_hex(32) for role in ('reader', 'other', 'revoked')}
-    require(len(set(credentials.values())) == 3, 'open_archiver_credentials_refused')
+    credentials = {role: secrets.token_hex(32) for role in ('reader', 'other', 'revoked', 'expiry')}
+    require(len(set(credentials.values())) == 4, 'open_archiver_credentials_refused')
     readers = [{'id': fixtures.identifier('reader', n), 'name': 'fixture-reader-' + str(n), 'source': fixtures.identifier('source', n)} for n in (1, 2)]
     script = Path(__file__).with_name('open_archiver_seed.cjs').read_text()
     result = metadata.decode_json(sandbox.docker.call('exec', '-i', sandbox.ids['app'], 'node', '-e', script,
         data=json.dumps({'value': value, 'credentials': credentials, 'readers': readers}).encode(), timeout=60))
-    require(contracts.digest(result) == contracts.digest({'sources': 2, 'messages': 60, 'attachments': 9, 'files': 69, 'readers': 2, 'keys': 3, 'documents': 60}), 'open_archiver_seed_refused')
+    require(contracts.digest(result) == contracts.digest({'sources': 2, 'messages': 60, 'attachments': 9, 'files': 69, 'readers': 2, 'keys': 4, 'documents': 60}), 'open_archiver_seed_refused')
     api = Api(sandbox)
     for role, n, count in (('reader', 1, 40), ('other', 2, 20), ('revoked', 1, 40)):
         source = fixtures.identifier('source', n)
@@ -182,11 +215,12 @@ def seed(sandbox, value):
         if role == 'other':
             status, body = api.raw('/api/v1/search?keywords=wholesale&sources=' + source + '&page=1&limit=25&sort=date_desc', credentials[role]); page = metadata.decode_json(body)
             require(status == 200 and page['total'] > 0 and bool(page['hits']) and all(m['id'] in expected_ids for m in page['hits']), 'open_archiver_positive_control_refused')
+    expiry_probe(sandbox, api, credentials, readers[0])
     digest = hashlib.sha256(credentials['revoked'].encode()).hexdigest()
     require(sandbox.sql("DELETE FROM public.api_keys WHERE key_hash='" + digest + "' RETURNING name;") == b'fixture-revoked\n', 'open_archiver_revocation_refused')
     require(api.raw('/api/v1/ingestion-sources', credentials['revoked'])[0] == 401, 'open_archiver_revocation_refused')
     own, own_file = fixtures.sample(value, 1); other, _ = fixtures.sample(value, 2)
-    return {'server_version': sandbox.settings['version'], 'reader_token': credentials['reader'], 'revoked_reader_token': credentials['revoked'], 'own_source': readers[0]['source'], 'other_source': readers[1]['source'],
+    return {'server_version': sandbox.settings['version'], 'reader_token': credentials['reader'], 'expired_reader_token': credentials['expiry'], 'revoked_reader_token': credentials['revoked'], 'own_source': readers[0]['source'], 'other_source': readers[1]['source'],
             'own_message': own['message'], 'own_attachment': own['id'], 'own_attachment_bytes': own_file['content'],
             'other_message': other['message'], 'other_attachment_path': other['path'], 'clockwork_message': fixtures.identifier('message', 23),
             'oldest_message': fixtures.identifier('message', 16), 'own_messages': [fixtures.identifier('message', n) for n in range(1, 41)]}
@@ -205,23 +239,29 @@ def execution_inputs(settings, candidate=None):
                              'code': {str(path.relative_to(metadata.ROOT)): contracts.byte_digest(path.read_bytes()) for path in files}})
 
 
+def check_adapter(sandbox, context, flutter):
+    settings = sandbox.settings
+    context = dict(context)
+    require(set(context) == CONTEXT - {'server', 'ca_file', 'receipt'}, 'open_archiver_context_refused')
+    faults = open_archiver_faults.Faults(context['reader_token'], context['own_source'], context['own_message'], context['own_attachment'])
+    with tempfile.TemporaryDirectory(prefix='mailburrow-oa-adapter-') as temporary:
+        directory = Path(temporary)
+        with tls_bridge(Api(sandbox), directory, {context['reader_token'], context['revoked_reader_token'], context['expired_reader_token'], 'fixture-invalid-reader'}, faults=faults) as (url, cert):
+            context.update(server=url, ca_file=str(cert), receipt=str(directory / 'receipt.json'))
+            require(set(context) == CONTEXT, 'open_archiver_context_refused')
+            path = directory / 'context.json'; path.write_text(json.dumps(context)); path.chmod(0o600)
+            environment = runtime.adapter_environment(); environment['MAILBURROW_OA_CONTEXT'] = str(path)
+            runtime.execute([flutter, 'test', '--no-pub', 'test/integration/backends/open_archiver_live_test.dart'], timeout=240, env=environment, cwd=metadata.ROOT)
+            require(contracts.digest(metadata.load_json(directory / 'receipt.json')) == contracts.digest(receipt(settings)), 'open_archiver_receipt_refused')
+            faults.verify()
+    return phase_receipt(settings)
+
+
 def phase(docker, flutter, settings):
     sandbox = preflight.Sandbox(docker, settings, allow_candidate=settings['version'] == '0.7.0')
     try:
         sandbox.start(); context = seed(sandbox, fixtures.data())
-        require(set(context) == CONTEXT - {'server', 'ca_file', 'receipt'}, 'open_archiver_context_refused')
-        faults = open_archiver_faults.Faults(context['reader_token'], context['own_source'], context['own_message'], context['own_attachment'])
-        with tempfile.TemporaryDirectory(prefix='mailburrow-oa-adapter-') as temporary:
-            directory = Path(temporary)
-            with tls_bridge(Api(sandbox), directory, {context['reader_token'], context['revoked_reader_token'], 'fixture-invalid-reader'}, faults=faults) as (url, cert):
-                context.update(server=url, ca_file=str(cert), receipt=str(directory / 'receipt.json'))
-                require(set(context) == CONTEXT, 'open_archiver_context_refused')
-                path = directory / 'context.json'; path.write_text(json.dumps(context)); path.chmod(0o600)
-                environment = runtime.adapter_environment(); environment['MAILBURROW_OA_CONTEXT'] = str(path)
-                runtime.execute([flutter, 'test', '--no-pub', 'test/integration/backends/open_archiver_live_test.dart'], timeout=240, env=environment, cwd=metadata.ROOT)
-                require(contracts.digest(metadata.load_json(directory / 'receipt.json')) == contracts.digest(receipt(settings)), 'open_archiver_receipt_refused')
-                faults.verify()
-        return phase_receipt(settings)
+        return check_adapter(sandbox, context, flutter)
     finally: sandbox.cleanup()
 
 
@@ -240,7 +280,7 @@ def run(flutter, settings, candidate=None):
             phases[name] = result
         except (runtime.RecipeError, OSError, KeyError, ValueError, TypeError, StopIteration, http.client.HTTPException):
             raise runtime.RunFailure('open_archiver_adapter_failed', name, stage, 'baseline' in phases) from None
-    return {'schema_version': 2, 'backend_id': 'open-archiver', 'version': settings['version'], 'scope': CANDIDATE_SCOPE if candidate else SCOPE, 'candidate_version': candidate,
+    return {'schema_version': 3, 'backend_id': 'open-archiver', 'version': settings['version'], 'scope': CANDIDATE_SCOPE if candidate else SCOPE, 'candidate_version': candidate,
             'structural_review': open_archiver_contracts.review()['comparison'] if candidate else None,
             'status': 'adapter_checks_passed', 'inputs_digest': fingerprint, 'phases': phases, 'cleanup': 'completed',
             'compatibility': 'untested', 'candidate_version_tested': candidate is not None}
