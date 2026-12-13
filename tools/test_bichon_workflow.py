@@ -169,14 +169,16 @@ class HostedTests(unittest.TestCase):
             rc = host.run(self.env)
         return rc, output.getvalue()
 
-    def test_success_requires_exact_known_receipts_pins_and_inputs_in_both_modes(self):
+    def test_success_requires_exact_known_receipts_pins_and_inputs_in_all_modes(self):
         for mode in host.MODES:
             self.event['inputs']['mode'] = mode
             raw = json.dumps(host.expected_result(recipe.config(), mode)).encode()
             rc, output = self.exercise(raw)
             self.assertEqual(rc, 0)
             self.assertIn('Bichon mode: ' + mode, output)
-            self.assertEqual('--candidate' in self.child_args, mode == '2.4.6')
+            self.assertEqual('--candidate' in self.child_args, mode != 'baseline-control')
+            if mode != 'baseline-control':
+                self.assertEqual(self.child_args[self.child_args.index('--candidate') + 1], mode)
             summary = (self.root / 'summary').read_text()
             self.assertIn('| 9 | 13 | 5 |', summary); self.assertIn('**untested**', summary)
             self.assertFalse((self.root / host.RECORD).exists())

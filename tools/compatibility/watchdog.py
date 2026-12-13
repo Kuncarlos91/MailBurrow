@@ -49,12 +49,40 @@ def queues(releases, advisories, manifest, now):
     return rows
 
 
+def candidate_pins():
+    """Local reviewed identities only. No tag from a feed selects an image."""
+    from compatibility import bichon_recipe, mail_archiver_recipe, open_archiver_contracts
+
+    try:
+        return {
+            "bichon": list(bichon_recipe.config()["candidates"].values()),
+            "mail-archiver": list(mail_archiver_recipe.candidates()["candidates"].values()),
+            "open-archiver": [open_archiver_contracts.review()["candidate"]],
+        }
+    except bichon_recipe.RecipeError:
+        raise ValueError("Review candidate configuration") from None
+
+
+def matched_version(backend, item, pins):
+    observation = next(value for value in item["observations"]
+                       if value["fingerprint"] == item["current_fingerprint"])
+    if observation["origin"] != "github" or observation["prerelease"]:
+        return None
+    for pin in pins[backend]:
+        tag = ("v" if backend == "open-archiver" else "") + pin["version"]
+        if (item["release_id"] == pin["release_id"] and observation["tag"] == tag
+                and observation["source_commit"] == {"state": "recorded", "value": pin["source_commit"]}):
+            return pin["version"]
+    return None
+
+
 def compare_live(rows, releases, current, polls):
     """Compare a fresh empty-seed scan without resetting any saved heartbeat."""
     def index(snapshot, backend):
         source = next(item for item in snapshot["sources"] if item["backend_id"] == backend)
         return source, {item["release_id"]: item["current_fingerprint"] for item in source["candidates"]}
 
+    pins = candidate_pins()
     for row in rows:
         backend = row["backend_id"]
         _, previous = index(releases, backend)
@@ -66,6 +94,13 @@ def compare_live(rows, releases, current, polls):
             row["new_ids"] = sorted(observed.keys() - previous.keys())
             row["changed_ids"] = sorted(i for i in observed.keys() & previous.keys() if observed[i] != previous[i])
             row["no_longer_listed_ids"] = sorted(previous.keys() - observed.keys())
+            row["pending_source_matches"] = []
+            for item in source["candidates"]:
+                identity = item["release_id"]
+                if identity in row["recent_pending_ids"] and previous.get(identity) == observed[identity]:
+                    version = matched_version(backend, item, pins)
+                    if version:
+                        row["pending_source_matches"].append({"release_id": identity, "version": version})
             if observed != previous:
                 row["reasons"].append("review_release_drift")
         if not poll["poll_complete"] or poll["origin"] != "github":

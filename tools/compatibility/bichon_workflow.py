@@ -17,12 +17,14 @@ if not __package__:
 from compatibility import bichon_recipe as recipe, contracts, validate as metadata, workflow, sampled_publication
 
 WORKFLOW_NAME = 'backend-compatibility-bichon.yml'
-MODES = ('2.4.6', 'baseline-control')
+MODES = (*recipe.CANDIDATES, 'baseline-control')
 FLUTTER = 'subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2'
 RECORD = 'mailburrow-bichon-workflow.json'
 IMAGE_CONFIGS = {
     recipe.IMAGE: 'sha256:85588000e681478cd779cc7653e1449015e1b0bdfccc01244af80527d2d69a79',
     recipe.CANDIDATES['2.4.6']['image']: 'sha256:1cc7f49ad6656f7a8290b7eaee2650d7a4e9d41b658e7b14dd0541ca60a62966',
+    recipe.CANDIDATES['2.4.8']['image']: 'sha256:a571dd938cae1a992b985f49ec627963ccd27a206b0b57905831e9f2996d910f',
+    recipe.CANDIDATES['2.4.9']['image']: 'sha256:77ab9e0f9d1d568d3023accbfaaee1126ca2324244d0e0163231565dcb6ec3aa',
 }
 
 

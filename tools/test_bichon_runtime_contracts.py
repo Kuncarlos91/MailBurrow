@@ -42,8 +42,8 @@ class RuntimeContractTests(unittest.TestCase):
             self.assertEqual(observed['source_bytes'], len(raw))
             self.assertNotIn('fixture-schema-', json.dumps(observed))
 
-    def test_actual_pinned_comparison_keeps_nine_review_signals_for_both_modes(self):
-        for image in (recipe.IMAGE, recipe.CANDIDATES['2.4.6']['image']):
+    def test_actual_pinned_comparison_keeps_nine_review_signals_for_all_modes(self):
+        for image in self.raw:
             value = schema.comparison(image)
             self.assertEqual(value['status'], 'review_required')
             self.assertEqual(value['counts'], {'review_required': 9, 'potential_breaking': 0, 'additive': 0})

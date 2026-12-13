@@ -25,6 +25,38 @@ class WatchdogTests(unittest.TestCase):
     def rows(self):
         return w.queues(self.releases, self.saved, self.manifest, NOW)
 
+    def test_matches_only_reviewed_stable_github_tag_id_and_commit(self):
+        pins = w.candidate_pins()
+        for backend, identities in pins.items():
+            for pin in identities:
+                obs = dict(fingerprint="fixture-current", origin="github", prerelease=False,
+                           source_commit=dict(state="recorded", value=pin["source_commit"]),
+                           tag=("v" if backend == "open-archiver" else "") + pin["version"])
+                item = dict(current_fingerprint=obs["fingerprint"], release_id=pin["release_id"],
+                            observations=[obs])
+                self.assertEqual(w.matched_version(backend, item, pins), pin["version"])
+                self.assertIsNone(w.matched_version(backend, dict(item, release_id=1), pins))
+                for change in (dict(origin="fixture"), dict(prerelease=True), dict(tag="latest"),
+                               dict(source_commit=dict(state="recorded", value="a"*40))):
+                    changed = dict(item, observations=[{**obs, **change}])
+                    self.assertIsNone(w.matched_version(backend, changed, pins))
+
+    def test_pending_match_requires_complete_scan_and_unchanged_fingerprint(self):
+        current = copy.deepcopy(self.releases)
+        candidate = current["sources"][0]["candidates"][0]
+        with patch.object(w, "matched_version", return_value="fixture-reviewed"):
+            rows = self.rows()
+            w.compare_live(rows, self.releases, current, self.polls)
+            self.assertEqual(len(rows[0]["pending_source_matches"]), 2)
+            candidate["current_fingerprint"] = "fixture-changed"
+            rows = self.rows()
+            w.compare_live(rows, self.releases, current, self.polls)
+            self.assertEqual(len(rows[0]["pending_source_matches"]), 1)
+            current["sources"][0]["last_error"] = {"code": "rate_limited"}
+            rows = self.rows()
+            w.compare_live(rows, self.releases, current, self.polls)
+            self.assertNotIn("pending_source_matches", rows[0])
+
     def test_advisory_age_is_independent(self):
         self.assertFalse(self.rows()[0]["reasons"])
         for when in ("2026-12-10T18:00:00Z", "2026-12-12T18:00:01Z"):

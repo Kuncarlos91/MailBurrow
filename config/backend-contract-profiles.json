@@ -143,6 +143,24 @@
             "source_bytes": 346690,
             "snapshot": "bichon-2.4.6.json",
             "projection_digest": "sha256:5a5eb1fff3a936b6d6424598d43c1eb35de60f67ce991581fa3e73ad177f05c9"
+          },
+          {
+            "version": "2.4.8",
+            "source_commit": "953d9e8ce537f38fb3256cda0cce99fc6286f392",
+            "image": "rustmailer/bichon@sha256:de01b2b23785923bb2f3f8b97c8fcedfb378420f5ea77d4f64f995d90bf4eca2",
+            "source_digest": "sha256:699f157e873fe10f2d878eab1cd904644d1bc08c82fe8ff8be7022b90833488b",
+            "source_bytes": 347865,
+            "snapshot": "bichon-2.4.8.json",
+            "projection_digest": "sha256:5a5eb1fff3a936b6d6424598d43c1eb35de60f67ce991581fa3e73ad177f05c9"
+          },
+          {
+            "version": "2.4.9",
+            "source_commit": "8474440662702d1766627a73ad7ae579957764b9",
+            "image": "rustmailer/bichon@sha256:a0e49412b7921094888360623a4680e3f1e4291bf9f2044c0147351fe7f1a735",
+            "source_digest": "sha256:10ca6d6455e13a55168c62a0e0b5f988b846e4631cf2328be38f5af5c4aefbb5",
+            "source_bytes": 348774,
+            "snapshot": "bichon-2.4.9.json",
+            "projection_digest": "sha256:5a5eb1fff3a936b6d6424598d43c1eb35de60f67ce991581fa3e73ad177f05c9"
           }
         ]
       }
