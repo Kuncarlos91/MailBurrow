@@ -371,6 +371,21 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(snapshot['operations'][0]['facts']['response/200/body/items/p:id/type'], ['integer'])
             self.assertFalse(any('consumer_field_undocumented' in row['unknown'] for row in snapshot['operations']))
 
+    def test_candidate_selection_binds_exact_pair_and_rejects_other_modes(self):
+        config, manifest = contracts.profiles()
+        profile, backend = config["backends"][2], manifest["backends"][2]
+        for version in ("2.4.6", "2.4.8", "2.4.9"):
+            pair = contracts.reviewed_pair(profile, backend, manifest, version)
+            self.assertEqual([s["version"] for s in pair["sources"]["inputs"]], ["2.4.2", version])
+            self.assertEqual(pair["comparison"]["counts"],
+                             {"review_required": 9, "potential_breaking": 0, "additive": 0})
+            self.assertEqual(pair["comparison"]["compatibility"], "untested")
+        for version in ("latest", "2.4.2", "2.4.7", ""):
+            with self.assertRaises(ValueError):
+                contracts.reviewed_pair(profile, backend, manifest, version)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(contracts.main(["baselines", "--candidate", "2.4.9"]), 2)
+
     def test_generated_source_metadata_refuses_identity_path_size_or_digest_drift(self):
         config, _ = contracts.profiles()
         profile = config['backends'][2]

@@ -42,7 +42,7 @@ def validate(matrix):
     report.require(isinstance(matrix, dict) and set(matrix)==set(EMPTY) and
                    type(matrix['schema_version']) is int and matrix['schema_version']==1 and
                    matrix['scope']==EMPTY['scope'] and matrix['support_change'] is False and
-                   isinstance(matrix['entries'], list) and len(matrix['entries'])<=6)
+                   isinstance(matrix['entries'], list) and len(matrix['entries'])<=8)
     seen=[]
     for row in matrix['entries']:
         report.require(isinstance(row, dict))

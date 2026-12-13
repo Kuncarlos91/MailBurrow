@@ -86,6 +86,19 @@ class DraftTests(unittest.TestCase):
         with self.assertRaises(ValueError):d.publish(client,ENV,'bichon','2.4.6',NOW)
         self.assertFalse(client.writes)
 
+    def test_all_eight_modes_fit_and_cross_candidate_receipts_are_refused(self):
+        entries = [d.entry(backend, choice, 'a'*40, '123')
+                   for backend, mode in PAIRS for choice in (mode, 'baseline-control')]
+        entries.extend(d.entry('bichon', version, 'a'*40, '123') for version in ('2.4.8', '2.4.9'))
+        entries.sort(key=lambda row: (row['backend_id'], row['mode']))
+        self.assertEqual(len(d.validate({**d.EMPTY, 'entries': entries})['entries']), 8)
+        self.assertEqual(len({item['fingerprint'] for item in entries}), 8)
+        receipt = d.results.expected('bichon', '2.4.8')
+        with self.assertRaises(ValueError):
+            d.results.build_report('bichon', '2.4.9', 'a'*40, receipt)
+        with self.assertRaises(ValueError):
+            d.validate({**d.EMPTY, 'entries': entries + entries[:1]})
+
     def test_existing_record_is_noop_without_rewriting_evidence(self):
         client=Client();row=d.entry('bichon','2.4.6','a'*40,'122');client.matrices['a'*40]=d.updated(d.EMPTY,row)
         self.assertEqual(d.publish(client,ENV,'bichon','2.4.6',NOW),{'action':'already_recorded','pr_number':None})

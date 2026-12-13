@@ -34,7 +34,21 @@ import export_demo_eml
 ROOT = metadata.ROOT
 CONFIG = ROOT / 'config/bichon-disposable-recipe.json'
 IMAGE = 'rustmailer/bichon@sha256:599ed8b5cf67188c0ac33cb10f4280cc1aa2fd3dd4e2fef3ed2ba94ebb5ba2be'
-CANDIDATES = {'2.4.6': {'version': '2.4.6', 'release_id': 463445748, 'password_setup': 'ticket', 'source_commit': '98b3af6b5730cbf816e5e265deb0c97db048e4af', 'image': 'rustmailer/bichon@sha256:72d2d3b3927bc014492467d8afbb4d357215371e99ba07b2db8c452b81b84ec9'}}
+CANDIDATES = {'2.4.6': {'version': '2.4.6',
+           'release_id': 463445748,
+           'password_setup': 'ticket',
+           'source_commit': '98b3af6b5730cbf816e5e265deb0c97db048e4af',
+           'image': 'rustmailer/bichon@sha256:72d2d3b3927bc014492467d8afbb4d357215371e99ba07b2db8c452b81b84ec9'},
+ '2.4.8': {'version': '2.4.8',
+           'release_id': 472373168,
+           'password_setup': 'ticket',
+           'source_commit': '953d9e8ce537f38fb3256cda0cce99fc6286f392',
+           'image': 'rustmailer/bichon@sha256:de01b2b23785923bb2f3f8b97c8fcedfb378420f5ea77d4f64f995d90bf4eca2'},
+ '2.4.9': {'version': '2.4.9',
+           'release_id': 478663375,
+           'password_setup': 'ticket',
+           'source_commit': '8474440662702d1766627a73ad7ae579957764b9',
+           'image': 'rustmailer/bichon@sha256:a0e49412b7921094888360623a4680e3f1e4291bf9f2044c0147351fe7f1a735'}}
 LABEL = 'org.mailburrow.disposable-recipe'
 RUN_LABEL = 'org.mailburrow.disposable-run'
 MAX_RESPONSE = 1024 * 1024

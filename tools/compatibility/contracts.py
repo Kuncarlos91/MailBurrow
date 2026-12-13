@@ -88,16 +88,20 @@ def validate_generated_sources(profile):
     require(set(value) == {"endpoint", "platform", "edition", "inputs"})
     require(value["endpoint"] == "/api-docs/spec.json" and value["platform"] == "linux/amd64" and value["edition"] == "community")
     rows = value["inputs"]
-    require(isinstance(rows, list) and len(rows) == 2)
+    versions = ("2.4.2", "2.4.6", "2.4.8", "2.4.9")
+    require(isinstance(rows, list) and len(rows) == len(versions))
     recipe = metadata.load_json(metadata.ROOT / "config/bichon-disposable-recipe.json")
-    identities = [recipe, recipe["candidates"]["2.4.6"]]
-    require([row["version"] for row in rows] == ["2.4.2", "2.4.6"])
-    for row, identity, snapshot in zip(rows, identities, ("bichon.json", "bichon-2.4.6.json")):
+    require(set(recipe["candidates"]) == set(versions[1:]))
+    for version, row in zip(versions, rows):
+        identity = recipe if version == versions[0] else recipe["candidates"][version]
+        snapshot = "bichon.json" if version == versions[0] else f"bichon-{version}.json"
+        require(isinstance(row, dict) and row.get("version") == version)
         require(set(row) == {"version", "source_commit", "image", "source_digest", "source_bytes", "snapshot", "projection_digest"})
         require(all(row[key] == identity[key] for key in ("version", "source_commit", "image")))
         require(row["snapshot"] == snapshot and type(row["source_bytes"]) is int and 0 < row["source_bytes"] <= metadata.MAX_BYTES)
         require(all(isinstance(row[key], str) and re.fullmatch(r"sha256:[0-9a-f]{64}", row[key]) for key in ("source_digest", "projection_digest")))
-    require(rows[0]["source_digest"] != rows[1]["source_digest"])
+    for key in ("source_digest", "image", "source_commit"):
+        require(len({row[key] for row in rows}) == len(rows))
     require(all(rows[0][key] == profile[key] for key in ("version", "source_commit", "source_digest")))
 
 
@@ -438,28 +442,33 @@ def extract(path, profile, backend, manifest):
     return project(metadata.decode_json(raw), byte_digest(raw), profile, backend, manifest)
 
 
-def reviewed_pair(profile, backend, manifest):
+def reviewed_pair(profile, backend, manifest, candidate="2.4.6"):
     require("generated_sources" in profile)
     validate_generated_sources(profile)
     sources = profile["generated_sources"]["inputs"]
+    selected = [row for row in sources[1:] if row["version"] == candidate]
+    require(len(selected) == 1)
+    sources = [sources[0], selected[0]]
     snapshots = []
     for source in sources:
         snapshot = metadata.load_json(BASELINES / source["snapshot"])
         validate_snapshot(snapshot, profile, backend, manifest)
         require(snapshot["input_digest"] == source["source_digest"] and snapshot["provenance"] == "reviewed_source", "contract_baseline_invalid")
         snapshots.append(snapshot)
-    return {"scope": "reviewed_generated_openapi_structure_only", "backend_id": backend["id"], "sources": profile["generated_sources"], "comparison": compare(*snapshots, profile, backend, manifest)}
+    return {"scope": "reviewed_generated_openapi_structure_only", "backend_id": backend["id"], "sources": {**profile["generated_sources"], "inputs": sources}, "comparison": compare(*snapshots, profile, backend, manifest)}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["extract", "compare", "baselines", "reviewed-pair"])
     parser.add_argument("--backend", choices=list(metadata.BACKENDS))
+    parser.add_argument("--candidate", help="Reviewed Bichon version for reviewed-pair only")
     parser.add_argument("--input", type=Path)
     parser.add_argument("--baseline", type=Path, help="Optional local raw OpenAPI baseline, otherwise the reviewed bundled projection")
     args = parser.parse_args(argv)
     try:
         config, manifest = profiles()
+        require(args.candidate is None or args.mode == "reviewed-pair")
         if args.mode == "baselines":
             require(args.input is None and args.baseline is None)
             results = []
@@ -475,7 +484,7 @@ def main(argv=None):
             require(args.backend is not None and args.input is None and args.baseline is None)
             profile = next(r for r in config["backends"] if r["backend_id"] == args.backend)
             backend = next(r for r in manifest["backends"] if r["id"] == args.backend)
-            result = reviewed_pair(profile, backend, manifest)
+            result = reviewed_pair(profile, backend, manifest, args.candidate if args.candidate is not None else "2.4.6")
             status = result["comparison"]["status"] in {"potential_breaking", "review_required"}
         else:
             require(args.backend is not None and args.input is not None and (args.mode == "compare" or args.baseline is None))
