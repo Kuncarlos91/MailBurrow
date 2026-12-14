@@ -55,18 +55,10 @@ def expected_workflow():
 
 
 def check_policy(root=metadata.ROOT):
-    if __package__:
-        from . import bichon_workflow, incident_workflow, mail_archiver_workflow, open_archiver_workflow, monitor, report_workflow
-    else:
-        from compatibility import bichon_workflow, incident_workflow, mail_archiver_workflow, open_archiver_workflow, monitor, report_workflow
-    from compatibility import cycle
+    from compatibility import entrypoints
     directory = Path(root) / ".github/workflows"
     files = list(directory.glob("backend-compatibility-*"))
-    expected = {WORKFLOW_NAME: expected_workflow(), report_workflow.WORKFLOW_NAME: report_workflow.expected_workflow(), monitor.WORKFLOW_NAME: monitor.expected_workflow(), incident_workflow.WORKFLOW_NAME: incident_workflow.expected_workflow()}
-    expected[cycle.NAME] = cycle.expected_workflow()
-    expected[bichon_workflow.WORKFLOW_NAME] = bichon_workflow.expected_workflow()
-    expected[mail_archiver_workflow.WORKFLOW_NAME] = mail_archiver_workflow.expected_workflow()
-    expected[open_archiver_workflow.WORKFLOW_NAME] = open_archiver_workflow.expected_workflow()
+    expected = {entrypoints.MONITOR: entrypoints.monitor_policy(), entrypoints.TEST: entrypoints.test_policy()}
     metadata.require({path.name for path in files} == set(expected), "Unreviewed compatibility workflow")
     # Canonical comparison refuses type coercions, extra fields and unreviewed
     # commands, permissions, storage, secrets, triggers or runner changes.
@@ -112,6 +104,9 @@ def selected_backends(choice):
 def checked_context(environment):
     check_policy()
     event = metadata.load_json(environment["GITHUB_EVENT_PATH"])
+    from compatibility.entrypoints import monitor_event
+    if 'operation' in event.get('inputs', {}):
+        event = monitor_event(event, 'discovery')
     backend = authorize(environment, event)
     checkout = subprocess.run(["git", "rev-parse", "HEAD"], cwd=metadata.ROOT, check=True, capture_output=True, text=True).stdout.strip()
     metadata.require(checkout == environment["GITHUB_SHA"], "Workflow checkout differs from run source")

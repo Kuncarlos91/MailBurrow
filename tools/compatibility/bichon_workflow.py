@@ -66,6 +66,9 @@ def context(environment, *, check_source=True):
         mode = cycle.comparison_mode(environment, event, 'bichon')
     else:
         workflow.authorize_context(environment, event)
+        if 'backend' in event.get('inputs', {}):
+            from compatibility.entrypoints import test_event
+            event = test_event(event, 'bichon')
         try:
             mode, _ = sampled_publication.inputs(event, MODES)
         except ValueError:

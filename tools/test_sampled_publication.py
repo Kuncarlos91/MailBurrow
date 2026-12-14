@@ -25,12 +25,12 @@ class Client:
     writer = True
     def __init__(self, backend='bichon', passed=True):
         self.run = {'id':123, 'run_attempt':1, 'head_sha':'a'*40, 'head_branch':'main',
-                    'event':'workflow_dispatch', 'path':'.github/workflows/backend-compatibility-'+backend+'.yml',
+                    'event':'workflow_dispatch', 'path':'.github/workflows/backend-compatibility-test.yml',
                     'repository':{'id':1451770492,'private':False,'full_name':'Kuncarlos91/MailBurrow'},
                     'actor':{'id':42720570,'login':'Kuncarlos91'}, 'triggering_actor':{'id':42720570,'login':'Kuncarlos91'}}
         names = ['Check out run source','Validate owner, source and workflow policy','Set up Flutter',
                  'Resolve locked dependencies','Run fixed fictional adapter checks','Verify owned resource cleanup']
-        self.job = {'name':'comparison','run_id':123,'run_attempt':1,'head_sha':'a'*40,'status':'completed',
+        self.job = {'name':f'comparison ({backend})','run_id':123,'run_attempt':1,'head_sha':'a'*40,'status':'completed',
                     'conclusion':'success' if passed else 'failure','completed_at':NOW,
                     'steps':[{'name':name,'status':'completed','conclusion':'success' if passed or name!=names[4] else 'failure'} for name in names]}
         self.head='a'*40; self.rows=[]; self.writes=[]; self.reads=[]; self.pages=None; self.corrupt=False
@@ -94,7 +94,7 @@ class PublicationTests(unittest.TestCase):
             self.assertFalse(client.writes)
 
     def test_job_binding_missing_steps_cleanup_cancel_and_stale_evidence_refuse(self):
-        changes=[('run_id',124),('run_attempt',2),('head_sha','b'*40),('status','in_progress'),
+        changes=[('name','comparison (open-archiver)'),('run_id',124),('run_attempt',2),('head_sha','b'*40),('status','in_progress'),
                  ('conclusion','cancelled'),('completed_at','2026-12-07T21:44:59Z'),
                  ('completed_at','2026-12-07T22:00:01Z'),('steps',[])]
         for key,value in changes:
@@ -211,7 +211,8 @@ class PublicationTests(unittest.TestCase):
     def test_workflow_separates_writer_from_upstream_and_refuses_grant_drift(self):
         from compatibility import bichon_workflow,mail_archiver_workflow,open_archiver_workflow
         for host in (bichon_workflow,mail_archiver_workflow,open_archiver_workflow):
-            policy=host.expected_workflow();jobs=policy['jobs']
+            from compatibility import entrypoints as e
+            policy=e.test_policy();jobs=policy['jobs']
             self.assertFalse(policy['on']['workflow_dispatch']['inputs']['publish']['default'])
             self.assertEqual(jobs['comparison']['permissions'],{'contents':'read'})
             self.assertNotIn('GITHUB_TOKEN',str(jobs['comparison']))
@@ -222,7 +223,7 @@ class PublicationTests(unittest.TestCase):
                 for source in (p.m.ROOT/'.github/workflows').glob('backend-compatibility-*'):
                     (directory/source.name).write_bytes(source.read_bytes())
                 policy['jobs']['report']['permissions']['contents']='write'
-                (directory/host.WORKFLOW_NAME).write_text(json.dumps(policy))
+                (directory/e.TEST).write_text(json.dumps(policy))
                 with self.assertRaises(ValueError):workflow.check_policy(root)
 
     def test_cli_redacts_failure_values(self):

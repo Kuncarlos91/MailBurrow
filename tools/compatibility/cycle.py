@@ -81,7 +81,8 @@ def authorize(env, event):
             and re.fullmatch('[1-9][0-9]{0,19}', env.get('GITHUB_RUN_ID', '')), 'Wrong cycle source')
     if env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch':
         workflow.authorize_context(env, event)
-        require(not event.get('inputs'), 'Preview has no inputs')
+        from compatibility.entrypoints import monitor_event
+        monitor_event(event, 'preview')
         return 'preview'
     require(env.get('GITHUB_EVENT_NAME') == 'schedule' and event.get('schedule') in (DAILY, WEEKLY)
             and not event.get('inputs') and env.get('FREE_ACTIONS_SHA') == sha

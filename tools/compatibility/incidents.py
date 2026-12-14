@@ -44,7 +44,7 @@ SUMMARY_SCHEMA = obj({
     "reasons": array({"enum": reasons}, len(reasons)),
     "discovery": array(obj({"backend_id": backend, "reasons": array({"enum": discovery_reasons}, len(discovery_reasons)), "pending_reports": count, "overdue_reports": count, "last_error_code": error}), 3, 3),
     "advisories": array(obj({"backend_id": backend, "complete": {"type": "boolean"}, "error_code": error, "listed": count, "retained_review_required": count}), 3, 3),
-    "workflows": array(obj({"workflow": {"enum": list(monitor.WORKFLOWS)}, "state": {"enum": sorted(monitor.WORKFLOW_STATES | {"unavailable"})}, "error_code": error}), len(monitor.WORKFLOWS), len(monitor.WORKFLOWS)),
+    "workflows": array(obj({"workflow": {"enum": list(monitor.WORKFLOWS + monitor.LEGACY_WORKFLOWS)}, "state": {"enum": sorted(monitor.WORKFLOW_STATES | {"unavailable"})}, "error_code": error}), len(monitor.LEGACY_WORKFLOWS), len(monitor.WORKFLOWS)),
 })
 EVENT_SCHEMA = obj({"source_sha": text(discover.SHA_PATTERN), "run_id": text(r"[1-9][0-9]{0,19}"), "checked_at": text(discover.TIME_PATTERN), "fingerprint": digest, "status": {"enum": ["attention_needed", "observed_checks_ok"]}, "summary": SUMMARY_SCHEMA})
 STATE_SCHEMA = obj({"schema_version": {"const": 1}, "generation": {"type": "integer", "minimum": 0, "maximum": MAX_DELIVERIES}, "issue_number": nullable(positive), "issue_id": nullable(positive), "deliveries": array(obj({"event": EVENT_SCHEMA, "body_digest": digest}), MAX_DELIVERIES)})
@@ -59,7 +59,7 @@ def validate_event(event):
     require(len(set(summary["reasons"])) == len(summary["reasons"]))
     for key in ("discovery", "advisories"):
         require([row["backend_id"] for row in summary[key]] == list(metadata.BACKENDS))
-    require([row["workflow"] for row in summary["workflows"]] == list(monitor.WORKFLOWS))
+    require([row["workflow"] for row in summary["workflows"]] in (list(monitor.WORKFLOWS), list(monitor.LEGACY_WORKFLOWS)))
     for row in summary["discovery"]:
         require(row["reasons"] == sorted(set(row["reasons"])) and row["overdue_reports"] <= row["pending_reports"])
     for row in summary["advisories"]:

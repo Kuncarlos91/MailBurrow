@@ -81,6 +81,9 @@ def checked_context(environment, backend, *, opt_in='publish'):
     # Use the exact same closed modes as the receipt validator.
     from compatibility import bichon_workflow, mail_archiver_workflow, open_archiver_workflow
     host = {'bichon': bichon_workflow, 'mail-archiver': mail_archiver_workflow, 'open-archiver': open_archiver_workflow}[backend]
+    if 'backend' in event.get('inputs', {}):
+        from compatibility.entrypoints import test_event
+        event = test_event(event, backend)
     mode, opted = inputs(event, host.MODES)
     report.require(opt_in in ('publish', 'draft_matrix'))
     report.require(opted if opt_in == 'publish' else boolean(event['inputs'].get('draft_matrix', False)), 'report_read_only')
@@ -102,7 +105,7 @@ def verify_execution(client, environment, backend, now):
                    type(run.get('run_attempt')) is int and run['run_attempt'] == 1 and
                    run.get('head_sha') == sha and run.get('head_branch') == 'main' and
                    run.get('event') == 'workflow_dispatch' and
-                   run.get('path') == '.github/workflows/backend-compatibility-' + backend + '.yml')
+                   run.get('path') == '.github/workflows/backend-compatibility-test.yml')
     repository = run.get('repository', {})
     report.require(isinstance(repository, dict) and type(repository.get('id')) is int and repository['id'] == state.REPOSITORY_ID and
                    repository.get('full_name') == state.REPOSITORY and repository.get('private') is False)
@@ -112,7 +115,7 @@ def verify_execution(client, environment, backend, now):
     payload = client.read('/actions/runs/' + run_id + '/attempts/1/jobs?per_page=100')
     report.require(isinstance(payload, dict) and type(payload.get('total_count')) is int and
                    isinstance(payload.get('jobs'), list) and len(payload['jobs']) == payload['total_count'] <= 100, 'report_scan_incomplete')
-    matches = [job for job in payload['jobs'] if isinstance(job, dict) and job.get('name') == 'comparison']
+    matches = [job for job in payload['jobs'] if isinstance(job, dict) and job.get('name') == f'comparison ({backend})']
     report.require(len(matches) == 1)
     job = matches[0]
     report.require(type(job.get('run_id')) is int and str(job['run_id']) == run_id and

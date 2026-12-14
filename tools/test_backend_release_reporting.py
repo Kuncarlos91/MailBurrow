@@ -350,27 +350,20 @@ class ReportingPolicyTests(unittest.TestCase):
     def test_policy_rejects_reporting_permission_trigger_command_and_storage_drift(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory); path=root/".github/workflows"; path.mkdir(parents=True)
-            (path/workflow.WORKFLOW_NAME).write_text(json.dumps(workflow.expected_workflow()))
-            (path/monitor.WORKFLOW_NAME).write_text(json.dumps(monitor.expected_workflow()))
-            (path/incident_workflow.WORKFLOW_NAME).write_text(json.dumps(incident_workflow.expected_workflow()))
-            from compatibility import bichon_workflow, mail_archiver_workflow, open_archiver_workflow
-            (path/bichon_workflow.WORKFLOW_NAME).write_text(json.dumps(bichon_workflow.expected_workflow()))
-            (path/mail_archiver_workflow.WORKFLOW_NAME).write_text(json.dumps(mail_archiver_workflow.expected_workflow()))
-            (path/open_archiver_workflow.WORKFLOW_NAME).write_text(json.dumps(open_archiver_workflow.expected_workflow()))
-            from compatibility import cycle
-            (path/cycle.NAME).write_text(json.dumps(cycle.expected_workflow()))
+            from compatibility import entrypoints as e
+            (path/e.TEST).write_text(json.dumps(e.test_policy()))
             for kind in ("preview_write","combined_write","default_publish","schedule","runner","command","upload"):
-                policy=report_workflow.expected_workflow()
-                if kind=="preview_write":policy["jobs"]["preview"]["permissions"]["contents"]="write"
-                elif kind=="combined_write":policy["jobs"]["report"]["permissions"]["contents"]="write"
+                policy=e.monitor_policy()
+                if kind=="preview_write":policy["jobs"]["release_preview"]["permissions"]["contents"]="write"
+                elif kind=="combined_write":policy["jobs"]["release_report"]["permissions"]["contents"]="write"
                 elif kind=="default_publish":policy["on"]["workflow_dispatch"]["inputs"]["publish"]["default"]=True
                 elif kind=="schedule":policy["on"]["schedule"]=[{"cron":"0 * * * *"}]
-                elif kind=="runner":policy["jobs"]["report"]["runs-on"]="self-hosted"
-                elif kind=="command":policy["jobs"]["report"]["steps"][-1]["run"]+=" ${{ inputs.release_id }}"
-                else:policy["jobs"]["report"]["steps"].append({"uses":"actions/upload-artifact@synthetic"})
-                (path/report_workflow.WORKFLOW_NAME).write_text(json.dumps(policy))
+                elif kind=="runner":policy["jobs"]["release_report"]["runs-on"]="self-hosted"
+                elif kind=="command":policy["jobs"]["release_report"]["steps"][-1]["run"]+=" ${{ inputs.release_id }}"
+                else:policy["jobs"]["release_report"]["steps"].append({"uses":"actions/upload-artifact@synthetic"})
+                (path/e.MONITOR).write_text(json.dumps(policy))
                 with self.assertRaises(metadata.ValidationError):workflow.check_policy(root)
-            (path/report_workflow.WORKFLOW_NAME).write_text(json.dumps(report_workflow.expected_workflow()))
+            (path/e.MONITOR).write_text(json.dumps(e.monitor_policy()))
             workflow.check_policy(root)
 
     def test_context_requires_owner_main_attempt_one_exact_numeric_release_and_opt_in(self):

@@ -17,7 +17,9 @@ else:
     from compatibility import advisories, advisory_history as history, discover, health, report_workflow, state as durable, validate as metadata, workflow
 
 WORKFLOW_NAME = "backend-compatibility-monitor.yml"
-WORKFLOWS = (workflow.WORKFLOW_NAME, report_workflow.WORKFLOW_NAME, WORKFLOW_NAME)
+LEGACY_WORKFLOWS = (workflow.WORKFLOW_NAME, report_workflow.WORKFLOW_NAME, WORKFLOW_NAME)
+from compatibility.entrypoints import MONITOR, TEST
+WORKFLOWS = (MONITOR, TEST)
 WORKFLOW_STATES = {"active", "deleted", "disabled_fork", "disabled_inactivity", "disabled_manually"}
 DISPLAY_LIMIT = 10
 
@@ -121,6 +123,9 @@ def render(result):
 def checked_context(environment):
     workflow.check_policy()
     event = metadata.load_json(environment["GITHUB_EVENT_PATH"])
+    from compatibility.entrypoints import monitor_event
+    if 'operation' in event.get('inputs', {}):
+        event = monitor_event(event, 'health')
     metadata.require(isinstance(event, dict) and isinstance(event.get("inputs"), dict) and "backend" in event["inputs"] and set(event["inputs"]) <= {"backend", "persist_advisories"}, "Unexpected monitor inputs")
     value = event["inputs"].get("persist_advisories", False)
     metadata.require(type(value) is bool or (isinstance(value, str) and value in {"true", "false"}), "Invalid advisory saving choice")

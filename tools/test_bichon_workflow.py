@@ -260,7 +260,8 @@ class HostedTests(unittest.TestCase):
         with self.assertRaises(recipe.RecipeError): recipe.execute([sys.executable, '-c', 'raise SystemExit(3)'])
 
     def test_policy_rejects_storage_secrets_writes_automatic_triggers_and_mutable_actions(self):
-        policy = host.expected_workflow()
+        from compatibility import entrypoints as e
+        policy = e.test_policy()
         self.assertEqual(policy['permissions'], {'contents': 'read'})
         self.assertEqual(set(policy['on']), {'workflow_dispatch'})
         self.assertEqual(policy['jobs']['comparison']['if'], '${{ ' + workflow.GUARD + ' }}')
@@ -280,7 +281,7 @@ class HostedTests(unittest.TestCase):
                 elif change == 'command': job['steps'][4]['run'] += ' ${{ inputs.mode }}'
                 elif change == 'action': job['steps'][2]['uses'] = 'subosito/flutter-action@main'
                 else: job['steps'][-1].pop('if')
-                (target / host.WORKFLOW_NAME).write_text(json.dumps(value))
+                (target / e.TEST).write_text(json.dumps(value))
                 with self.assertRaises(metadata.ValidationError): workflow.check_policy(root)
 
 

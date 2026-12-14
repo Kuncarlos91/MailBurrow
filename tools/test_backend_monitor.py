@@ -199,7 +199,7 @@ class MonitorTests(unittest.TestCase):
             if name==monitor.WORKFLOWS[1]:return {'id':1,'path':'unexpected','state':'active'}
             return {'id':1,'path':'.github/workflows/'+name,'state':'active'}
         with patch.object(client,'_request',side_effect=response):rows=client.inspect()
-        self.assertEqual([row['state'] for row in rows],['unavailable','unavailable','active'])
+        self.assertEqual([row['state'] for row in rows],['unavailable','unavailable'])
         self.assertEqual(rows[0]['error_code'],'source_unavailable');self.assertEqual(rows[1]['error_code'],'malformed_response')
 
     def test_policy_is_manual_read_only_owner_guarded_and_refuses_mutation_or_storage(self):
@@ -209,25 +209,18 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(policy['concurrency'],workflow.expected_workflow()['concurrency'])
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);path=root/'.github/workflows';path.mkdir(parents=True)
-            (path/workflow.WORKFLOW_NAME).write_text(json.dumps(workflow.expected_workflow()))
-            (path/report_workflow.WORKFLOW_NAME).write_text(json.dumps(report_workflow.expected_workflow()))
-            (path/incident_workflow.WORKFLOW_NAME).write_text(json.dumps(incident_workflow.expected_workflow()))
-            from compatibility import bichon_workflow, mail_archiver_workflow, open_archiver_workflow
-            (path/bichon_workflow.WORKFLOW_NAME).write_text(json.dumps(bichon_workflow.expected_workflow()))
-            (path/mail_archiver_workflow.WORKFLOW_NAME).write_text(json.dumps(mail_archiver_workflow.expected_workflow()))
-            (path/open_archiver_workflow.WORKFLOW_NAME).write_text(json.dumps(open_archiver_workflow.expected_workflow()))
-            from compatibility import cycle
-            (path/cycle.NAME).write_text(json.dumps(cycle.expected_workflow()))
+            from compatibility import entrypoints as e
+            (path/e.TEST).write_text(json.dumps(e.test_policy()))
             for change in ('write','schedule','runner','upload','input'):
-                altered=copy.deepcopy(policy)
-                if change=='write':altered['jobs']['inspect']['permissions']['actions']='write'
+                altered=e.monitor_policy()
+                if change=='write':altered['jobs']['health_inspect']['permissions']['actions']='write'
                 elif change=='schedule':altered['on']['schedule']=[{'cron':'0 * * * *'}]
-                elif change=='runner':altered['jobs']['inspect']['runs-on']='self-hosted'
-                elif change=='upload':altered['jobs']['inspect']['steps'].append({'uses':'actions/upload-artifact@synthetic'})
+                elif change=='runner':altered['jobs']['health_inspect']['runs-on']='self-hosted'
+                elif change=='upload':altered['jobs']['health_inspect']['steps'].append({'uses':'actions/upload-artifact@synthetic'})
                 else:altered['on']['workflow_dispatch']['inputs']['url']={'type':'string'}
-                (path/monitor.WORKFLOW_NAME).write_text(json.dumps(altered))
+                (path/e.MONITOR).write_text(json.dumps(altered))
                 with self.assertRaises(metadata.ValidationError):workflow.check_policy(root)
-            (path/monitor.WORKFLOW_NAME).write_text(json.dumps(policy));workflow.check_policy(root)
+            (path/e.MONITOR).write_text(json.dumps(e.monitor_policy()));workflow.check_policy(root)
 
     def test_workflow_writes_only_bounded_summary_and_uses_no_remote_writer(self):
         git=FakeGit();git.head=self.snapshot['head']

@@ -120,23 +120,15 @@ class WorkflowTests(unittest.TestCase):
     def test_policy_rejects_paid_runners_write_tokens_caches_uploads_and_schedules(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            target = root / ".github/workflows" / workflow.WORKFLOW_NAME
+            from compatibility import entrypoints as e
+            target = root / ".github/workflows" / e.MONITOR
             target.parent.mkdir(parents=True)
-            from compatibility import incident_workflow, monitor, report_workflow
-            (target.parent / incident_workflow.WORKFLOW_NAME).write_text(json.dumps(incident_workflow.expected_workflow()))
-            (target.parent / report_workflow.WORKFLOW_NAME).write_text(json.dumps(report_workflow.expected_workflow()))
-            (target.parent / monitor.WORKFLOW_NAME).write_text(json.dumps(monitor.expected_workflow()))
-            target.write_text(json.dumps(workflow.expected_workflow()))
-            from compatibility import bichon_workflow, mail_archiver_workflow, open_archiver_workflow
-            (target.parent / bichon_workflow.WORKFLOW_NAME).write_text(json.dumps(bichon_workflow.expected_workflow()))
-            (target.parent / mail_archiver_workflow.WORKFLOW_NAME).write_text(json.dumps(mail_archiver_workflow.expected_workflow()))
-            (target.parent / open_archiver_workflow.WORKFLOW_NAME).write_text(json.dumps(open_archiver_workflow.expected_workflow()))
-            from compatibility import cycle
-            (target.parent / cycle.NAME).write_text(json.dumps(cycle.expected_workflow()))
+            (target.parent / e.TEST).write_text(json.dumps(e.test_policy()))
+            target.write_text(json.dumps(e.monitor_policy()))
             workflow.check_policy(root)
             for change in ("runner", "permission", "schedule", "cache", "artifact", "command", "checkout", "input", "alias"):
-                policy = workflow.expected_workflow()
-                job = policy["jobs"]["discovery"]
+                policy = e.monitor_policy()
+                job = policy["jobs"]["discovery_discovery"]
                 if change == "runner":
                     job["runs-on"] = ["self-hosted", "large"]
                 elif change == "permission":
@@ -156,7 +148,7 @@ class WorkflowTests(unittest.TestCase):
                 target.write_text(json.dumps(policy))
                 with self.assertRaises(metadata.ValidationError):
                     workflow.check_policy(root)
-            target.write_text(json.dumps(workflow.expected_workflow()))
+            target.write_text(json.dumps(e.monitor_policy()))
             (target.parent / "backend-compatibility-extra.yml").write_text("{}")
             with self.assertRaises(metadata.ValidationError):
                 workflow.check_policy(root)
