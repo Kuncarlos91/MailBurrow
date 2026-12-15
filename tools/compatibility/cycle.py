@@ -162,7 +162,10 @@ def scan(env, level, store, advisory_store, manifest, stamp):
         watchdog.compare_live(rows, before['state'], releases, polls)
         for row in rows:
             summary(env, f"- {row['backend_id']} pending {row['pending_reports']}, signals {', '.join(row['reasons']) or 'none'}")
-        return bool(failed or any(row['reasons'] for row in rows))
+        if failed:
+            summary(env, 'Prior failures remain in the seven-day usage history. Review the original runs.')
+            print('::warning::Prior compatibility runs were unsuccessful. See the seven-day history in the summary.')
+        return any(row['reasons'] for row in rows)
     result = monitor.assessment({'state': releases}, manifest, polls, monitor.WorkflowSource(token).inspect(),
                                 stamp, selected, prior)
     for row in result['discovery']['sources']:

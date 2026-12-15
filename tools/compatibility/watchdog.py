@@ -231,7 +231,7 @@ def audit(now, token=None):
         try:
             item = activity(client, path.name, now)
             minutes += item["estimated_job_minutes"]
-            attention |= not item["active"] or bool(item["unsuccessful"])
+            attention |= not item["active"]
         except ERRORS:
             item = {"incomplete": True}
             complete = False

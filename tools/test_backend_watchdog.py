@@ -127,6 +127,11 @@ class WatchdogTests(unittest.TestCase):
             return w.audit(discover._timestamp_value(NOW))
         activity.return_value = dict(active=True, unsuccessful=0, estimated_job_minutes=56)
         self.assertEqual(snapshot()["status"], "snapshot_ok")
+        activity.return_value["unsuccessful"] = 1
+        result = snapshot()
+        self.assertEqual(result["status"], "snapshot_ok")
+        self.assertEqual(result["estimated_job_minutes"], 112)
+        self.assertTrue(all(row["unsuccessful"] == 1 for row in result["workflows"].values()))
         with patch.object(w, "CAP", 112):
             self.assertEqual(snapshot()["status"], "attention_needed")
         activity.return_value["active"] = False

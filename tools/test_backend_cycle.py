@@ -107,6 +107,25 @@ class CycleTests(unittest.TestCase):
                     store.publish.assert_not_called()
                     prior.publish.assert_not_called()
 
+    def test_weekly_history_warns_but_current_health_decides(self):
+        store, prior = Mock(), Mock()
+        store.read.return_value = self.snapshot
+        prior.read.return_value = dict(state=c.history.initial(self.manifest))
+        env = dict(self.env, GITHUB_TOKEN='fixture')
+        for failed in (0, 5):
+            for signals in ([], ['stale_heartbeat']):
+                rows = [dict(backend_id='bichon', pending_reports=1, reasons=signals)]
+                with self.subTest(failed=failed, signals=signals), \
+                        patch.object(c, 'budget', return_value=(46, failed)), \
+                        patch.object(c.discover, 'poll'), patch.object(c.monitor.advisories, 'poll'), \
+                        patch.object(c.watchdog, 'queues', return_value=rows), \
+                        patch.object(c.watchdog, 'compare_live') as compare, \
+                        patch.object(c, 'summary') as summary, patch('builtins.print') as warning:
+                    self.assertEqual(c.scan(env, 'weekly', store, prior, self.manifest, NOW), bool(signals))
+                    compare.assert_called_once()
+                    self.assertIn(f'{failed} unsuccessful runs', summary.call_args_list[0].args[1])
+                    self.assertEqual(warning.called, bool(failed))
+
     def test_failure_diagnostic_is_closed(self):
         value = dict(status='infrastructure_failed', compatibility='untested', error='open_archiver_adapter_failed',
                      phase='candidate', stage='expiry', baseline_passed=True)
