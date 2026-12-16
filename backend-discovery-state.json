@@ -1,5 +1,5 @@
 {
-  "generation": 6,
+  "generation": 7,
   "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
   "schema_version": 1,
   "sources": [
@@ -4082,8 +4082,8 @@
           ],
           "release_id": 472373168,
           "reporting": {
-            "issue_number": null,
-            "reported_fingerprint": null
+            "issue_number": 151,
+            "reported_fingerprint": "sha256:8fec05eb8ccc52ecd905fae24bb9203242807ec5d7c2e9b4b9d1cf5c41cdc0e8"
           }
         },
         {
