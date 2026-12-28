@@ -1,5 +1,5 @@
 {
-  "generation": 16,
+  "generation": 17,
   "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
   "schema_version": 1,
   "sources": [
@@ -8,7 +8,7 @@
       "backend_id": "mail-archiver",
       "last_error": null,
       "last_success": {
-        "at": "2026-12-27T18:28:52Z",
+        "at": "2026-12-28T23:23:16Z",
         "origin": "github"
       }
     },
@@ -17,16 +17,215 @@
       "backend_id": "open-archiver",
       "last_error": null,
       "last_success": {
-        "at": "2026-12-27T18:28:52Z",
+        "at": "2026-12-28T23:23:16Z",
         "origin": "github"
       }
     },
     {
-      "advisories": [],
+      "advisories": [
+        {
+          "current_fingerprint": "sha256:5692935406d53d38954ed178ba42fa5175a83780ff8e24fdbdd49c6c69632df6",
+          "first_seen": "2026-12-28T23:23:16Z",
+          "ghsa_id": "GHSA-4x95-gx8c-f6q8",
+          "last_seen": "2026-12-28T23:23:16Z",
+          "observations": [
+            {
+              "at": "2026-12-28T23:23:16Z",
+              "fingerprint": "sha256:5692935406d53d38954ed178ba42fa5175a83780ff8e24fdbdd49c6c69632df6",
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata": {
+                "affected_count": 1,
+                "assessment": "review_required",
+                "cve_id": null,
+                "ghsa_id": "GHSA-4x95-gx8c-f6q8",
+                "metadata_complete": false,
+                "metadata_digest": "sha256:2ef4ed5dfa8b7b99c93d2aa0a97af443c0eb17648b4c228b33f778f6c4980a1a",
+                "published_at": "2026-12-28T03:04:44Z",
+                "severity": "medium",
+                "updated_at": "2026-12-28T03:04:44Z",
+                "withdrawn": false,
+                "withdrawn_at": null
+              },
+              "origin": "github"
+            }
+          ],
+          "presence": [
+            {
+              "at": "2026-12-28T23:23:16Z",
+              "listed": true
+            }
+          ]
+        },
+        {
+          "current_fingerprint": "sha256:a457a55c0ace9a94c7d973974f61dcf83ae8ab545c0dd942844a496a5abb4996",
+          "first_seen": "2026-12-28T23:23:16Z",
+          "ghsa_id": "GHSA-fjj3-222r-c28p",
+          "last_seen": "2026-12-28T23:23:16Z",
+          "observations": [
+            {
+              "at": "2026-12-28T23:23:16Z",
+              "fingerprint": "sha256:a457a55c0ace9a94c7d973974f61dcf83ae8ab545c0dd942844a496a5abb4996",
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata": {
+                "affected_count": 1,
+                "assessment": "review_required",
+                "cve_id": null,
+                "ghsa_id": "GHSA-fjj3-222r-c28p",
+                "metadata_complete": true,
+                "metadata_digest": "sha256:59bbebc98db37714f578a6568bfd446875e82545f1bbcfdb0b44dc436b72a91a",
+                "published_at": "2026-12-28T01:00:25Z",
+                "severity": "medium",
+                "updated_at": "2026-12-28T10:14:49Z",
+                "withdrawn": false,
+                "withdrawn_at": null
+              },
+              "origin": "github"
+            }
+          ],
+          "presence": [
+            {
+              "at": "2026-12-28T23:23:16Z",
+              "listed": true
+            }
+          ]
+        },
+        {
+          "current_fingerprint": "sha256:7f27065f2304e72c621060bb84a1878e0702b9beacca52e88403937ffb3ac22f",
+          "first_seen": "2026-12-28T23:23:16Z",
+          "ghsa_id": "GHSA-gjgm-x2j2-rfg2",
+          "last_seen": "2026-12-28T23:23:16Z",
+          "observations": [
+            {
+              "at": "2026-12-28T23:23:16Z",
+              "fingerprint": "sha256:7f27065f2304e72c621060bb84a1878e0702b9beacca52e88403937ffb3ac22f",
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata": {
+                "affected_count": 1,
+                "assessment": "review_required",
+                "cve_id": null,
+                "ghsa_id": "GHSA-gjgm-x2j2-rfg2",
+                "metadata_complete": false,
+                "metadata_digest": "sha256:2c51985a14126c7907a8478d8a0d023d8805416e850db8843dbdcd3719bb1d9b",
+                "published_at": "2026-12-28T01:38:22Z",
+                "severity": "medium",
+                "updated_at": "2026-12-28T01:38:22Z",
+                "withdrawn": false,
+                "withdrawn_at": null
+              },
+              "origin": "github"
+            }
+          ],
+          "presence": [
+            {
+              "at": "2026-12-28T23:23:16Z",
+              "listed": true
+            }
+          ]
+        },
+        {
+          "current_fingerprint": "sha256:ab433973896ba3f317cc7ba68d5711a9da875dca2f30dad2ff77fb8f6c073998",
+          "first_seen": "2026-12-28T23:23:16Z",
+          "ghsa_id": "GHSA-m3jv-93m2-h24j",
+          "last_seen": "2026-12-28T23:23:16Z",
+          "observations": [
+            {
+              "at": "2026-12-28T23:23:16Z",
+              "fingerprint": "sha256:ab433973896ba3f317cc7ba68d5711a9da875dca2f30dad2ff77fb8f6c073998",
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata": {
+                "affected_count": 1,
+                "assessment": "review_required",
+                "cve_id": null,
+                "ghsa_id": "GHSA-m3jv-93m2-h24j",
+                "metadata_complete": true,
+                "metadata_digest": "sha256:8273084fbc44c792a77d877c08ffc1546cbed091dba6c405acc37dc2a904172f",
+                "published_at": "2026-12-28T02:29:58Z",
+                "severity": "high",
+                "updated_at": "2026-12-28T02:29:58Z",
+                "withdrawn": false,
+                "withdrawn_at": null
+              },
+              "origin": "github"
+            }
+          ],
+          "presence": [
+            {
+              "at": "2026-12-28T23:23:16Z",
+              "listed": true
+            }
+          ]
+        },
+        {
+          "current_fingerprint": "sha256:66024729444f991de8f60c316aa96ba85a49b183b939d917f85c8e40c3c2e46a",
+          "first_seen": "2026-12-28T23:23:16Z",
+          "ghsa_id": "GHSA-qcr4-42qm-fq45",
+          "last_seen": "2026-12-28T23:23:16Z",
+          "observations": [
+            {
+              "at": "2026-12-28T23:23:16Z",
+              "fingerprint": "sha256:66024729444f991de8f60c316aa96ba85a49b183b939d917f85c8e40c3c2e46a",
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata": {
+                "affected_count": 1,
+                "assessment": "review_required",
+                "cve_id": null,
+                "ghsa_id": "GHSA-qcr4-42qm-fq45",
+                "metadata_complete": true,
+                "metadata_digest": "sha256:76e792d298a05c5cc8a00ea803086d02f60bc6494eea75ce7d614500d1e0d4e5",
+                "published_at": "2026-12-28T02:25:31Z",
+                "severity": "critical",
+                "updated_at": "2026-12-28T02:25:31Z",
+                "withdrawn": false,
+                "withdrawn_at": null
+              },
+              "origin": "github"
+            }
+          ],
+          "presence": [
+            {
+              "at": "2026-12-28T23:23:16Z",
+              "listed": true
+            }
+          ]
+        },
+        {
+          "current_fingerprint": "sha256:e888a0ba99d1ee25ac41ef1aeee36f9645320d42bd95ecba8932c0dd05ee9351",
+          "first_seen": "2026-12-28T23:23:16Z",
+          "ghsa_id": "GHSA-w5f9-jfv6-j26q",
+          "last_seen": "2026-12-28T23:23:16Z",
+          "observations": [
+            {
+              "at": "2026-12-28T23:23:16Z",
+              "fingerprint": "sha256:e888a0ba99d1ee25ac41ef1aeee36f9645320d42bd95ecba8932c0dd05ee9351",
+              "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
+              "metadata": {
+                "affected_count": 1,
+                "assessment": "review_required",
+                "cve_id": null,
+                "ghsa_id": "GHSA-w5f9-jfv6-j26q",
+                "metadata_complete": false,
+                "metadata_digest": "sha256:0d7e196c97d0965794de5ba1b2a02d0392d02e770e2597022d37e503d9c99b56",
+                "published_at": "2026-12-28T01:19:21Z",
+                "severity": "medium",
+                "updated_at": "2026-12-28T01:19:21Z",
+                "withdrawn": false,
+                "withdrawn_at": null
+              },
+              "origin": "github"
+            }
+          ],
+          "presence": [
+            {
+              "at": "2026-12-28T23:23:16Z",
+              "listed": true
+            }
+          ]
+        }
+      ],
       "backend_id": "bichon",
       "last_error": null,
       "last_success": {
-        "at": "2026-12-27T18:28:52Z",
+        "at": "2026-12-28T23:23:16Z",
         "origin": "github"
       }
     }
