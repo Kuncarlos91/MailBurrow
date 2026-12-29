@@ -1,5 +1,5 @@
 {
-  "generation": 17,
+  "generation": 18,
   "inventory_digest": "sha256:d297e3a140a8252aa6214169e2cfe78b1d9951ac9e0f7530651f4822651ec19c",
   "schema_version": 1,
   "sources": [
@@ -8,7 +8,7 @@
       "backend_id": "mail-archiver",
       "last_error": null,
       "last_success": {
-        "at": "2026-12-28T23:23:16Z",
+        "at": "2026-12-29T20:47:17Z",
         "origin": "github"
       }
     },
@@ -17,7 +17,7 @@
       "backend_id": "open-archiver",
       "last_error": null,
       "last_success": {
-        "at": "2026-12-28T23:23:16Z",
+        "at": "2026-12-29T20:47:17Z",
         "origin": "github"
       }
     },
@@ -27,7 +27,7 @@
           "current_fingerprint": "sha256:5692935406d53d38954ed178ba42fa5175a83780ff8e24fdbdd49c6c69632df6",
           "first_seen": "2026-12-28T23:23:16Z",
           "ghsa_id": "GHSA-4x95-gx8c-f6q8",
-          "last_seen": "2026-12-28T23:23:16Z",
+          "last_seen": "2026-12-29T20:47:17Z",
           "observations": [
             {
               "at": "2026-12-28T23:23:16Z",
@@ -60,7 +60,7 @@
           "current_fingerprint": "sha256:a457a55c0ace9a94c7d973974f61dcf83ae8ab545c0dd942844a496a5abb4996",
           "first_seen": "2026-12-28T23:23:16Z",
           "ghsa_id": "GHSA-fjj3-222r-c28p",
-          "last_seen": "2026-12-28T23:23:16Z",
+          "last_seen": "2026-12-29T20:47:17Z",
           "observations": [
             {
               "at": "2026-12-28T23:23:16Z",
@@ -93,7 +93,7 @@
           "current_fingerprint": "sha256:7f27065f2304e72c621060bb84a1878e0702b9beacca52e88403937ffb3ac22f",
           "first_seen": "2026-12-28T23:23:16Z",
           "ghsa_id": "GHSA-gjgm-x2j2-rfg2",
-          "last_seen": "2026-12-28T23:23:16Z",
+          "last_seen": "2026-12-29T20:47:17Z",
           "observations": [
             {
               "at": "2026-12-28T23:23:16Z",
@@ -126,7 +126,7 @@
           "current_fingerprint": "sha256:ab433973896ba3f317cc7ba68d5711a9da875dca2f30dad2ff77fb8f6c073998",
           "first_seen": "2026-12-28T23:23:16Z",
           "ghsa_id": "GHSA-m3jv-93m2-h24j",
-          "last_seen": "2026-12-28T23:23:16Z",
+          "last_seen": "2026-12-29T20:47:17Z",
           "observations": [
             {
               "at": "2026-12-28T23:23:16Z",
@@ -159,7 +159,7 @@
           "current_fingerprint": "sha256:66024729444f991de8f60c316aa96ba85a49b183b939d917f85c8e40c3c2e46a",
           "first_seen": "2026-12-28T23:23:16Z",
           "ghsa_id": "GHSA-qcr4-42qm-fq45",
-          "last_seen": "2026-12-28T23:23:16Z",
+          "last_seen": "2026-12-29T20:47:17Z",
           "observations": [
             {
               "at": "2026-12-28T23:23:16Z",
@@ -192,7 +192,7 @@
           "current_fingerprint": "sha256:e888a0ba99d1ee25ac41ef1aeee36f9645320d42bd95ecba8932c0dd05ee9351",
           "first_seen": "2026-12-28T23:23:16Z",
           "ghsa_id": "GHSA-w5f9-jfv6-j26q",
-          "last_seen": "2026-12-28T23:23:16Z",
+          "last_seen": "2026-12-29T20:47:17Z",
           "observations": [
             {
               "at": "2026-12-28T23:23:16Z",
@@ -225,7 +225,7 @@
       "backend_id": "bichon",
       "last_error": null,
       "last_success": {
-        "at": "2026-12-28T23:23:16Z",
+        "at": "2026-12-29T20:47:17Z",
         "origin": "github"
       }
     }
