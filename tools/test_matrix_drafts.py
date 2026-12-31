@@ -86,13 +86,13 @@ class DraftTests(unittest.TestCase):
         with self.assertRaises(ValueError):d.publish(client,ENV,'bichon','2.4.6',NOW)
         self.assertFalse(client.writes)
 
-    def test_all_eight_modes_fit_and_cross_candidate_receipts_are_refused(self):
+    def test_all_nine_modes_fit_and_cross_candidate_receipts_are_refused(self):
         entries = [d.entry(backend, choice, 'a'*40, '123')
                    for backend, mode in PAIRS for choice in (mode, 'baseline-control')]
-        entries.extend(d.entry('bichon', version, 'a'*40, '123') for version in ('2.4.8', '2.4.9'))
+        entries.extend(d.entry('bichon', version, 'a'*40, '123') for version in ('2.4.8', '2.4.9', '2.5.0'))
         entries.sort(key=lambda row: (row['backend_id'], row['mode']))
-        self.assertEqual(len(d.validate({**d.EMPTY, 'entries': entries})['entries']), 8)
-        self.assertEqual(len({item['fingerprint'] for item in entries}), 8)
+        self.assertEqual(len(d.validate({**d.EMPTY, 'entries': entries})['entries']), 9)
+        self.assertEqual(len({item['fingerprint'] for item in entries}), 9)
         receipt = d.results.expected('bichon', '2.4.8')
         with self.assertRaises(ValueError):
             d.results.build_report('bichon', '2.4.9', 'a'*40, receipt)

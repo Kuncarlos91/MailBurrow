@@ -22,6 +22,7 @@
           "options": [
             "latest-reviewed",
             "baseline-control",
+            "2.5.0",
             "2.4.9",
             "2.4.8",
             "2.4.6",

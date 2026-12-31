@@ -161,6 +161,15 @@
             "source_bytes": 348774,
             "snapshot": "bichon-2.4.9.json",
             "projection_digest": "sha256:5a5eb1fff3a936b6d6424598d43c1eb35de60f67ce991581fa3e73ad177f05c9"
+          },
+          {
+            "version": "2.5.0",
+            "source_commit": "f931b8e14da0b077b068fca5e254528d309c51bc",
+            "image": "rustmailer/bichon@sha256:31a9bf169fe90236058978da1e06ed7168a2986f3d26dbd51e57d7755c093b28",
+            "source_digest": "sha256:8cd025a561e6d73af1a14696b128f983104cd1c5bec4a9597d2720224c47143a",
+            "source_bytes": 355755,
+            "snapshot": "bichon-2.5.0.json",
+            "projection_digest": "sha256:5a5eb1fff3a936b6d6424598d43c1eb35de60f67ce991581fa3e73ad177f05c9"
           }
         ]
       }

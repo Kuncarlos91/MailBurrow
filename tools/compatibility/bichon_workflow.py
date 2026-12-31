@@ -25,6 +25,7 @@ IMAGE_CONFIGS = {
     recipe.CANDIDATES['2.4.6']['image']: 'sha256:1cc7f49ad6656f7a8290b7eaee2650d7a4e9d41b658e7b14dd0541ca60a62966',
     recipe.CANDIDATES['2.4.8']['image']: 'sha256:a571dd938cae1a992b985f49ec627963ccd27a206b0b57905831e9f2996d910f',
     recipe.CANDIDATES['2.4.9']['image']: 'sha256:77ab9e0f9d1d568d3023accbfaaee1126ca2324244d0e0163231565dcb6ec3aa',
+    recipe.CANDIDATES['2.5.0']['image']: 'sha256:326287f665be46d5f6d8d055b3c96c1e4aa2b6eeb04e32a8beec2cddaee94b72',
 }
 
 
