@@ -374,7 +374,7 @@ class ContractTests(unittest.TestCase):
     def test_candidate_selection_binds_exact_pair_and_rejects_other_modes(self):
         config, manifest = contracts.profiles()
         profile, backend = config["backends"][2], manifest["backends"][2]
-        for version in ("2.4.6", "2.4.8", "2.4.9"):
+        for version in ("2.4.6", "2.4.8", "2.4.9", "2.5.0"):
             pair = contracts.reviewed_pair(profile, backend, manifest, version)
             self.assertEqual([s["version"] for s in pair["sources"]["inputs"]], ["2.4.2", version])
             self.assertEqual(pair["comparison"]["counts"],

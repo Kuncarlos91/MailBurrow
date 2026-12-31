@@ -48,7 +48,12 @@ CANDIDATES = {'2.4.6': {'version': '2.4.6',
            'release_id': 478663375,
            'password_setup': 'ticket',
            'source_commit': '8474440662702d1766627a73ad7ae579957764b9',
-           'image': 'rustmailer/bichon@sha256:a0e49412b7921094888360623a4680e3f1e4291bf9f2044c0147351fe7f1a735'}}
+           'image': 'rustmailer/bichon@sha256:a0e49412b7921094888360623a4680e3f1e4291bf9f2044c0147351fe7f1a735'},
+ '2.5.0': {'version': '2.5.0',
+           'release_id': 503523790,
+           'password_setup': 'ticket',
+           'source_commit': 'f931b8e14da0b077b068fca5e254528d309c51bc',
+           'image': 'rustmailer/bichon@sha256:31a9bf169fe90236058978da1e06ed7168a2986f3d26dbd51e57d7755c093b28'}}
 LABEL = 'org.mailburrow.disposable-recipe'
 RUN_LABEL = 'org.mailburrow.disposable-run'
 MAX_RESPONSE = 1024 * 1024

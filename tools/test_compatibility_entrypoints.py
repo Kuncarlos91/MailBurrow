@@ -68,7 +68,7 @@ class DispatchTests(unittest.TestCase):
                 menus.monitor_event(dict(inputs=value), operation)
 
     def test_backend_and_version_bound_through_comparison_and_publishers(self):
-        newest = {'bichon':'2.4.9', 'open-archiver':'0.7.0', 'mail-archiver':'2611.3'}
+        newest = {'bichon':'2.5.0', 'open-archiver':'0.7.0', 'mail-archiver':'2611.3'}
         for backend, host in menus.hosts().items():
             for mode in (*host.MODES, 'latest-reviewed'):
                 self.select(backend=backend, mode=mode, publish='true', draft_matrix='true')

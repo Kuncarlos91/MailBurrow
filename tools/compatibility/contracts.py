@@ -88,7 +88,7 @@ def validate_generated_sources(profile):
     require(set(value) == {"endpoint", "platform", "edition", "inputs"})
     require(value["endpoint"] == "/api-docs/spec.json" and value["platform"] == "linux/amd64" and value["edition"] == "community")
     rows = value["inputs"]
-    versions = ("2.4.2", "2.4.6", "2.4.8", "2.4.9")
+    versions = ("2.4.2", "2.4.6", "2.4.8", "2.4.9", "2.5.0")
     require(isinstance(rows, list) and len(rows) == len(versions))
     recipe = metadata.load_json(metadata.ROOT / "config/bichon-disposable-recipe.json")
     require(set(recipe["candidates"]) == set(versions[1:]))
